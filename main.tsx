@@ -189,8 +189,30 @@ function ProfileSummary({rows}:{rows:Item[]}){
  <h2>Достижения</h2><div className="badges">{achievements.map(([name,earned])=><span key={String(name)} className={earned?'earned':'locked'}>{earned?'★':'☆'} {name}</span>)}</div>
  <h2>Коллекция</h2><p className="collection-note">Напитки из отметок, оценок и обзоров</p><div className="collection">{[...unique.values()].map(name=><span key={name}>🍺 {name}</span>)}{!unique.size&&<p>Пока здесь пусто</p>}</div><h2 className="activity-title">Активность</h2></div>
 }
+function Rankings({list,members,open}:{list:Item[],members:Member[],open:(id:string)=>void}){
+ const scored=list.filter(x=>(x.kind==='review'||x.kind==='rating')&&x.rating!=null&&x.beer)
+ const byBeer=new Map<string,{name:string,people:Map<string,number>}>()
+ for(const item of scored){
+ const name=item.beer!.trim().replace(/\s+/g,' ')
+ const key=name.toLocaleLowerCase('ru-RU')
+ if(!byBeer.has(key))byBeer.set(key,{name,people:new Map()})
+ const people=byBeer.get(key)!.people
+ if(!people.has(item.author))people.set(item.author,Number(item.rating))
+ }
+ const beers=[...byBeer.values()].map(x=>({name:x.name,count:x.people.size,average:[...x.people.values()].reduce((a,b)=>a+b,0)/x.people.size})).sort((a,b)=>b.average-a.average||b.count-a.count||a.name.localeCompare(b.name,'ru'))
+ const people=members.map(m=>({member:m,reviews:list.filter(x=>x.author===m.id&&x.kind==='review').length,ratings:list.filter(x=>x.author===m.id&&x.kind==='rating').length,checkins:list.filter(x=>x.author===m.id&&x.kind==='checkin').length,comments:list.filter(x=>x.author===m.id&&x.kind==='comment').length})).map(x=>({...x,total:x.reviews+x.ratings+x.checkins+x.comments})).filter(x=>x.total>0).sort((a,b)=>b.total-a.total||a.member.nickname.localeCompare(b.member.nickname,'ru'))
+ return <section className="rankings">
+ <h2>Лучшее пиво</h2><p>Средняя оценка клуба. Учитывается последняя оценка каждого участника для каждого названия.</p>
+ {beers.map((b,i)=><div className="rank-row" key={b.name}><span className="rank-number">{i+1}</span><div className="rank-main"><b>{b.name}</b><small>Оценок: {b.count}</small></div><strong>{b.average.toLocaleString('ru-RU',{maximumFractionDigits:1})} / 10</strong></div>)}
+ {!beers.length&&<p className="rank-empty">Пока нет оценок. Добавьте первую!</p>}
+ <h2>Активные участники</h2><p>По количеству отметок, оценок, обзоров и комментариев.</p>
+ {people.map((x,i)=><button className="rank-row" key={x.member.id} onClick={()=>open(x.member.id)}><span className="rank-number">{i+1}</span><Avatar name={x.member.nickname} avatar={x.member.avatar}/><div className="rank-main"><b>{x.member.nickname}</b><small>Обзоров: {x.reviews} · Оценок: {x.ratings} · Отметок: {x.checkins} · Комментариев: {x.comments}</small></div><strong>{x.total}</strong></button>)}
+ {!people.length&&<p className="rank-empty">Участники появятся здесь после первого события.</p>}
+ </section>
+}
 function Club({id}:{id:string}){
  const [page,P]=state(0),[members,U]=state<Member[]>([]),[list,L]=state<Item[]>([]),[rating,R]=state(7),[msg,M]=state(''),[busy,B]=state(false),[who,W]=state(id)
+ const [clubTab,setClubTab]=state(0)
  const [filter,setFilter]=state(0),[loading,setLoading]=state(true),[failed,setFailed]=state(false)
  const [mode,modeTo]=state<'review'|'checkin'|'rating'>('review'),[thread,T]=state('')
  const seq=React.useRef(0)
@@ -268,7 +290,8 @@ function Club({id}:{id:string}){
  <button onClick={()=>db.auth.signOut({scope:'local'})}><LogOut size={16}/> Выйти</button></div>}</>}
  {page===3&&<ProfileSummary rows={rows}/>}
  {msg&&page!==2&&<p role="status">{msg}</p>}
- {page===1&&members.map(m=><button className="card w-full member" key={m.id} onClick={()=>go(3,m.id)}><Avatar name={m.nickname} avatar={m.avatar}/>{m.nickname}<ArrowRight className="ml-auto"/></button>)}
+ {page===1&&<><div className="filters" role="group" aria-label="Разделы клуба">{['Участники','Рейтинги'].map((x,i)=><button key={x} aria-pressed={clubTab===i} onClick={()=>setClubTab(i)}>{x}</button>)}</div>
+ {clubTab===0?members.map(m=><button className="card w-full member" key={m.id} onClick={()=>go(3,m.id)}><Avatar name={m.nickname} avatar={m.avatar}/>{m.nickname}<ArrowRight className="ml-auto"/></button>):loading&&list.length===0?<p>Загружаем рейтинг…</p>:!failed&&<Rankings list={list} members={members} open={member=>go(3,member)}/>}</>}
  {page===2?<><div className="filters modes">{(['checkin','rating','review'] as const).map((k,i)=><button key={k} aria-pressed={mode===k} onClick={()=>{M('');modeTo(k)}}>{['Бахнул пивка','Оценка','Обзор'][i]}</button>)}</div>
  <form className="composer" onSubmit={post}><label>{mode==='review'?'ФИО':'Какое пиво?'}<input required name="beer" maxLength={90} placeholder={mode==='review'?'Название пива':'Название пива и страна'}/></label>
  <ReviewFields active={mode==='review'}/>
