@@ -93,3 +93,6 @@ nav button:nth-child(3) span{background:#ffb744;color:#241709}
 .verdict{margin-top:15px;font-size:14px;font-weight:600;color:#edbf79}
 .above{color:#aed7ac}.below{color:#f6ae99}
 @media(max-width:420px){.composer{padding:0 14px 17px}.fields{gap:12px 9px}.fields input{padding:10px 8px}}
+.reaction-box{margin-top:15px;font-size:14px}
+.reaction-list{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.reaction-list button{background:#ffffff0c;border-radius:16px;padding:6px 10px;color:#e9c58c}

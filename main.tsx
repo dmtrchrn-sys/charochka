@@ -136,6 +136,22 @@ function ReviewFields({active}:{active:boolean}){
  </fieldset>
 }
 const actions={review:'Опубликовал обзор',rating:'Оценил пиво',checkin:'Бахнул пивка',comment:'Оставил комментарий'}
+function Reactions({id}:{id:string}){
+ const [items,S]=state<any[]>([]),[error,E]=state(''),[busy,B]=state(false),[menu,Q]=state(false)
+ const options=['разъеб','угар','согласен','не согласен','клоун','провал']
+ async function load(){const {data,error}=await db.from('reactions').select('*').eq('review_id',id);if(error)E('Не удалось загрузить реакции');else S(data||[])}
+ useEffect(()=>{void load()},[id])
+ async function choose(reaction:string){
+ B(true);E('')
+ const {data:{user}}=await db.auth.getUser()
+ if(!user){E('Войдите в клуб');B(false);return}
+ const own=items.find(x=>x.author===user.id)
+ const result=own?.reaction===reaction?await db.from('reactions').delete().eq('review_id',id).eq('author',user.id):own?await db.from('reactions').update({reaction}).eq('review_id',id).eq('author',user.id):await db.from('reactions').insert({review_id:id,reaction})
+ if(result.error)E('Не удалось сохранить реакцию');else await load()
+ B(false);Q(false)
+ }
+ return <div className="reaction-box"><button type="button" onClick={()=>Q(!menu)} aria-expanded={menu}>☺ Реакции</button><div className="reaction-list">{options.filter(x=>items.some(y=>y.reaction===x)).map(x=><button disabled={busy} key={x} onClick={()=>choose(x)}>{x} · {items.filter(y=>y.reaction===x).length}</button>)}</div>{menu&&<div className="reaction-list">{options.map(x=><button disabled={busy} key={x} onClick={()=>choose(x)}>{x}</button>)}</div>}{error&&<p role="alert">{error}</p>}</div>
+}
 function EventCard({r,name,open,discuss,parent,count,thread}:{r:Item,name:string,open:()=>void,discuss:()=>void,parent?:Item,count:number,thread:boolean}){
  const [expanded,toggle]=state(false)
  const long=!!r.note&&(r.note.length>220||r.note.split('\n').length>5)
@@ -148,6 +164,7 @@ function EventCard({r,name,open,discuss,parent,count,thread}:{r:Item,name:string
  {r.kind==='review'&&<ReviewDetails r={r}/>}
  {r.note&&<p className={long&&!expanded&&!thread?'fold':''}>{r.note}</p>}
  {long&&!thread&&<button className="more" aria-expanded={expanded} onClick={()=>toggle(!expanded)}>{expanded?'Свернуть':'Читать целиком'}</button>}
+ {r.kind==='review'&&<Reactions id={r.id}/>}
  {!thread&&r.kind==='review'&&<button className="discuss" onClick={discuss}><MessageCircle size={17}/>{count?'Комментарии · '+count:'Комментировать'}</button>}
  {!thread&&parent&&<button className="discuss" onClick={discuss}>К обзору «{parent.beer}» <ArrowRight size={16}/></button>}
  </article>

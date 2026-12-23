@@ -81,3 +81,10 @@ alter table public.reviews
  add column photo text check(octet_length(photo) between 30 and 400000 and left(photo,27)='data:image/jpeg;base64,/9j/'),
  add column has_photo boolean generated always as (photo is not null) stored;
 grant insert(country,brewery,style,abv,volume_ml,price,expectation,photo) on public.reviews to authenticated;
+create table public.reactions (review_id uuid not null references public.reviews on delete cascade, author uuid not null default auth.uid() references public.members on delete cascade, reaction text not null check(reaction in ('разъеб','угар','согласен','не согласен','клоун','провал')), primary key(review_id,author));
+alter table public.reactions enable row level security;
+grant select,insert(review_id,reaction),update(reaction),delete on public.reactions to authenticated;
+create policy read_reactions on public.reactions for select to authenticated using (club_private.member());
+create policy insert_reactions on public.reactions for insert to authenticated with check(author=auth.uid() and club_private.member());
+create policy update_reactions on public.reactions for update to authenticated using(author=auth.uid() and club_private.member()) with check(author=auth.uid() and club_private.member());
+create policy delete_reactions on public.reactions for delete to authenticated using(author=auth.uid() and club_private.member());
