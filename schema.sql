@@ -91,3 +91,5 @@ create policy delete_reactions on public.reactions for delete to authenticated u
 alter table public.members add column avatar text check(avatar in ('🍺','🍻','😎','🦊','🐻','🍺🍺'));
 grant update(avatar) on public.members to authenticated;
 create policy member_avatar_update on public.members for update to authenticated using(id=auth.uid() and club_private.member()) with check(id=auth.uid() and club_private.member());
+alter table public.members add column avatar_photo text check(avatar_photo is null or (octet_length(avatar_photo)<=100000 and left(avatar_photo,27)='data:image/jpeg;base64,/9j/'));
+grant update(avatar_photo) on public.members to authenticated;

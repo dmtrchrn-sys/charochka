@@ -113,3 +113,9 @@ nav button:nth-child(3) span{background:#ffb744;color:#241709}
 .rank-main{flex:1;min-width:0}.rank-main b,.rank-main small{display:block}.rank-main small{margin-top:3px;letter-spacing:0;line-height:1.4;color:#aaa396}
 .rank-row strong{white-space:nowrap;font-size:15px}
 .rank-empty{padding:20px;border:1px dashed #ffffff26;border-radius:16px}
+.avatar{overflow:hidden}.avatar img{width:100%;height:100%;object-fit:cover}
+.pivatar{margin:16px 0 20px;padding:16px;border:1px solid #ffffff18;background:#211f1b;border-radius:18px}
+.pivatar h2{font-size:21px;margin-bottom:12px}.pivatar-content{display:flex;gap:16px;align-items:center}.pivatar .avatar{width:76px;height:76px;font-size:30px}
+.pivatar-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.pivatar-actions button,.pivatar-upload{font-size:14px;color:#ffbd55}
+.pivatar-upload{position:relative;cursor:pointer;margin:0;font-weight:600;overflow:hidden}.pivatar-upload input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}
+.pivatar-upload:focus-within{outline:2px solid #ffbd55}.pivatar p{font-size:13px;margin-top:10px}

@@ -6,7 +6,7 @@ import {Camera,Star,Beer,MessageCircle,NotebookPen,RefreshCw,House,Users,Plus,Us
 const ticket=new URLSearchParams(location.hash.slice(1)).get('invite')
 if(ticket)history.replaceState(null,'',location.pathname)
 const db=createClient('https://ijfflhydkqxjjbdzbrfs.supabase.co','sb_publishable_izS3IquM5LHdoKStr9YfIw_nWFgY5-h',{auth:{detectSessionInUrl:false}})
-type Member={id:string,nickname:string,admin:boolean,avatar?:string}
+type Member={id:string,nickname:string,admin:boolean,avatar?:string,avatar_photo?:string|null}
 type Review={id:string,beer:string,note:string,rating:number,author:string,created_at:string}
 const labels=['Лента','Клуб','Добавить','Профиль']
 function Login(){
@@ -38,8 +38,8 @@ function Login(){
  {ticket?<button className="mt-5" onClick={()=>{J(!join);M('')}}>{join?'Уже в клубе? Войти':'Создать профиль'}</button>:<p className="flex justify-center items-center gap-2 mt-6 text-sm"><LockKeyhole size={15}/>Регистрация по приглашению</p>}
  </main>
 }
-function Avatar({name,avatar}:{name:string,avatar?:string}){
- return <span aria-hidden className="avatar">{avatar||name.slice(0,1).toUpperCase()}</span>
+function Avatar({name,avatar,photo}:{name:string,avatar?:string,photo?:string|null}){
+ return <span aria-hidden className="avatar">{photo?<img src={photo} alt=""/>:avatar||name.slice(0,1).toUpperCase()}</span>
 }
 function ToastArt(){
  return <svg className="toast-art" viewBox="0 0 260 156" aria-hidden>
@@ -152,12 +152,12 @@ function Reactions({id}:{id:string}){
  }
  return <div className="reaction-box"><button type="button" onClick={()=>Q(!menu)} aria-expanded={menu}>☺ Реакции</button><div className="reaction-list">{options.filter(x=>items.some(y=>y.reaction===x)).map(x=><button disabled={busy} key={x} onClick={()=>choose(x)}>{x} · {items.filter(y=>y.reaction===x).length}</button>)}</div>{menu&&<div className="reaction-list">{options.map(x=><button disabled={busy} key={x} onClick={()=>choose(x)}>{x}</button>)}</div>}{error&&<p role="alert">{error}</p>}</div>
 }
-function EventCard({r,name,open,discuss,parent,count,thread}:{r:Item,name:string,open:()=>void,discuss:()=>void,parent?:Item,count:number,thread:boolean}){
+function EventCard({r,name,photo,avatar,open,discuss,parent,count,thread}:{r:Item,name:string,photo?:string|null,avatar?:string,open:()=>void,discuss:()=>void,parent?:Item,count:number,thread:boolean}){
  const [expanded,toggle]=state(false)
  const long=!!r.note&&(r.note.length>220||r.note.split('\n').length>5)
  const Icon={review:NotebookPen,comment:MessageCircle,rating:Star,checkin:Beer}[r.kind]
  return <article className={'review '+r.kind}>
- <div className="byline"><button onClick={open}><Avatar name={name}/><span>{name}</span></button>
+ <div className="byline"><button onClick={open}><Avatar name={name} avatar={avatar} photo={photo}/><span>{name}</span></button>
  <time dateTime={r.created_at}>{new Date(r.created_at).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</time></div>
  {!thread&&<div className="action"><Icon size={16}/>{actions[r.kind]}</div>}
  {r.beer&&<div className="beer-title"><h2>{r.beer}</h2>{r.rating!=null&&<div className="score">{r.rating.toLocaleString('ru-RU')}<span> / 10</span></div>}</div>}
@@ -206,9 +206,46 @@ function Rankings({list,members,open}:{list:Item[],members:Member[],open:(id:str
  {beers.map((b,i)=><div className="rank-row" key={b.name}><span className="rank-number">{i+1}</span><div className="rank-main"><b>{b.name}</b><small>Оценок: {b.count}</small></div><strong>{b.average.toLocaleString('ru-RU',{maximumFractionDigits:1})} / 10</strong></div>)}
  {!beers.length&&<p className="rank-empty">Пока нет оценок. Добавьте первую!</p>}
  <h2>Активные участники</h2><p>По количеству отметок, оценок, обзоров и комментариев.</p>
- {people.map((x,i)=><button className="rank-row" key={x.member.id} onClick={()=>open(x.member.id)}><span className="rank-number">{i+1}</span><Avatar name={x.member.nickname} avatar={x.member.avatar}/><div className="rank-main"><b>{x.member.nickname}</b><small>Обзоров: {x.reviews} · Оценок: {x.ratings} · Отметок: {x.checkins} · Комментариев: {x.comments}</small></div><strong>{x.total}</strong></button>)}
+ {people.map((x,i)=><button className="rank-row" key={x.member.id} onClick={()=>open(x.member.id)}><span className="rank-number">{i+1}</span><Avatar name={x.member.nickname} avatar={x.member.avatar} photo={x.member.avatar_photo}/><div className="rank-main"><b>{x.member.nickname}</b><small>Обзоров: {x.reviews} · Оценок: {x.ratings} · Отметок: {x.checkins} · Комментариев: {x.comments}</small></div><strong>{x.total}</strong></button>)}
  {!people.length&&<p className="rank-empty">Участники появятся здесь после первого события.</p>}
  </section>
+}
+function Pivatar({user,own,onSaved}:{user:Member,own:boolean,onSaved:()=>Promise<void>}){
+ const [preview,setPreview]=state(''),[busy,setBusy]=state(false),[message,setMessage]=state('')
+ async function choose(e:React.ChangeEvent<HTMLInputElement>){
+ const file=e.target.files?.[0];e.target.value=''
+ if(!file)return
+ setBusy(true);setMessage('')
+ try{
+ if(file.size>25*1024*1024)throw Error('Выберите фото до 25 МБ.')
+ const bitmap=await createImageBitmap(file)
+ try{
+ const canvas=document.createElement('canvas'),side=Math.min(bitmap.width,bitmap.height),ctx=canvas.getContext('2d')!
+ canvas.width=320;canvas.height=320
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,320,320)
+ ctx.drawImage(bitmap,(bitmap.width-side)/2,(bitmap.height-side)/2,side,side,0,0,320,320)
+ let image=canvas.toDataURL('image/jpeg',.8)
+ if(image.length>100000)image=canvas.toDataURL('image/jpeg',.55)
+ if(image.length>100000)throw Error('Не удалось подготовить фото. Попробуйте другое.')
+ setPreview(image)
+ }finally{bitmap.close()}
+ }catch{setMessage('Не удалось открыть фото. Попробуйте JPEG или PNG размером до 25 МБ.')}
+ finally{setBusy(false)}
+ }
+ async function save(photo:string|null){
+ setBusy(true);setMessage('')
+ try{
+ const {data,error}=await db.from('members').update({avatar_photo:photo}).eq('id',user.id).select('id').single()
+ if(error||!data)throw error
+ setPreview('');await onSaved();setMessage(photo?'Пиватар сохранён':'Фото удалено')
+ }catch{setMessage('Не удалось сохранить Пиватар. Попробуйте ещё раз.')}
+ finally{setBusy(false)}
+ }
+ return <section className="pivatar"><h2>Пиватар</h2><div className="pivatar-content"><Avatar name={user.nickname} avatar={user.avatar} photo={preview||user.avatar_photo}/>
+ {own&&<div className="pivatar-actions"><label className="pivatar-upload">{busy?'Подождите…':user.avatar_photo?'Выбрать другое фото':'Добавить фото'}<input type="file" accept="image/*" disabled={busy} onChange={choose}/></label>
+ {preview&&<><button disabled={busy} onClick={()=>save(preview)}>Сохранить</button><button disabled={busy} onClick={()=>setPreview('')}>Отмена</button></>}
+ {!preview&&user.avatar_photo&&<button disabled={busy} onClick={()=>save(null)}>Удалить фото</button>}</div>}</div>
+ {preview&&<p>Предпросмотр. Фото будет обрезано до квадрата.</p>}{message&&<p role="status">{message}</p>}</section>
 }
 function Club({id}:{id:string}){
  const [page,P]=state(0),[members,U]=state<Member[]>([]),[list,L]=state<Item[]>([]),[rating,R]=state(7),[msg,M]=state(''),[busy,B]=state(false),[who,W]=state(id)
@@ -266,12 +303,12 @@ function Club({id}:{id:string}){
  if(!comments.has(r.review_id))comments.set(r.review_id,[])
  comments.get(r.review_id)!.push(r)
  }
- function card(r:Item){return <EventCard key={r.id} r={r} name={person(r.author)?.nickname||'Участник'} open={()=>go(3,r.author)} thread={!!thread}
+ function card(r:Item){return <EventCard key={r.id} r={r} name={person(r.author)?.nickname||'Участник'} avatar={person(r.author)?.avatar} photo={person(r.author)?.avatar_photo} open={()=>go(3,r.author)} thread={!!thread}
  discuss={()=>{T(r.review_id||r.id);M('');window.scrollTo(0,0)}} parent={reviews.get(r.review_id||'')} count={comments.get(r.id)?.length||0}/>}
  const me=person(id)?.nickname||'Я'
  return <main className="club">
  <header><button className="brand" onClick={()=>go(0)}><img width="34" src="icon.svg" alt=""/>Чарочка</button>
- <button aria-label="Мой профиль" onClick={()=>go(3)}><Avatar name={me} avatar={person(id)?.avatar}/></button></header>
+ <button aria-label="Мой профиль" onClick={()=>go(3)}><Avatar name={me} avatar={person(id)?.avatar} photo={person(id)?.avatar_photo}/></button></header>
  {failed&&<button className="my-4" onClick={load}>Не удалось обновить ленту. Повторить</button>}
  {thread?<><button className="my-5" onClick={()=>{T('');M('')}}>← Назад</button>
  {reviews.has(thread)&&card(reviews.get(thread)!)}
@@ -283,15 +320,16 @@ function Club({id}:{id:string}){
  <div className="heading"><h1>{page===3?user?.nickname||'Профиль':page===2?'Добавить':page===0?'Лента клуба':labels[page]}</h1>
  {page===0&&<button className="refresh" onClick={()=>{M('');void load()}} disabled={loading} aria-label="Обновить ленту"><RefreshCw size={18}/></button>}</div>
  {page===0&&<div className="filters" role="group" aria-label="События">{['Пивные события','Обзоры','Мои'].map((name,i)=><button key={i} aria-pressed={filter===i} onClick={()=>setFilter(i)}>{name}</button>)}</div>}
+ {page===3&&user&&<Pivatar key={user.id} user={user} own={who===id} onSaved={load}/>}
  {page===3&&<><p>{user?.admin?'Администратор':'Участник'} · Обзоров {rows.filter(r=>r.kind==='review').length}</p>
- {who===id&&<div className="avatar-choices"><span>Аватар</span>{['🍺','🍻','😎','🦊','🐻','🍺🍺'].map((avatar,i)=><button key={i} aria-label={'Выбрать аватар '+(i+1)} onClick={async()=>{const {error}=await db.from('members').update({avatar}).eq('id',id);if(error)M('Не удалось сохранить аватар');else await load()}}>{avatar}</button>)}</div>}
+ {who===id&&<div className="avatar-choices"><span>Значок</span>{['🍺','🍻','😎','🦊','🐻','🍺🍺'].map((avatar,i)=><button key={i} aria-label={'Выбрать аватар '+(i+1)} onClick={async()=>{const {error}=await db.from('members').update({avatar,avatar_photo:null}).eq('id',id);if(error)M('Не удалось сохранить аватар');else await load()}}>{avatar}</button>)}</div>}
  {who===id&&<div className="flex gap-5 my-5">{user?.admin&&<button onClick={async()=>{
  try{const {data}=await db.rpc('invite_link');if(!data)throw Error();await navigator.clipboard.writeText(location.origin+location.pathname+'#invite='+data);M('Ссылка для друзей скопирована')}catch{M('Не удалось скопировать приглашение')}}}><Copy size={16}/> Пригласить</button>}
  <button onClick={()=>db.auth.signOut({scope:'local'})}><LogOut size={16}/> Выйти</button></div>}</>}
  {page===3&&<ProfileSummary rows={rows}/>}
  {msg&&page!==2&&<p role="status">{msg}</p>}
  {page===1&&<><div className="filters" role="group" aria-label="Разделы клуба">{['Участники','Рейтинги'].map((x,i)=><button key={x} aria-pressed={clubTab===i} onClick={()=>setClubTab(i)}>{x}</button>)}</div>
- {clubTab===0?members.map(m=><button className="card w-full member" key={m.id} onClick={()=>go(3,m.id)}><Avatar name={m.nickname} avatar={m.avatar}/>{m.nickname}<ArrowRight className="ml-auto"/></button>):loading&&list.length===0?<p>Загружаем рейтинг…</p>:!failed&&<Rankings list={list} members={members} open={member=>go(3,member)}/>}</>}
+ {clubTab===0?members.map(m=><button className="card w-full member" key={m.id} onClick={()=>go(3,m.id)}><Avatar name={m.nickname} avatar={m.avatar} photo={m.avatar_photo}/>{m.nickname}<ArrowRight className="ml-auto"/></button>):loading&&list.length===0?<p>Загружаем рейтинг…</p>:!failed&&<Rankings list={list} members={members} open={member=>go(3,member)}/>}</>}
  {page===2?<><div className="filters modes">{(['checkin','rating','review'] as const).map((k,i)=><button key={k} aria-pressed={mode===k} onClick={()=>{M('');modeTo(k)}}>{['Бахнул пивка','Оценка','Обзор'][i]}</button>)}</div>
  <form className="composer" onSubmit={post}><label>{mode==='review'?'ФИО':'Какое пиво?'}<input required name="beer" maxLength={90} placeholder={mode==='review'?'Название пива':'Название пива и страна'}/></label>
  <ReviewFields active={mode==='review'}/>
