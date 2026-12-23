@@ -1,0 +1,13 @@
+@tailwind base;
+@tailwind utilities;
+body{background:radial-gradient(ellipse at top,#382812,transparent 55%) fixed,#141412;color:#fff6e8;font:16px/1.5 system-ui;overflow-wrap:anywhere}
+main,nav{max-width:580px;margin:auto;padding:24px;padding-top:max(30px,env(safe-area-inset-top))}
+h1,h2{font: bold 36px Georgia,serif;letter-spacing:-.04em}h2{font-size:26px}
+form,.card{background:#211f1b;border:1px solid #39362e;border-radius:24px;padding:23px;margin-top:20px}
+p,small{color:#bdb5a7}small{font-size:12px;letter-spacing:.1em}
+label{display:block;margin:18px 0;font-size:14px;color:#eee6d8}
+input,textarea{display:block;width:100%;font-size:16px;accent-color:#ffb744;background:#151512;padding:13px;margin-top:7px;border:1px solid #433f37;border-radius:13px;outline-color:#ffb744}
+button{display:flex;align-items:center;gap:7px;color:#ffbe57;font-weight:600}
+.cta{margin-top:24px;background:#ffb744;color:#211909;justify-content:center;width:100%;border-radius:14px;padding:14px}
+strong,svg{color:#ffb744}nav{position:fixed;bottom:0;left:0;right:0;background:#211f1b;display:flex;justify-content:space-between;padding:16px 24px calc(16px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0}
+nav button{flex-direction:column;font-size:12px}nav [aria-current=false],nav [aria-current=false] svg{color:#aaa69e}

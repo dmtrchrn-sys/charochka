@@ -1,0 +1,31 @@
+create schema club_private;
+revoke all on schema club_private from public,anon,authenticated;
+create table club_private.invites(token uuid primary key default gen_random_uuid(),admin boolean not null);
+insert into club_private.invites(admin) values(true),(false);
+create table public.members(id uuid primary key references auth.users on delete cascade,nickname text unique not null check(length(nickname) between 2 and 28),admin boolean not null);
+create table public.reviews(id uuid primary key default gen_random_uuid(),author uuid not null default auth.uid() references public.members on delete cascade, beer text not null check(length(trim(beer)) between 1 and 90),note text not null check(length(note)<=800),rating numeric not null check(rating between 0 and 10 and rating*2=round(rating*2)),created_at timestamptz default now() not null);
+alter table public.members enable row level security;
+alter table public.reviews enable row level security;
+revoke all on public.members,public.reviews from public,anon,authenticated;
+grant select on public.members,public.reviews to authenticated;
+grant insert(beer,note,rating) on public.reviews to authenticated;
+create function club_private.member() returns boolean language sql stable security definer set search_path='' as $$select exists(select from public.members where id=auth.uid())$$;
+create policy club_read on public.members for select to authenticated using (club_private.member());
+create policy club_read on public.reviews for select to authenticated using (club_private.member());
+create policy club_post on public.reviews for insert to authenticated with check (author=auth.uid() and club_private.member());
+create function club_private.join_club() returns trigger language plpgsql security definer set search_path='' as $$
+declare role_admin boolean;
+begin
+select admin into strict role_admin from club_private.invites where token=(new.raw_app_meta_data->>'club_ticket')::uuid for update;
+if role_admin then delete from club_private.invites where admin; end if;
+insert into public.members values(new.id,trim(new.raw_user_meta_data->>'nickname'),role_admin);
+update auth.users set raw_app_meta_data=raw_app_meta_data-'club_ticket' where id=new.id;
+return new;
+end;$$;
+create trigger club_registration after insert on auth.users for each row execute function club_private.join_club();
+create function public.valid_ticket(ticket uuid) returns boolean language sql stable security definer set search_path='' as $$select exists(select from club_private.invites where token=ticket)$$;
+revoke all on function public.valid_ticket(uuid) from public,anon,authenticated;
+grant execute on function public.valid_ticket(uuid) to service_role;
+create function public.invite_link() returns uuid language sql stable security definer set search_path='' as $$select token from club_private.invites where not admin and exists(select from public.members where id=auth.uid() and admin)$$;
+revoke all on function public.invite_link() from public,anon;
+grant execute on function public.invite_link() to authenticated;
