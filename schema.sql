@@ -98,3 +98,9 @@ alter table public.club_events add column beer_type text check(beer_type in ('al
 grant insert(beer_type) on public.reviews,public.club_events to authenticated;
 alter table public.club_events add column consumed_volume_ml integer check(consumed_volume_ml between 1 and 100000), add column quantity integer check(quantity between 1 and 1000), add column consumed_at timestamptz, add constraint consumption_details_check check(kind='checkin' or (consumed_volume_ml is null and quantity is null and consumed_at is null));
 grant insert(consumed_volume_ml,quantity,consumed_at) on public.club_events to authenticated;
+grant update(beer,note,rating,country,brewery,style,abv,volume_ml,price,expectation,photo,beer_type),delete on public.reviews to authenticated;
+grant update(beer,note,rating,beer_type,consumed_volume_ml,quantity,consumed_at),delete on public.club_events to authenticated;
+create policy reviews_update_own on public.reviews for update to authenticated using(author=auth.uid() and club_private.member()) with check(author=auth.uid() and club_private.member());
+create policy reviews_delete_own on public.reviews for delete to authenticated using(author=auth.uid() and club_private.member());
+create policy events_update_own on public.club_events for update to authenticated using(author=auth.uid() and club_private.member()) with check(author=auth.uid() and club_private.member());
+create policy events_delete_own on public.club_events for delete to authenticated using(author=auth.uid() and club_private.member());

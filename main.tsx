@@ -321,10 +321,70 @@ function Pivatar({user,own,onSaved}:{user:Member,own:boolean,onSaved:()=>Promise
  {!preview&&user.avatar_photo&&<button disabled={busy} onClick={()=>save(null)}>Удалить фото</button>}</div>}</div>
  {preview&&<p>Предпросмотр. Фото будет обрезано до квадрата.</p>}{message&&<p role="status">{message}</p>}</section>
 }
+function EditEntry({item,onCancel,onSaved}:{item:Item,onCancel:()=>void,onSaved:()=>Promise<void>}){
+ const [busy,B]=state(false),[error,E]=state(''),[photo,P]=state<string|null|undefined>(undefined)
+ const [working,W]=state(false),[rating,R]=state(Number(item.rating??7)),[confirmDelete,C]=state(false)
+ const table=item.kind==='review'?'reviews':'club_events'
+ async function choose(e:React.ChangeEvent<HTMLInputElement>){
+ const file=e.target.files?.[0];e.target.value=''
+ if(!file)return
+ W(true);E('')
+ try{P(await compressPhoto(file))}catch{E('Не удалось обработать фото. Выберите другое.')}
+ finally{W(false)}
+ }
+ async function save(e:React.FormEvent<HTMLFormElement>){
+ e.preventDefault();B(true);E('')
+ const f=new FormData(e.currentTarget)
+ const val=(k:string)=>String(f.get(k)||'').trim()||null
+ const num=(k:string)=>val(k)===null?null:Number(val(k)!.replace(',','.'))
+ const beer=val('beer'),note=val('note')
+ if((item.kind!=='comment'&&!beer)||((item.kind==='comment'||item.kind==='review')&&!note)||((num('abv')??0)>100)){E('Проверьте заполнение полей и крепость до 100%.');B(false);return}
+ let patch:Record<string,unknown>=item.kind==='comment'?{note}:item.kind==='checkin'?{beer,beer_type:val('beer_type'),consumed_volume_ml:num('consumed_volume_ml'),quantity:num('quantity'),consumed_at:val('consumed_at')?new Date(val('consumed_at')!).toISOString():null}:item.kind==='rating'?{beer,beer_type:val('beer_type'),rating}:{beer,note,rating,beer_type:val('beer_type'),country:val('country'),brewery:val('brewery'),style:val('style'),abv:num('abv'),volume_ml:num('volume_ml'),price:num('price'),expectation:val('expectation')}
+ if(item.kind==='review'&&photo!==undefined)patch.photo=photo
+ try{const {data,error}=await db.from(table).update(patch).eq('id',item.id).select('id').maybeSingle()
+ if(error||!data)throw error
+ await onSaved();onCancel()
+ }catch{E('Не удалось сохранить изменения. Проверьте соединение и повторите попытку.')}
+ finally{B(false)}
+ }
+ async function remove(){
+ B(true);E('')
+ try{const {data,error}=await db.from(table).delete().eq('id',item.id).select('id').maybeSingle()
+ if(error||!data)throw error
+ await onSaved();onCancel()
+ }catch{E('Не удалось удалить запись. Проверьте соединение и повторите попытку.')}
+ finally{B(false)}
+ }
+ return <section className="edit-entry"><h2>Изменить запись</h2>
+ <form onSubmit={save}>
+ {item.kind!=='comment'&&<><label>Название пива<input name="beer" required maxLength={90} defaultValue={item.beer||''}/></label>
+ <label>Тип пива<select name="beer_type" defaultValue={item.beer_type||''}><option value="">Не указано</option><option value="alcoholic">Алкогольное</option><option value="nonalcoholic">Безалкогольное</option></select></label></>}
+ {item.kind==='checkin'&&<div className="fields"><label>Объём одной порции, мл<input type="number" name="consumed_volume_ml" min="1" max="100000" defaultValue={item.consumed_volume_ml??''}/></label><label>Количество порций<input type="number" name="quantity" min="1" max="1000" defaultValue={item.quantity??''}/></label><label className="consumption-date">Дата и время<input type="datetime-local" name="consumed_at" defaultValue={localDateTime(new Date(item.consumed_at||item.created_at))}/></label></div>}
+ {(item.kind==='review'||item.kind==='comment')&&<label>{item.kind==='review'?'Особенность':'Комментарий'}<textarea name="note" maxLength={800} required rows={4} defaultValue={item.note||''}/></label>}
+ {(item.kind==='review'||item.kind==='rating')&&<label>Оценка <strong className="float-right">{rating.toFixed(1).replace('.',',')} / 10</strong><input type="range" min="0" max="10" step=".5" value={rating} onChange={e=>R(+e.target.value)}/></label>}
+ {item.kind==='review'&&<><div className="fields">
+ <label>Страна<input name="country" maxLength={60} defaultValue={item.country||''}/></label>
+ <label>Пивоварня<input name="brewery" maxLength={90} defaultValue={item.brewery||''}/></label>
+ <label>Стиль<input name="style" maxLength={60} defaultValue={item.style||''}/></label>
+ <label>Крепость, %<input name="abv" inputMode="decimal" pattern="[0-9]{1,3}([.,][0-9]{1,2})?" defaultValue={item.abv??''}/></label>
+ <label>Объём, мл<input name="volume_ml" type="number" min="1" max="100000" defaultValue={item.volume_ml??''}/></label>
+ <label>Цена, ₽<input name="price" inputMode="decimal" pattern="[0-9]{1,7}([.,][0-9]{1,2})?" defaultValue={item.price??''}/></label></div>
+ <label>Ожидания<select name="expectation" defaultValue={item.expectation||''}><option value="">Не указаны</option>{Object.entries(expectations).map(([key,value])=><option key={key} value={key}>{value}</option>)}</select></label>
+ <div className="upload edit-photo">{photo&&<img src={photo} alt="Предпросмотр нового фото"/>}<div><label className="pick"><Camera size={19}/>{working?'Обработка…':'Выбрать фото'}<input type="file" accept="image/*" disabled={working} onChange={choose}/></label>
+ {(item.has_photo||photo)&&photo!==null&&<button type="button" onClick={()=>P(null)}>Удалить фото</button>}
+ {photo!==undefined&&<button type="button" onClick={()=>P(undefined)}>Отменить замену</button>}</div>
+ <p>{photo===null?'Фото будет удалено после сохранения.':photo?'Новое фото будет сохранено с обзором.':item.has_photo?'Текущее фото сохранится.':'Фото не добавлено.'}</p></div></>}
+ {error&&<p role="alert">{error}</p>}
+ <button className="cta" disabled={busy||working}>Сохранить изменения</button>
+ <div className="edit-buttons"><button type="button" onClick={onCancel} disabled={busy}>Отмена</button><button className="danger" type="button" disabled={busy} onClick={()=>C(true)}>Удалить запись</button></div>
+ {confirmDelete&&<div className="delete-confirm" role="alert"><p>{item.kind==='review'?'Удалить обзор? Вместе с ним удалятся комментарии и реакции участников.':'Удалить эту запись?'}</p><div className="edit-buttons"><button type="button" disabled={busy} onClick={()=>C(false)}>Отмена</button><button type="button" className="danger" disabled={busy} onClick={remove}>Да, удалить</button></div></div>}
+ </form></section>
+}
 function Club({id}:{id:string}){
  const [page,P]=state(0),[members,U]=state<Member[]>([]),[list,L]=state<Item[]>([]),[rating,R]=state(7),[msg,M]=state(''),[busy,B]=state(false),[who,W]=state(id)
  const [clubTab,setClubTab]=state(0)
  const [filter,setFilter]=state(0),[loading,setLoading]=state(true),[failed,setFailed]=state(false)
+ const [editing,setEditing]=state<Item|null>(null)
  const [selectedBeer,setBeer]=state(''),[selectedType,setSelectedType]=state<string|null>(null)
  const [beerInput,setBeerInput]=state(''),[beerType,setBeerType]=state(''),[prefilled,setPrefilled]=state('')
  const [mode,modeTo]=state<'review'|'checkin'|'rating'>('review'),[thread,T]=state('')
@@ -348,7 +408,7 @@ function Club({id}:{id:string}){
  document.addEventListener('visibilitychange',refresh)
  return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh)}
  },[])
- function go(i:number,user=id){M('');P(i);W(user);T('');setBeer('');window.scrollTo(0,0);if(i!==2)void load()}
+ function go(i:number,user=id){setEditing(null);M('');P(i);W(user);T('');setBeer('');window.scrollTo(0,0);if(i!==2)void load()}
  function add(kind:typeof mode,item?:Item){applied.current='';modeTo(kind);R(7);setBeerInput(item?.beer||'');setBeerType(item?.beer_type||'');setPrefilled('');go(2)}
  function openBeer(name:string,type?:string|null){setSelectedType(type||null);setBeer(name.trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU'));window.scrollTo(0,0)}
  const prior=list.find(x=>x.author===id&&(x.kind==='rating'||x.kind==='review')&&x.rating!=null&&(!beerType||x.beer_type===beerType)&&x.beer?.trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU')===beerInput.trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU'))
@@ -396,8 +456,9 @@ function Club({id}:{id:string}){
  if(!comments.has(r.review_id))comments.set(r.review_id,[])
  comments.get(r.review_id)!.push(r)
  }
- function card(r:Item){return <EventCard key={r.id} r={r} name={person(r.author)?.nickname||'Участник'} avatar={person(r.author)?.avatar} photo={person(r.author)?.avatar_photo} open={()=>go(3,r.author)} thread={!!thread}
- discuss={()=>{setBeer('');T(r.review_id||r.id);M('');window.scrollTo(0,0)}} parent={reviews.get(r.review_id||'')} count={comments.get(r.id)?.length||0}/>}
+ function card(r:Item){return <div key={r.id}>{editing?.id===r.id?<EditEntry item={r} onCancel={()=>setEditing(null)} onSaved={async()=>{await load();if(r.kind==='review'&&thread===r.id)T('')}}/>:<><EventCard key={r.id} r={r} name={person(r.author)?.nickname||'Участник'} avatar={person(r.author)?.avatar} photo={person(r.author)?.avatar_photo} open={()=>go(3,r.author)} thread={!!thread}
+ discuss={()=>{setBeer('');T(r.review_id||r.id);M('');window.scrollTo(0,0)}} parent={reviews.get(r.review_id||'')} count={comments.get(r.id)?.length||0}/>
+ {r.author===id&&<button className="edit-trigger" onClick={()=>{setEditing(r);window.scrollTo({top:window.scrollY,behavior:'smooth'})}}>Изменить или удалить</button>}</>}</div>}
  const me=person(id)?.nickname||'Я'
  return <main className="club">
  <header><button className="brand" onClick={()=>go(0)}><img width="34" src="icon.svg" alt=""/>Чарочка</button>
