@@ -136,3 +136,5 @@ nav button:nth-child(3) span{background:#ffb744;color:#241709}
 .entry-actions{margin:-7px 10px 18px}.entry-action-buttons{display:flex;justify-content:flex-end;gap:20px;font-size:13px;color:#c8b38d}.entry-actions .delete-confirm{margin-top:12px}.entry-actions [role=status]{color:#f3d0c4;font-size:13px}
 
 @media(max-width:390px){nav button{font-size:10px}}
+
+.wishlist-link,.wish-toggle{display:flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid #ffb74445;border-radius:14px;color:#f7c77d;background:#ffb74412;margin:12px 0}.wish-toggle[aria-pressed=true]{background:#ffb7442b;color:#ffcc76}.wishlist-link svg{margin-left:auto}
