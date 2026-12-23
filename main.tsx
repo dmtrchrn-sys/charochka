@@ -191,7 +191,12 @@ function ProfileSummary({rows}:{rows:Item[]}){
 }
 function Rankings({list,members,open}:{list:Item[],members:Member[],open:(id:string)=>void}){
  const [kind,setKind]=state<'alcoholic'|'nonalcoholic'|'unknown'>('alcoholic')
- const scored=list.filter(x=>(x.kind==='review'||x.kind==='rating')&&x.rating!=null&&x.beer&&(x.beer_type||'unknown')===kind)
+ const newest=new Map<string,Item>()
+ for(const item of list)if((item.kind==='review'||item.kind==='rating')&&item.rating!=null&&item.beer){
+ const key=item.author+'|'+item.beer.trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU')
+ if(!newest.has(key))newest.set(key,item)
+ }
+ const scored=[...newest.values()].filter(x=>(x.beer_type||'unknown')===kind)
  const byBeer=new Map<string,{name:string,people:Map<string,number>}>()
  for(const item of scored){
  const name=item.beer!.trim().replace(/\s+/g,' ')
@@ -284,6 +289,7 @@ function Club({id}:{id:string}){
  const [clubTab,setClubTab]=state(0)
  const [filter,setFilter]=state(0),[loading,setLoading]=state(true),[failed,setFailed]=state(false)
  const [selectedBeer,setBeer]=state('')
+ const [beerInput,setBeerInput]=state(''),[beerType,setBeerType]=state(''),[prefilled,setPrefilled]=state('')
  const [mode,modeTo]=state<'review'|'checkin'|'rating'>('review'),[thread,T]=state('')
  const seq=React.useRef(0)
  async function load(){
@@ -306,7 +312,18 @@ function Club({id}:{id:string}){
  return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh)}
  },[])
  function go(i:number,user=id){M('');P(i);W(user);T('');setBeer('');window.scrollTo(0,0);if(i!==2)void load()}
- function add(kind:typeof mode){modeTo(kind);R(7);go(2)}
+ function add(kind:typeof mode){applied.current='';modeTo(kind);R(7);setBeerInput('');setBeerType('');setPrefilled('');go(2)}
+ const prior=list.find(x=>x.author===id&&(x.kind==='rating'||x.kind==='review')&&x.rating!=null&&x.beer?.trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU')===beerInput.trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU'))
+ const priorKey=beerInput.trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU')
+ const applied=React.useRef('')
+ useEffect(()=>{
+ if(page===2&&mode==='review'&&prior&&priorKey&&applied.current!==priorKey){
+ R(Number(prior.rating));setBeerType(prior.beer_type||'');setPrefilled(beerInput);applied.current=priorKey
+ }
+ if(!priorKey)applied.current=''
+ },[page,mode,priorKey,prior?.id])
+ function usePrevious(){if(prior){R(Number(prior.rating));setBeerType(prior.beer_type||'');setPrefilled(beerInput)}}
+
  async function post(e:React.FormEvent<HTMLFormElement>){
  e.preventDefault()
  const form=e.currentTarget,f=new FormData(form),beer=String(f.get('beer')||'').trim(),note=String(f.get('note')||'').trim()
@@ -324,7 +341,7 @@ function Club({id}:{id:string}){
  :await db.from('club_events').insert(thread?{kind:'comment',review_id:thread,note}:mode==='rating'?{kind:mode,beer,rating,beer_type:value('beer_type')}:{kind:mode,beer,beer_type:value('beer_type')})
  if(error)throw error
  if(thread){form.reset();await load()}
- else{setFilter(0);R(7);go(0)}
+ else{setFilter(0);R(7);setBeerInput('');setBeerType('');setPrefilled('');go(0)}
  }catch{M('Не удалось опубликовать. Проверьте подключение и повторите попытку.')}
  finally{B(false)}
  }
@@ -362,9 +379,10 @@ function Club({id}:{id:string}){
  {msg&&page!==2&&<p role="status">{msg}</p>}
  {page===1&&<><div className="filters" role="group" aria-label="Разделы клуба">{['Участники','Рейтинги','Каталог'].map((x,i)=><button key={x} aria-pressed={clubTab===i} onClick={()=>setClubTab(i)}>{x}</button>)}</div>
  {clubTab===2?<Catalog list={list} members={members} select={setBeer}/>:clubTab===0?members.map(m=><button className="card w-full member" key={m.id} onClick={()=>go(3,m.id)}><Avatar name={m.nickname} avatar={m.avatar} photo={m.avatar_photo}/>{m.nickname}<ArrowRight className="ml-auto"/></button>):loading&&list.length===0?<p>Загружаем рейтинг…</p>:!failed&&<Rankings list={list} members={members} open={member=>go(3,member)}/>}</>}
- {page===2?<><div className="filters modes">{(['checkin','rating','review'] as const).map((k,i)=><button key={k} aria-pressed={mode===k} onClick={()=>{M('');modeTo(k)}}>{['Бахнул пивка','Оценка','Обзор'][i]}</button>)}</div>
- <form className="composer" onSubmit={post}><label>{mode==='review'?'ФИО':'Какое пиво?'}<input required name="beer" maxLength={90} placeholder={mode==='review'?'Название пива':'Название пива и страна'}/></label>
- <label>Тип пива<select name="beer_type" defaultValue=""><option value="">Не указано</option><option value="alcoholic">Алкогольное</option><option value="nonalcoholic">Безалкогольное</option></select></label>
+ {page===2?<><div className="filters modes">{(['checkin','rating','review'] as const).map((k,i)=><button key={k} aria-pressed={mode===k} onClick={()=>{M('');modeTo(k);if(k==='review'&&prior){R(Number(prior.rating));setBeerType(prior.beer_type||'');setPrefilled(beerInput)}}}>{['Бахнул пивка','Оценка','Обзор'][i]}</button>)}</div>
+ <form className="composer" onSubmit={post}><label>{mode==='review'?'ФИО':'Какое пиво?'}<input required name="beer" maxLength={90} value={beerInput} onChange={e=>{setBeerInput(e.target.value);setPrefilled('')}} placeholder={mode==='review'?'Название пива':'Название пива и страна'}/></label>
+ {mode==='review'&&prior&&<div className="previous-rating"><p>Ваша последняя оценка: {prior.rating} / 10</p>{prefilled!==beerInput&&<button type="button" onClick={usePrevious}>Подставить оценку</button>}{prefilled===beerInput&&<small>Оценка подставлена, её можно изменить.</small>}</div>}
+ <label>Тип пива<select name="beer_type" value={beerType} onChange={e=>setBeerType(e.target.value)}><option value="">Не указано</option><option value="alcoholic">Алкогольное</option><option value="nonalcoholic">Безалкогольное</option></select></label>
  <ReviewFields active={mode==='review'}/>
  <label hidden={mode!=='review'} style={{display:mode==='review'?'block':'none'}}>Особенность<textarea required={mode==='review'} name="note" rows={4} maxLength={800} placeholder="Чем запомнилось?"/></label>
  {mode!=='checkin'&&<label>Оценка <strong className="float-right">{rating.toFixed(1).replace('.',',')} / 10</strong>
