@@ -96,3 +96,5 @@ grant update(avatar_photo) on public.members to authenticated;
 alter table public.reviews add column beer_type text check(beer_type in ('alcoholic','nonalcoholic'));
 alter table public.club_events add column beer_type text check(beer_type in ('alcoholic','nonalcoholic') and kind in ('rating','checkin'));
 grant insert(beer_type) on public.reviews,public.club_events to authenticated;
+alter table public.club_events add column consumed_volume_ml integer check(consumed_volume_ml between 1 and 100000), add column quantity integer check(quantity between 1 and 1000), add column consumed_at timestamptz, add constraint consumption_details_check check(kind='checkin' or (consumed_volume_ml is null and quantity is null and consumed_at is null));
+grant insert(consumed_volume_ml,quantity,consumed_at) on public.club_events to authenticated;

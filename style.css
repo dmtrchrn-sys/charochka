@@ -125,3 +125,8 @@ nav button:nth-child(3) span{background:#ffb744;color:#241709}
 .beer-actions{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
 .beer-actions button{font-size:13px;padding:9px 12px;background:#ffb74415;border:1px solid #ffb74435;border-radius:14px}
 .beer-tabs{margin-top:18px}
+.consumption-fields{margin:12px 0 18px}.consumption-date,.consumption-fields p{grid-column:1/-1}.consumption-fields p{font-size:13px}
+.statistics .stat-filters{flex-wrap:wrap;margin-bottom:10px}.statistics .stat-filters button{font-size:13px;padding:0 11px}
+.statistics>p{font-size:13px;margin:12px 0}.stat-totals{margin-top:14px}.statistics h2{font-size:22px;margin:25px 0 10px}
+.week-days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:20px;text-align:center}.week-days div{display:grid;justify-items:center;gap:6px}.week-days small{font-size:10px;letter-spacing:0}.week-days span{width:30px;height:30px;display:grid;place-items:center;border-radius:50%;font-size:13px}.week-days span.active{background:#ffb744;color:#211909;font-weight:700}
+.club .filters{flex-wrap:wrap}
