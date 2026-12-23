@@ -68,3 +68,28 @@ nav button:nth-child(3) span{background:#ffb744;color:#241709}
 .modes button{padding:0 12px}
 @media(max-width:370px){.filters button{font-size:13px;padding:0 11px}.modes button{padding:0 8px}}
 @media(max-width:400px){.filters:not(.modes) button{padding-inline:clamp(7px,calc(10vw - 25px),15px)}}
+.composer{padding-top:6px}
+.composer fieldset{min-width:0}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}
+.fields label{margin:0}
+.fields input{min-width:0;padding:11px}
+.composer select{display:block;width:100%;margin-top:7px;background:#151512;color:#fff3dc;border:1px solid #433f37;border-radius:13px;padding:12px;font-size:16px;outline-color:#ffb744}
+.composer fieldset+label{margin-top:0}
+.upload{margin:0 0 18px;border:1px dashed #80663e;background:#ffb74408;border-radius:15px;overflow:hidden}
+.upload img,.picture img{width:100%;max-height:320px;object-fit:contain;background:#141412}
+.upload>div,.pick,.picture{display:flex;align-items:center;justify-content:center;gap:14px}
+.pick{position:relative;overflow:hidden;cursor:pointer;display:flex;font-weight:600;color:#ffbd55;gap:8px;padding:15px 0;margin:0}
+.pick:focus-within{outline:2px solid #ffbd55;outline-offset:-2px}
+.pick input{margin:0;position:absolute;inset:0;height:100%;cursor:pointer;opacity:0}
+.upload button{font-size:14px;color:#e6cec2}
+.upload p{padding:0 12px 12px;font-size:14px;text-align:center}
+.origin{font-size:14px;margin:6px 0;color:#beb7ac}
+.facts{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.facts span{background:#ffffff0b;padding:5px 10px;border-radius:9px;font-size:13px;color:#e6dccb}
+.picture{margin-top:16px;border-radius:14px;overflow:hidden;background:#151513;min-height:115px;font-size:13px;color:#bcb3a4}
+.picture button{width:100%;justify-content:center}
+.picture img{max-height:370px;object-fit:cover}
+.picture img.full{max-height:none;object-fit:contain}
+.verdict{margin-top:15px;font-size:14px;font-weight:600;color:#edbf79}
+.above{color:#aed7ac}.below{color:#f6ae99}
+@media(max-width:420px){.composer{padding:0 14px 17px}.fields{gap:12px 9px}.fields input{padding:10px 8px}}

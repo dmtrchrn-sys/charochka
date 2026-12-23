@@ -2,7 +2,7 @@ import {loginEmail} from './login.ts'
 import React,{useState as state,useEffect} from 'react'
 import {createRoot} from 'react-dom/client'
 import {createClient} from '@supabase/supabase-js'
-import {Star,Beer,MessageCircle,NotebookPen,RefreshCw,House,Users,Plus,UserRound,ArrowRight,LockKeyhole,Copy,LogOut} from 'lucide-react'
+import {Camera,Star,Beer,MessageCircle,NotebookPen,RefreshCw,House,Users,Plus,UserRound,ArrowRight,LockKeyhole,Copy,LogOut} from 'lucide-react'
 const ticket=new URLSearchParams(location.hash.slice(1)).get('invite')
 if(ticket)history.replaceState(null,'',location.pathname)
 const db=createClient('https://ijfflhydkqxjjbdzbrfs.supabase.co','sb_publishable_izS3IquM5LHdoKStr9YfIw_nWFgY5-h',{auth:{detectSessionInUrl:false}})
@@ -58,7 +58,83 @@ function ToastArt(){
  <use href="#pint" transform="translate(166 41) scale(-1 1) rotate(-16)"/>
  </svg>
 }
-type Item=Pick<Review,'id'|'author'|'created_at'>&{kind:'review'|'rating'|'comment'|'checkin',beer:string|null,rating:number|null,note:string|null,review_id?:string}
+type Item=Details&Pick<Review,'id'|'author'|'created_at'>&{kind:'review'|'rating'|'comment'|'checkin',beer:string|null,rating:number|null,note:string|null,review_id?:string}
+type Details={country?:string,brewery?:string,style?:string,price?:number,abv?:number,volume_ml?:number,expectation?:'below'|'met'|'above',has_photo?:boolean}
+const expectations={below:'Ниже ожиданий',met:'Как ожидал',above:'Выше ожиданий'}
+function ReviewDetails({r}:{r:Item}){
+ const facts=[r.style,r.abv!=null?r.abv.toLocaleString('ru-RU')+'% об.':null,r.volume_ml!=null?r.volume_ml+' мл':null,r.price!=null?r.price.toLocaleString('ru-RU')+' ₽':null].filter(Boolean)
+ return <>
+ {(r.country||r.brewery)&&<div className="origin">{[r.brewery,r.country].filter(Boolean).join(' · ')}</div>}
+ {!!facts.length&&<div className="facts">{facts.map((fact,i)=><span key={i}>{fact}</span>)}</div>}
+ {r.has_photo&&<ReviewPhoto id={r.id} beer={r.beer||''}/>}
+ {r.expectation&&<div className={'verdict '+r.expectation}>{expectations[r.expectation]}</div>}
+ </>
+}
+function ReviewPhoto({id,beer}:{id:string,beer:string}){
+ const [src,setSrc]=state(''),[retry,attempt]=state(0),[full,expand]=state(false)
+ const box=React.useRef<HTMLDivElement>(null)
+ useEffect(()=>{
+ let active=true
+ const observer=new IntersectionObserver(([e])=>{
+ if(!e.isIntersecting)return
+ observer.disconnect()
+ db.from('reviews').select('photo').eq('id',id).single().then(({data})=>{
+ if(active)setSrc(data?.photo?.startsWith('data:image/jpeg;base64,/9j/')?data.photo:'error')
+ })
+ },{rootMargin:'250px'})
+ observer.observe(box.current!)
+ return ()=>{active=false;observer.disconnect()}
+ },[id,retry])
+ return <div ref={box} className="picture">{src==='error'?<button onClick={()=>{setSrc('');attempt(retry+1)}}>Загрузить фото ещё раз</button>:src?
+ <button type="button" aria-expanded={full} aria-label={full?'Свернуть фото':'Показать фото целиком'} onClick={()=>expand(!full)}><img className={full?'full':''} src={src} alt={beer} onError={()=>setSrc('error')}/></button>:<span>Загружаем фото…</span>}</div>
+}
+async function compressPhoto(file:File){
+ if(file.size>25*1024*1024)throw Error('Выберите фото до 25 МБ.')
+ const bitmap=await createImageBitmap(file)
+ try{
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')!
+ for(const [limit,q] of [[1280,.82],[1080,.74],[880,.68],[640,.6]]){
+ const scale=Math.min(1,limit/Math.max(bitmap.width,bitmap.height))
+ canvas.width=Math.max(1,Math.round(bitmap.width*scale))
+ canvas.height=Math.max(1,Math.round(bitmap.height*scale))
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height)
+ ctx.drawImage(bitmap,0,0,canvas.width,canvas.height)
+ const photo=canvas.toDataURL('image/jpeg',q)
+ if(photo.startsWith('data:image/jpeg;base64,/9j/')&&photo.length<=400000)return photo
+ }
+ throw Error('Не удалось сжать фото. Выберите другое.')
+ }finally{bitmap.close()}
+}
+function ReviewFields({active}:{active:boolean}){
+ const [photo,preview]=state(''),[reading,processFile]=state(false),[warning,warn]=state('')
+ async function upload(e:React.ChangeEvent<HTMLInputElement>){
+ const file=e.target.files?.[0]
+ if(!file)return
+ e.target.value='';processFile(true);warn('')
+ try{preview(await compressPhoto(file))}
+ catch(err){warn(err instanceof DOMException?'Не удалось открыть фото. Попробуйте JPEG или PNG.':(err as Error).message)}
+ finally{processFile(false)}
+ }
+ return <fieldset hidden={!active} disabled={!active}>
+ <div className="upload">
+ {photo&&<img src={photo} alt="Предпросмотр фото"/>}
+ <div><label className="pick"><Camera size={19}/>{reading?'Обработка…':photo?'Заменить':'Добавить фото'}<input disabled={reading} type="file" accept="image/*" onChange={upload}/></label>
+ {photo&&<button type="button" disabled={reading} onClick={()=>{preview('');warn('')}}>Удалить</button>}</div>
+ {warning&&<p role="alert">{warning}</p>}
+ <input type="hidden" name="photo" value={photo}/>
+ <input type="hidden" name="reading" value={reading?'1':''}/>
+ </div>
+ <div className="fields">
+ <label>Страна<input name="country" placeholder="Германия" maxLength={60}/></label>
+ <label>Пивоварня<input name="brewery" placeholder="Schneider" maxLength={90}/></label>
+ <label>Стиль<input name="style" placeholder="Пшеничное" maxLength={60}/></label>
+ <label>Крепость, %<input name="abv" inputMode="decimal" pattern="[0-9]{1,3}([.,][0-9]{1,2})?" placeholder="5,4"/></label>
+ <label>Объём, мл<input name="volume_ml" inputMode="numeric" type="number" min="1" max="100000" placeholder="500"/></label>
+ <label>Цена, ₽<input name="price" inputMode="decimal" pattern="[0-9]{1,7}([.,][0-9]{1,2})?" placeholder="240"/></label>
+ </div>
+ <label>Ожидания<select name="expectation"><option value="">Не указаны</option>{Object.entries(expectations).map(([key,value])=><option key={key} value={key}>{value}</option>)}</select></label>
+ </fieldset>
+}
 const actions={review:'Опубликовал обзор',rating:'Оценил пиво',checkin:'Бахнул пивка',comment:'Оставил комментарий'}
 function EventCard({r,name,open,discuss,parent,count,thread}:{r:Item,name:string,open:()=>void,discuss:()=>void,parent?:Item,count:number,thread:boolean}){
  const [expanded,toggle]=state(false)
@@ -69,6 +145,7 @@ function EventCard({r,name,open,discuss,parent,count,thread}:{r:Item,name:string
  <time dateTime={r.created_at}>{new Date(r.created_at).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</time></div>
  {!thread&&<div className="action"><Icon size={16}/>{actions[r.kind]}</div>}
  {r.beer&&<div className="beer-title"><h2>{r.beer}</h2>{r.rating!=null&&<div className="score">{r.rating.toLocaleString('ru-RU')}<span> / 10</span></div>}</div>}
+ {r.kind==='review'&&<ReviewDetails r={r}/>}
  {r.note&&<p className={long&&!expanded&&!thread?'fold':''}>{r.note}</p>}
  {long&&!thread&&<button className="more" aria-expanded={expanded} onClick={()=>toggle(!expanded)}>{expanded?'Свернуть':'Читать целиком'}</button>}
  {!thread&&r.kind==='review'&&<button className="discuss" onClick={discuss}><MessageCircle size={17}/>{count?'Комментарии · '+count:'Комментировать'}</button>}
@@ -78,7 +155,7 @@ function EventCard({r,name,open,discuss,parent,count,thread}:{r:Item,name:string
 async function allRows(table:string){
  const records:any[]=[]
  for(let start=0;;start+=500){
- const {data,error}=await db.from(table).select('*').order('created_at',{ascending:false}).order('id').range(start,start+499)
+ const {data,error}=await db.from(table).select(table==='reviews'?'id,author,beer,note,rating,created_at,country,brewery,style,price,abv,volume_ml,expectation,has_photo':'*').order('created_at',{ascending:false}).order('id').range(start,start+499)
  if(error)throw error
  records.push(...data)
  if(data.length<500)return records
@@ -113,11 +190,17 @@ function Club({id}:{id:string}){
  async function post(e:React.FormEvent<HTMLFormElement>){
  e.preventDefault()
  const form=e.currentTarget,f=new FormData(form),beer=String(f.get('beer')||'').trim(),note=String(f.get('note')||'').trim()
+ const value=(key:string)=>String(f.get(key)||'').trim()||null
+ const number=(key:string)=>value(key)?Number(value(key)!.replace(',','.')):null
+ if(value('reading'))return M('Дождитесь обработки фото и нажмите ещё раз.')
+ if((number('abv')??0)>100)return M('Крепость должна быть от 0 до 100%.')
  if(!thread&&mode==='review'&&!note)return M('Опишите впечатления или выберите «Оценка».')
  if(thread?!note:!beer)return M(thread?'Напишите комментарий.':'Введите название пива.')
  B(true);M('')
  try{
- const {error}=mode==='review'&&!thread?await db.from('reviews').insert({beer,note,rating})
+ const {error}=mode==='review'&&!thread?await db.from('reviews').insert({beer,note,rating,
+ country:value('country'),brewery:value('brewery'),style:value('style'),abv:number('abv'),price:number('price'),
+ volume_ml:number('volume_ml'),expectation:value('expectation'),photo:value('photo')})
  :await db.from('club_events').insert(thread?{kind:'comment',review_id:thread,note}:mode==='rating'?{kind:mode,beer,rating}:{kind:mode,beer})
  if(error)throw error
  if(thread){form.reset();await load()}
@@ -154,13 +237,15 @@ function Club({id}:{id:string}){
  {who===id&&<div className="flex gap-5 my-5">{user?.admin&&<button onClick={async()=>{
  try{const {data}=await db.rpc('invite_link');if(!data)throw Error();await navigator.clipboard.writeText(location.origin+location.pathname+'#invite='+data);M('Ссылка для друзей скопирована')}catch{M('Не удалось скопировать приглашение')}}}><Copy size={16}/> Пригласить</button>}
  <button onClick={()=>db.auth.signOut({scope:'local'})}><LogOut size={16}/> Выйти</button></div>}</>}
- {msg&&<p role="status">{msg}</p>}
+ {msg&&page!==2&&<p role="status">{msg}</p>}
  {page===1&&members.map(m=><button className="card w-full member" key={m.id} onClick={()=>go(3,m.id)}><Avatar name={m.nickname}/>{m.nickname}<ArrowRight className="ml-auto"/></button>)}
- {page===2?<><div className="filters modes">{(['checkin','rating','review'] as const).map((k,i)=><button key={k} aria-pressed={mode===k} onClick={()=>modeTo(k)}>{['Бахнул пивка','Оценка','Обзор'][i]}</button>)}</div>
- <form onSubmit={post}><label>{mode==='review'?'ФИО':'Какое пиво?'}<input required name="beer" maxLength={90} placeholder="Название пива и страна"/></label>
+ {page===2?<><div className="filters modes">{(['checkin','rating','review'] as const).map((k,i)=><button key={k} aria-pressed={mode===k} onClick={()=>{M('');modeTo(k)}}>{['Бахнул пивка','Оценка','Обзор'][i]}</button>)}</div>
+ <form className="composer" onSubmit={post}><label>{mode==='review'?'ФИО':'Какое пиво?'}<input required name="beer" maxLength={90} placeholder={mode==='review'?'Название пива':'Название пива и страна'}/></label>
+ <ReviewFields active={mode==='review'}/>
  <label hidden={mode!=='review'} style={{display:mode==='review'?'block':'none'}}>Особенность<textarea required={mode==='review'} name="note" rows={4} maxLength={800} placeholder="Чем запомнилось?"/></label>
  {mode!=='checkin'&&<label>Оценка <strong className="float-right">{rating.toFixed(1).replace('.',',')} / 10</strong>
  <input type="range" min="0" max="10" step=".5" value={rating} onChange={e=>R(+e.target.value)}/></label>}
+ {msg&&<p role="status">{msg}</p>}
  <button className="cta" disabled={busy}>{mode==='checkin'?'Отметиться':mode==='rating'?'Поставить оценку':'Опубликовать обзор'}</button></form></>:page!==1&&<>
  {rows.map(card)}
  {!rows.length&&(loading?<p className="my-8 text-center">Загружаем события…</p>:!failed&&<div className="empty"><ToastArt/>

@@ -70,3 +70,14 @@ revoke all on public.club_events from public,anon,authenticated;
 grant select, insert(kind,beer,rating,review_id,note) on public.club_events to authenticated;
 create policy events_read on public.club_events for select to authenticated using (club_private.member());
 create policy events_post on public.club_events for insert to authenticated with check (author=auth.uid() and club_private.member());
+alter table public.reviews
+ add column country text check(length(country) between 1 and 60),
+ add column brewery text check(length(brewery) between 1 and 90),
+ add column style text check(length(style) between 1 and 60),
+ add column abv numeric(5,2) check(abv between 0 and 100),
+ add column volume_ml integer check(volume_ml between 1 and 100000),
+ add column price numeric(9,2) check(price>=0),
+ add column expectation text check(expectation in ('below','met','above')),
+ add column photo text check(octet_length(photo) between 30 and 400000 and left(photo,27)='data:image/jpeg;base64,/9j/'),
+ add column has_photo boolean generated always as (photo is not null) stored;
+grant insert(country,brewery,style,abv,volume_ml,price,expectation,photo) on public.reviews to authenticated;
