@@ -93,3 +93,6 @@ grant update(avatar) on public.members to authenticated;
 create policy member_avatar_update on public.members for update to authenticated using(id=auth.uid() and club_private.member()) with check(id=auth.uid() and club_private.member());
 alter table public.members add column avatar_photo text check(avatar_photo is null or (octet_length(avatar_photo)<=100000 and left(avatar_photo,27)='data:image/jpeg;base64,/9j/'));
 grant update(avatar_photo) on public.members to authenticated;
+alter table public.reviews add column beer_type text check(beer_type in ('alcoholic','nonalcoholic'));
+alter table public.club_events add column beer_type text check(beer_type in ('alcoholic','nonalcoholic') and kind in ('rating','checkin'));
+grant insert(beer_type) on public.reviews,public.club_events to authenticated;

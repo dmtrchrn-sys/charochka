@@ -59,7 +59,7 @@ function ToastArt(){
  </svg>
 }
 type Item=Details&Pick<Review,'id'|'author'|'created_at'>&{kind:'review'|'rating'|'comment'|'checkin',beer:string|null,rating:number|null,note:string|null,review_id?:string}
-type Details={country?:string,brewery?:string,style?:string,price?:number,abv?:number,volume_ml?:number,expectation?:'below'|'met'|'above',has_photo?:boolean}
+type Details={beer_type?:'alcoholic'|'nonalcoholic'|null,country?:string,brewery?:string,style?:string,price?:number,abv?:number,volume_ml?:number,expectation?:'below'|'met'|'above',has_photo?:boolean}
 const expectations={below:'Ниже ожиданий',met:'Как ожидал',above:'Выше ожиданий'}
 function ReviewDetails({r}:{r:Item}){
  const facts=[r.style,r.abv!=null?r.abv.toLocaleString('ru-RU')+'% об.':null,r.volume_ml!=null?r.volume_ml+' мл':null,r.price!=null?r.price.toLocaleString('ru-RU')+' ₽':null].filter(Boolean)
@@ -172,7 +172,7 @@ function EventCard({r,name,photo,avatar,open,discuss,parent,count,thread}:{r:Ite
 async function allRows(table:string){
  const records:any[]=[]
  for(let start=0;;start+=500){
- const {data,error}=await db.from(table).select(table==='reviews'?'id,author,beer,note,rating,created_at,country,brewery,style,price,abv,volume_ml,expectation,has_photo':'*').order('created_at',{ascending:false}).order('id').range(start,start+499)
+ const {data,error}=await db.from(table).select(table==='reviews'?'id,author,beer,note,rating,created_at,country,brewery,style,price,abv,volume_ml,expectation,has_photo,beer_type':'*').order('created_at',{ascending:false}).order('id').range(start,start+499)
  if(error)throw error
  records.push(...data)
  if(data.length<500)return records
@@ -183,14 +183,15 @@ function ProfileSummary({rows}:{rows:Item[]}){
  const rated=rows.filter(r=>(r.kind==='review'||r.kind==='rating')&&r.rating!=null)
  const unique=new Map<string,string>()
  rows.filter(r=>r.beer&&r.kind!=='comment').forEach(r=>{const name=r.beer!.trim();const key=name.toLocaleLowerCase('ru-RU');if(!unique.has(key))unique.set(key,name)})
- const achievements=[['Первый глоток',rows.some(r=>r.kind==='checkin')],['Первый обзор',reviews.length>=1],['Знаток',reviews.length>=5],['Общительный',rows.some(r=>r.kind==='comment')]]
+ const achievements=[['Первый обзор',reviews.length>=1],['Знаток',reviews.length>=5],['Обзор Б/А',reviews.some(r=>r.beer_type==='nonalcoholic')],['Знаток Б/А',reviews.filter(r=>r.beer_type==='nonalcoholic').length>=5]]
  const mean=rated.length?(rated.reduce((a,r)=>a+Number(r.rating),0)/rated.length).toLocaleString('ru-RU',{maximumFractionDigits:1}):'—'
  return <div className="profile-summary"><div className="stats"><div><strong>{unique.size}</strong><span>Напитков</span></div><div><strong>{reviews.length}</strong><span>Обзоров</span></div><div><strong>{mean}</strong><span>Средняя оценка</span></div></div>
  <h2>Достижения</h2><div className="badges">{achievements.map(([name,earned])=><span key={String(name)} className={earned?'earned':'locked'}>{earned?'★':'☆'} {name}</span>)}</div>
  <h2>Коллекция</h2><p className="collection-note">Напитки из отметок, оценок и обзоров</p><div className="collection">{[...unique.values()].map(name=><span key={name}>🍺 {name}</span>)}{!unique.size&&<p>Пока здесь пусто</p>}</div><h2 className="activity-title">Активность</h2></div>
 }
 function Rankings({list,members,open}:{list:Item[],members:Member[],open:(id:string)=>void}){
- const scored=list.filter(x=>(x.kind==='review'||x.kind==='rating')&&x.rating!=null&&x.beer)
+ const [kind,setKind]=state<'alcoholic'|'nonalcoholic'|'unknown'>('alcoholic')
+ const scored=list.filter(x=>(x.kind==='review'||x.kind==='rating')&&x.rating!=null&&x.beer&&(x.beer_type||'unknown')===kind)
  const byBeer=new Map<string,{name:string,people:Map<string,number>}>()
  for(const item of scored){
  const name=item.beer!.trim().replace(/\s+/g,' ')
@@ -202,12 +203,43 @@ function Rankings({list,members,open}:{list:Item[],members:Member[],open:(id:str
  const beers=[...byBeer.values()].map(x=>({name:x.name,count:x.people.size,average:[...x.people.values()].reduce((a,b)=>a+b,0)/x.people.size})).sort((a,b)=>b.average-a.average||b.count-a.count||a.name.localeCompare(b.name,'ru'))
  const people=members.map(m=>({member:m,reviews:list.filter(x=>x.author===m.id&&x.kind==='review').length,ratings:list.filter(x=>x.author===m.id&&x.kind==='rating').length,checkins:list.filter(x=>x.author===m.id&&x.kind==='checkin').length,comments:list.filter(x=>x.author===m.id&&x.kind==='comment').length})).map(x=>({...x,total:x.reviews+x.ratings+x.checkins+x.comments})).filter(x=>x.total>0).sort((a,b)=>b.total-a.total||a.member.nickname.localeCompare(b.member.nickname,'ru'))
  return <section className="rankings">
- <h2>Лучшее пиво</h2><p>Средняя оценка клуба. Учитывается последняя оценка каждого участника для каждого названия.</p>
+ <h2>Лучшее пиво</h2><div className="filters rank-types">{([['alcoholic','Алкогольное'],['nonalcoholic','Безалкогольное'],['unknown','Не указано']] as const).map(([k,label])=><button key={k} aria-pressed={kind===k} onClick={()=>setKind(k)}>{label}</button>)}</div><p>Средняя оценка клуба. Учитывается последняя оценка каждого участника для каждого названия.</p>
  {beers.map((b,i)=><div className="rank-row" key={b.name}><span className="rank-number">{i+1}</span><div className="rank-main"><b>{b.name}</b><small>Оценок: {b.count}</small></div><strong>{b.average.toLocaleString('ru-RU',{maximumFractionDigits:1})} / 10</strong></div>)}
  {!beers.length&&<p className="rank-empty">Пока нет оценок. Добавьте первую!</p>}
+ <h2>Кто сколько бахнул</h2><p>Число отметок «Бахнул пивка», включая безалкогольное.</p>
+ {members.map(m=>({m,n:list.filter(x=>x.author===m.id&&x.kind==='checkin').length})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n).map(({m,n})=><button className="rank-row" key={m.id} onClick={()=>open(m.id)}><Avatar name={m.nickname} avatar={m.avatar} photo={m.avatar_photo}/><div className="rank-main"><b>{m.nickname}</b></div><strong>{n}</strong></button>)}
+ {!list.some(x=>x.kind==='checkin')&&<p className="rank-empty">Отметок пока нет.</p>}
  <h2>Активные участники</h2><p>По количеству отметок, оценок, обзоров и комментариев.</p>
  {people.map((x,i)=><button className="rank-row" key={x.member.id} onClick={()=>open(x.member.id)}><span className="rank-number">{i+1}</span><Avatar name={x.member.nickname} avatar={x.member.avatar} photo={x.member.avatar_photo}/><div className="rank-main"><b>{x.member.nickname}</b><small>Обзоров: {x.reviews} · Оценок: {x.ratings} · Отметок: {x.checkins} · Комментариев: {x.comments}</small></div><strong>{x.total}</strong></button>)}
  {!people.length&&<p className="rank-empty">Участники появятся здесь после первого события.</p>}
+ </section>
+}
+function Catalog({list,members,select}:{list:Item[],members:Member[],select:(key:string)=>void}){
+ const [query,Q]=state('')
+ const groups=new Map<string,{name:string,count:number}>()
+ for(const r of list){if(!r.beer||r.kind==='comment')continue
+ const name=r.beer.trim().replace(/\s+/g,' '),key=name.toLocaleLowerCase('ru-RU')
+ if(!groups.has(key))groups.set(key,{name,count:0})
+ groups.get(key)!.count++
+ }
+ const beers=[...groups.entries()].filter(([,v])=>v.name.toLocaleLowerCase('ru-RU').includes(query.trim().toLocaleLowerCase('ru-RU'))).sort((a,b)=>a[1].name.localeCompare(b[1].name,'ru'))
+ return <section><label>Поиск пива<input value={query} onChange={e=>Q(e.target.value)} placeholder="Название пива"/></label>
+ <p>Каталог составлен из записей участников клуба.</p>
+ {beers.map(([key,b])=><button className="rank-row" key={key} onClick={()=>select(key)}><span>🍺</span><div className="rank-main"><b>{b.name}</b><small>Записей: {b.count}</small></div><ArrowRight size={18}/></button>)}
+ {!beers.length&&<p className="rank-empty">{query?'Ничего не найдено':'Пока нет напитков'}</p>}</section>
+}
+function BeerDetail({name,list,members,card,back}:{name:string,list:Item[],members:Member[],card:(r:Item)=>React.ReactNode,back:()=>void}){
+ const [tab,T]=state(0)
+ const items=list.filter(r=>r.beer?.trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU')===name&&r.kind!=='comment')
+ const review=items.find(x=>x.kind==='review')
+ const scores=items.filter(x=>x.kind==='review'||x.kind==='rating')
+ const last=new Map<string,Item>();scores.forEach(x=>{if(!last.has(x.author))last.set(x.author,x)})
+ const mean=last.size?[...last.values()].reduce((a,x)=>a+Number(x.rating),0)/last.size:null
+ return <section><button className="my-5" onClick={back}>← Каталог</button><h1>{items[0]?.beer||'Пиво'}</h1>
+ <div className="filters beer-tabs">{['Описание','Оценки','Обзоры'].map((x,i)=><button key={x} aria-pressed={tab===i} onClick={()=>T(i)}>{x}</button>)}</div>
+ {tab===0&&<div className="card">{review?<ReviewDetails r={review}/>:<p>Описание пока не добавлено.</p>}<p>Средняя оценка: {mean===null?'пока нет':mean.toLocaleString('ru-RU',{maximumFractionDigits:1})+' / 10'} · участников: {last.size}</p></div>}
+ {tab===1&&<>{[...last.values()].map(x=><div className="rank-row" key={x.author}><div className="rank-main"><b>{members.find(m=>m.id===x.author)?.nickname||'Участник'}</b></div><strong>{x.rating} / 10</strong></div>)}{!last.size&&<p>Пока нет оценок.</p>}</>}
+ {tab===2&&<>{items.filter(x=>x.kind==='review').map(card)}{!items.some(x=>x.kind==='review')&&<p>Пока нет обзоров.</p>}</>}
  </section>
 }
 function Pivatar({user,own,onSaved}:{user:Member,own:boolean,onSaved:()=>Promise<void>}){
@@ -251,6 +283,7 @@ function Club({id}:{id:string}){
  const [page,P]=state(0),[members,U]=state<Member[]>([]),[list,L]=state<Item[]>([]),[rating,R]=state(7),[msg,M]=state(''),[busy,B]=state(false),[who,W]=state(id)
  const [clubTab,setClubTab]=state(0)
  const [filter,setFilter]=state(0),[loading,setLoading]=state(true),[failed,setFailed]=state(false)
+ const [selectedBeer,setBeer]=state('')
  const [mode,modeTo]=state<'review'|'checkin'|'rating'>('review'),[thread,T]=state('')
  const seq=React.useRef(0)
  async function load(){
@@ -272,7 +305,7 @@ function Club({id}:{id:string}){
  document.addEventListener('visibilitychange',refresh)
  return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh)}
  },[])
- function go(i:number,user=id){M('');P(i);W(user);T('');window.scrollTo(0,0);if(i!==2)void load()}
+ function go(i:number,user=id){M('');P(i);W(user);T('');setBeer('');window.scrollTo(0,0);if(i!==2)void load()}
  function add(kind:typeof mode){modeTo(kind);R(7);go(2)}
  async function post(e:React.FormEvent<HTMLFormElement>){
  e.preventDefault()
@@ -287,8 +320,8 @@ function Club({id}:{id:string}){
  try{
  const {error}=mode==='review'&&!thread?await db.from('reviews').insert({beer,note,rating,
  country:value('country'),brewery:value('brewery'),style:value('style'),abv:number('abv'),price:number('price'),
- volume_ml:number('volume_ml'),expectation:value('expectation'),photo:value('photo')})
- :await db.from('club_events').insert(thread?{kind:'comment',review_id:thread,note}:mode==='rating'?{kind:mode,beer,rating}:{kind:mode,beer})
+ volume_ml:number('volume_ml'),expectation:value('expectation'),beer_type:value('beer_type'),photo:value('photo')})
+ :await db.from('club_events').insert(thread?{kind:'comment',review_id:thread,note}:mode==='rating'?{kind:mode,beer,rating,beer_type:value('beer_type')}:{kind:mode,beer,beer_type:value('beer_type')})
  if(error)throw error
  if(thread){form.reset();await load()}
  else{setFilter(0);R(7);go(0)}
@@ -304,20 +337,20 @@ function Club({id}:{id:string}){
  comments.get(r.review_id)!.push(r)
  }
  function card(r:Item){return <EventCard key={r.id} r={r} name={person(r.author)?.nickname||'Участник'} avatar={person(r.author)?.avatar} photo={person(r.author)?.avatar_photo} open={()=>go(3,r.author)} thread={!!thread}
- discuss={()=>{T(r.review_id||r.id);M('');window.scrollTo(0,0)}} parent={reviews.get(r.review_id||'')} count={comments.get(r.id)?.length||0}/>}
+ discuss={()=>{setBeer('');T(r.review_id||r.id);M('');window.scrollTo(0,0)}} parent={reviews.get(r.review_id||'')} count={comments.get(r.id)?.length||0}/>}
  const me=person(id)?.nickname||'Я'
  return <main className="club">
  <header><button className="brand" onClick={()=>go(0)}><img width="34" src="icon.svg" alt=""/>Чарочка</button>
  <button aria-label="Мой профиль" onClick={()=>go(3)}><Avatar name={me} avatar={person(id)?.avatar} photo={person(id)?.avatar_photo}/></button></header>
  {failed&&<button className="my-4" onClick={load}>Не удалось обновить ленту. Повторить</button>}
- {thread?<><button className="my-5" onClick={()=>{T('');M('')}}>← Назад</button>
+ {selectedBeer?<BeerDetail key={selectedBeer} name={selectedBeer} list={list} members={members} card={card} back={()=>setBeer('')}/>:thread?<><button className="my-5" onClick={()=>{T('');M('')}}>← Назад</button>
  {reviews.has(thread)&&card(reviews.get(thread)!)}
  <h2 className="mt-6">Комментарии</h2>
  <form className="reply" onSubmit={post}><textarea name="note" aria-label="Комментарий" placeholder="Ваш комментарий" maxLength={800} required rows={2}/><button disabled={busy}>Отправить</button></form>
  {msg&&<p role="status">{msg}</p>}
  {comments.get(thread)?.map(card)}
  </>:<>
- <div className="heading"><h1>{page===3?user?.nickname||'Профиль':page===2?'Добавить':page===0?'Лента клуба':labels[page]}</h1>
+ <div className="heading"><h1>{page===3?user?.nickname||'Профиль':page===2?'Добавить':page===0?'Лента клуба':page===4?'Каталог пива':labels[page]}</h1>
  {page===0&&<button className="refresh" onClick={()=>{M('');void load()}} disabled={loading} aria-label="Обновить ленту"><RefreshCw size={18}/></button>}</div>
  {page===0&&<div className="filters" role="group" aria-label="События">{['Пивные события','Обзоры','Мои'].map((name,i)=><button key={i} aria-pressed={filter===i} onClick={()=>setFilter(i)}>{name}</button>)}</div>}
  {page===3&&user&&<Pivatar key={user.id} user={user} own={who===id} onSaved={load}/>}
@@ -328,10 +361,11 @@ function Club({id}:{id:string}){
  <button onClick={()=>db.auth.signOut({scope:'local'})}><LogOut size={16}/> Выйти</button></div>}</>}
  {page===3&&<ProfileSummary rows={rows}/>}
  {msg&&page!==2&&<p role="status">{msg}</p>}
- {page===1&&<><div className="filters" role="group" aria-label="Разделы клуба">{['Участники','Рейтинги'].map((x,i)=><button key={x} aria-pressed={clubTab===i} onClick={()=>setClubTab(i)}>{x}</button>)}</div>
- {clubTab===0?members.map(m=><button className="card w-full member" key={m.id} onClick={()=>go(3,m.id)}><Avatar name={m.nickname} avatar={m.avatar} photo={m.avatar_photo}/>{m.nickname}<ArrowRight className="ml-auto"/></button>):loading&&list.length===0?<p>Загружаем рейтинг…</p>:!failed&&<Rankings list={list} members={members} open={member=>go(3,member)}/>}</>}
+ {page===1&&<><div className="filters" role="group" aria-label="Разделы клуба">{['Участники','Рейтинги','Каталог'].map((x,i)=><button key={x} aria-pressed={clubTab===i} onClick={()=>setClubTab(i)}>{x}</button>)}</div>
+ {clubTab===2?<Catalog list={list} members={members} select={setBeer}/>:clubTab===0?members.map(m=><button className="card w-full member" key={m.id} onClick={()=>go(3,m.id)}><Avatar name={m.nickname} avatar={m.avatar} photo={m.avatar_photo}/>{m.nickname}<ArrowRight className="ml-auto"/></button>):loading&&list.length===0?<p>Загружаем рейтинг…</p>:!failed&&<Rankings list={list} members={members} open={member=>go(3,member)}/>}</>}
  {page===2?<><div className="filters modes">{(['checkin','rating','review'] as const).map((k,i)=><button key={k} aria-pressed={mode===k} onClick={()=>{M('');modeTo(k)}}>{['Бахнул пивка','Оценка','Обзор'][i]}</button>)}</div>
  <form className="composer" onSubmit={post}><label>{mode==='review'?'ФИО':'Какое пиво?'}<input required name="beer" maxLength={90} placeholder={mode==='review'?'Название пива':'Название пива и страна'}/></label>
+ <label>Тип пива<select name="beer_type" defaultValue=""><option value="">Не указано</option><option value="alcoholic">Алкогольное</option><option value="nonalcoholic">Безалкогольное</option></select></label>
  <ReviewFields active={mode==='review'}/>
  <label hidden={mode!=='review'} style={{display:mode==='review'?'block':'none'}}>Особенность<textarea required={mode==='review'} name="note" rows={4} maxLength={800} placeholder="Чем запомнилось?"/></label>
  {mode!=='checkin'&&<label>Оценка <strong className="float-right">{rating.toFixed(1).replace('.',',')} / 10</strong>
