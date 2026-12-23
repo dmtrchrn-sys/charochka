@@ -412,6 +412,13 @@ function Club({id}:{id:string}){
  function add(kind:typeof mode,item?:Item){applied.current='';modeTo(kind);R(7);setBeerInput(item?.beer||'');setBeerType(item?.beer_type||'');setPrefilled('');go(2)}
  function openBeer(name:string,type?:string|null){setSelectedType(type||null);setBeer(name.trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU'));window.scrollTo(0,0)}
  const prior=list.find(x=>x.author===id&&(x.kind==='rating'||x.kind==='review')&&x.rating!=null&&(!beerType||x.beer_type===beerType)&&x.beer?.trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU')===beerInput.trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU'))
+ const suggestions=new Map<string,Item>()
+ const queryBeer=beerInput.trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU')
+ if(queryBeer.length>=2)for(const item of list)if(item.beer&&item.kind!=='comment'){
+ const name=item.beer.trim().replace(/\s+/g,' '),norm=name.toLocaleLowerCase('ru-RU')
+ const key=norm+'|'+(item.beer_type||'')
+ if(norm.includes(queryBeer)&&!suggestions.has(key))suggestions.set(key,item)
+ }
  const recentCheckins=new Map<string,Item>()
  for(const item of list)if(item.author===id&&(item.kind==='checkin'||item.kind==='rating'||item.kind==='review')&&item.beer){
  const key=item.beer.trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU')+'|'+(item.beer_type||'')
@@ -485,6 +492,7 @@ function Club({id}:{id:string}){
  {clubTab===3?<Statistics list={list} members={members} id={id}/>:clubTab===2?<Catalog list={list} members={members} select={openBeer}/>:clubTab===0?members.map(m=><button className="card w-full member" key={m.id} onClick={()=>go(3,m.id)}><Avatar name={m.nickname} avatar={m.avatar} photo={m.avatar_photo}/>{m.nickname}<ArrowRight className="ml-auto"/></button>):loading&&list.length===0?<p>Загружаем рейтинг…</p>:!failed&&<Rankings list={list} members={members} open={member=>go(3,member)} openBeer={openBeer}/>}</>}
  {page===2?<><div className="filters modes">{(['checkin','rating','review'] as const).map((k,i)=><button key={k} aria-pressed={mode===k} onClick={()=>{M('');modeTo(k);if(k==='review'&&prior){R(Number(prior.rating));setBeerType(prior.beer_type||'');setPrefilled(beerInput)}}}>{['Бахнул пивка','Оценка','Обзор'][i]}</button>)}</div>
  <form className="composer" onSubmit={post}><label>{mode==='review'?'ФИО':'Какое пиво?'}<input required name="beer" maxLength={90} value={beerInput} onChange={e=>{setBeerInput(e.target.value);setPrefilled('')}} placeholder={mode==='review'?'Название пива':'Название пива и страна'}/></label>
+ {suggestions.size>0&&<div className="beer-suggestions"><p>В каталоге уже есть</p>{[...suggestions.entries()].slice(0,6).map(([key,item])=><button key={key} type="button" onClick={()=>{setBeerInput(item.beer!);setBeerType(item.beer_type||'');setPrefilled('')}}>{item.beer}<small>{item.beer_type==='nonalcoholic'?'Б/А':item.beer_type==='alcoholic'?'Алкогольное':'Тип не указан'}</small></button>)}</div>}
  {mode==='review'&&prior&&<div className="previous-rating"><p>Ваша последняя оценка: {prior.rating} / 10</p>{prefilled!==beerInput&&<button type="button" onClick={usePrevious}>Подставить оценку</button>}{prefilled===beerInput&&<small>Оценка подставлена, её можно изменить.</small>}</div>}
  {mode==='checkin'&&recentCheckins.size>0&&<div className="recent-drinks"><p>Уже пробовал</p><div>{[...recentCheckins.entries()].filter(([,item])=>!beerInput||item.beer!.toLocaleLowerCase('ru-RU').includes(beerInput.toLocaleLowerCase('ru-RU'))).slice(0,12).map(([key,item])=><button type="button" key={key} onClick={()=>{setBeerInput(item.beer!);setBeerType(item.beer_type||'')}}>{item.beer}{item.beer_type==='nonalcoholic'?' · Б/А':''}</button>)}</div></div>}
  {mode==='checkin'&&<div className="fields consumption-fields"><label>Объём одной порции, мл<input type="number" name="consumed_volume_ml" min="1" max="100000" inputMode="numeric" placeholder="Например, 500"/></label><label>Количество порций<input type="number" name="quantity" min="1" max="1000" defaultValue="1" inputMode="numeric"/></label><label className="consumption-date">Дата и время<input type="datetime-local" name="consumed_at" defaultValue={localDateTime(new Date())}/></label><p>Объём необязателен. Укажи его, чтобы учитывать литры.</p></div>}
