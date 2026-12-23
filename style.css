@@ -9,5 +9,49 @@ label{display:block;margin:18px 0;font-size:14px;color:#eee6d8}
 input,textarea{display:block;width:100%;font-size:16px;accent-color:#ffb744;background:#151512;padding:13px;margin-top:7px;border:1px solid #433f37;border-radius:13px;outline-color:#ffb744}
 button{display:flex;align-items:center;gap:7px;color:#ffbe57;font-weight:600}
 .cta{margin-top:24px;background:#ffb744;color:#211909;justify-content:center;width:100%;border-radius:14px;padding:14px}
-strong,svg{color:#ffb744}nav{position:fixed;bottom:0;left:0;right:0;background:#211f1b;display:flex;justify-content:space-between;padding:16px 24px calc(16px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0}
-nav button{flex-direction:column;font-size:12px}nav [aria-current=false],nav [aria-current=false] svg{color:#aaa69e}
+strong{color:#ffb744}
+button{transition:background .15s,color .15s,transform .15s}
+button:active{transform:scale(.97)}
+button:focus-visible{outline:2px solid #ffce76;outline-offset:3px}
+.club{max-width:700px;padding: max(18px,env(safe-area-inset-top)) 18px calc(125px + env(safe-area-inset-bottom))}
+.club header,.heading,.byline,.beer-title{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.club header{border-bottom:1px solid #ffffff17;padding-bottom:18px}
+.brand{font:bold 27px Georgia,serif;color:#fff4dc;letter-spacing:-1px;gap:11px}
+.brand img{transform:rotate(-7deg)}
+.avatar{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:1px solid #ffbd4b55;background:#44311b;color:#ffc669;font-size:16px;font-weight:700}
+.heading{margin:28px 0 16px}
+.heading h1{font-size:clamp(30px,8vw,38px)}
+.refresh{width:42px;height:42px;border-radius:50%;justify-content:center;background:#ffffff0b;color:#e5d9c5}
+.refresh:disabled{opacity:.45}
+.filters{display:flex;gap:6px;margin-bottom:20px}
+.filters button{min-height:40px;padding:0 17px;justify-content:center;color:#c9c2b7;font-size:14px;border-radius:22px;border:1px solid #ffffff22}
+.filters [aria-pressed=true]{color:#ffc564;background:#ffb74419;border-color:#ffb74470}
+.empty,.review{border:1px solid #ffffff18;border-radius:22px;background:#211f1c;margin:14px 0}
+.empty{text-align:center;padding:clamp(24px,5vw,44px) 18px;background:radial-gradient(ellipse at 50% 20%,#4a321a,#221f1a 68%)}
+.toast-art{margin:0 auto 22px;width:min(200px,65%)}
+.empty h2{font-size:29px}
+.empty p{font-size:15px;margin:10px auto;max-width:320px;line-height:1.55;text-wrap:balance}
+.empty .cta{max-width:260px;margin:24px auto 0;padding:13px 8px;font-size:15px}
+.review{padding:20px}
+.byline button,.member{color:#eee6d9;font-size:15px;gap:11px;text-align:left;min-width:0}
+.byline .avatar{width:33px;height:33px;font-size:14px}
+time{font-size:12px;color:#bcb3a4;flex:none}
+.beer-title{margin-top:18px;align-items:flex-start}
+.beer-title h2{line-height:1.14}
+.score{color:#ffc160;background:#ffb74412;flex:none;padding:5px 10px;border-radius:10px;font-size:18px;font-weight:750;line-height:1.25}
+.score span{font-size:12px;font-weight:500;color:#d5b989}
+.review p{color:#d6cfc4;font-size:15px;line-height:1.6;margin-top:10px;white-space:pre-wrap}
+.fold{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.more{font-size:14px;margin-top:12px}
+.member{margin:10px 0;padding:15px;border-radius:17px}
+.member svg{flex:none}
+.club [role=status]{padding:12px 0;color:#ffcf88}
+nav{position:fixed;z-index:2;bottom:0;left:0;right:0;max-width:664px;display:grid;grid-template-columns:repeat(4,1fr);padding:9px 4px calc(10px + env(safe-area-inset-bottom));background:#24221fee;backdrop-filter:blur(20px);border:1px solid #ffffff16;box-shadow:0 -10px 36px #0003;border-radius:24px 24px 0 0}
+nav button{flex-direction:column;gap:3px;font-size:12px;color:#bab3a8}
+nav button span{height:34px;width:46px;display:grid;place-items:center;border-radius:13px}
+nav [aria-current]{color:#ffbf58}
+nav [aria-current] span{background:#ffb74418}
+nav button:nth-child(3) span{background:#ffb744;color:#241709}
+@media(min-width:720px){nav{bottom:18px;border-radius:24px}.club{padding-top:34px}.review{padding:24px 28px}.review p{font-size:16px}}
+@media(max-width:370px){.club{padding-inline:12px}.review{padding:14px}.filters button{padding:0 13px}.beer-title h2{font-size:23px}}
+@media(hover:hover){.cta:hover{background:#ffca70}.member:hover,.refresh:hover,.filters button:hover{background:#ffffff12}.byline button:hover,nav button:hover{color:#ffd68f}}
