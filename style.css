@@ -67,3 +67,4 @@ nav button:nth-child(3) span{background:#ffb744;color:#241709}
 .reply button{margin:6px 0 0 auto;font-size:14px}
 .modes button{padding:0 12px}
 @media(max-width:370px){.filters button{font-size:13px;padding:0 11px}.modes button{padding:0 8px}}
+@media(max-width:400px){.filters:not(.modes) button{padding-inline:clamp(7px,calc(10vw - 25px),15px)}}

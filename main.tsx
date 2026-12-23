@@ -149,7 +149,7 @@ function Club({id}:{id:string}){
  </>:<>
  <div className="heading"><h1>{page===3?user?.nickname||'Профиль':page===2?'Добавить':page===0?'Лента клуба':labels[page]}</h1>
  {page===0&&<button className="refresh" onClick={()=>{M('');void load()}} disabled={loading} aria-label="Обновить ленту"><RefreshCw size={18}/></button>}</div>
- {page===0&&<div className="filters" role="group" aria-label="События">{['Свежие','Обзоры','Мои'].map((name,i)=><button key={i} aria-pressed={filter===i} onClick={()=>setFilter(i)}>{name}</button>)}</div>}
+ {page===0&&<div className="filters" role="group" aria-label="События">{['Пивные события','Обзоры','Мои'].map((name,i)=><button key={i} aria-pressed={filter===i} onClick={()=>setFilter(i)}>{name}</button>)}</div>}
  {page===3&&<><p>{user?.admin?'Администратор':'Участник'} · Обзоров {rows.filter(r=>r.kind==='review').length}</p>
  {who===id&&<div className="flex gap-5 my-5">{user?.admin&&<button onClick={async()=>{
  try{const {data}=await db.rpc('invite_link');if(!data)throw Error();await navigator.clipboard.writeText(location.origin+location.pathname+'#invite='+data);M('Ссылка для друзей скопирована')}catch{M('Не удалось скопировать приглашение')}}}><Copy size={16}/> Пригласить</button>}
