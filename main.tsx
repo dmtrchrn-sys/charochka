@@ -39,7 +39,7 @@ function Login(){
  </main>
 }
 function Avatar({name,avatar,photo}:{name:string,avatar?:string,photo?:string|null}){
- return <span aria-hidden className="avatar">{photo?<img src={photo} alt=""/>:avatar||name.slice(0,1).toUpperCase()}</span>
+ return <span aria-hidden className="avatar">{photo?<img src={photo} alt=""/>:name.slice(0,1).toUpperCase()}</span>
 }
 function ToastArt(){
  return <svg className="toast-art" viewBox="0 0 260 156" aria-hidden>
@@ -355,7 +355,6 @@ function Club({id}:{id:string}){
  {page===0&&<div className="filters" role="group" aria-label="События">{['Пивные события','Обзоры','Мои'].map((name,i)=><button key={i} aria-pressed={filter===i} onClick={()=>setFilter(i)}>{name}</button>)}</div>}
  {page===3&&user&&<Pivatar key={user.id} user={user} own={who===id} onSaved={load}/>}
  {page===3&&<><p>{user?.admin?'Администратор':'Участник'} · Обзоров {rows.filter(r=>r.kind==='review').length}</p>
- {who===id&&<div className="avatar-choices"><span>Значок</span>{['🍺','🍻','😎','🦊','🐻','🍺🍺'].map((avatar,i)=><button key={i} aria-label={'Выбрать аватар '+(i+1)} onClick={async()=>{const {error}=await db.from('members').update({avatar,avatar_photo:null}).eq('id',id);if(error)M('Не удалось сохранить аватар');else await load()}}>{avatar}</button>)}</div>}
  {who===id&&<div className="flex gap-5 my-5">{user?.admin&&<button onClick={async()=>{
  try{const {data}=await db.rpc('invite_link');if(!data)throw Error();await navigator.clipboard.writeText(location.origin+location.pathname+'#invite='+data);M('Ссылка для друзей скопирована')}catch{M('Не удалось скопировать приглашение')}}}><Copy size={16}/> Пригласить</button>}
  <button onClick={()=>db.auth.signOut({scope:'local'})}><LogOut size={16}/> Выйти</button></div>}</>}
