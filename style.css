@@ -121,3 +121,7 @@ nav button:nth-child(3) span{background:#ffb744;color:#241709}
 .rank-types{flex-wrap:wrap}.rank-types button{font-size:13px;padding:0 11px}
 .previous-rating{background:#ffb74410;border:1px solid #ffb74433;padding:12px;border-radius:14px;font-size:14px}.previous-rating button{margin-top:7px}.previous-rating small{letter-spacing:0}
 .recent-drinks{margin:-5px 0 17px}.recent-drinks p{font-size:13px;margin-bottom:8px}.recent-drinks>div{display:flex;gap:7px;flex-wrap:wrap}.recent-drinks button{font-size:13px;color:#f1d0a0;background:#ffb74414;border:1px solid #ffb74436;border-radius:15px;padding:7px 10px;text-align:left;max-width:100%;overflow-wrap:anywhere}
+.collection button.collection-item{padding:7px 11px;border-radius:12px;background:#ffffff0b;color:#eee6d9;font-size:13px}
+.beer-actions{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.beer-actions button{font-size:13px;padding:9px 12px;background:#ffb74415;border:1px solid #ffb74435;border-radius:14px}
+.beer-tabs{margin-top:18px}

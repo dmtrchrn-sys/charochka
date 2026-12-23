@@ -178,18 +178,20 @@ async function allRows(table:string){
  if(data.length<500)return records
  }
 }
-function ProfileSummary({rows}:{rows:Item[]}){
+function ProfileSummary({rows,open}:{rows:Item[],open:(name:string)=>void}){
  const reviews=rows.filter(r=>r.kind==='review')
- const rated=rows.filter(r=>(r.kind==='review'||r.kind==='rating')&&r.rating!=null)
+ const ratedMap=new Map<string,Item>()
+ for(const r of rows)if((r.kind==='review'||r.kind==='rating')&&r.rating!=null&&r.beer){const key=r.beer.trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU');if(!ratedMap.has(key))ratedMap.set(key,r)}
+ const rated=[...ratedMap.values()]
  const unique=new Map<string,string>()
  rows.filter(r=>r.beer&&r.kind!=='comment').forEach(r=>{const name=r.beer!.trim();const key=name.toLocaleLowerCase('ru-RU');if(!unique.has(key))unique.set(key,name)})
  const achievements=[['Первый обзор',reviews.length>=1],['Знаток',reviews.length>=5],['Обзор Б/А',reviews.some(r=>r.beer_type==='nonalcoholic')],['Знаток Б/А',reviews.filter(r=>r.beer_type==='nonalcoholic').length>=5]]
  const mean=rated.length?(rated.reduce((a,r)=>a+Number(r.rating),0)/rated.length).toLocaleString('ru-RU',{maximumFractionDigits:1}):'—'
  return <div className="profile-summary"><div className="stats"><div><strong>{unique.size}</strong><span>Напитков</span></div><div><strong>{reviews.length}</strong><span>Обзоров</span></div><div><strong>{mean}</strong><span>Средняя оценка</span></div></div>
  <h2>Достижения</h2><div className="badges">{achievements.map(([name,earned])=><span key={String(name)} className={earned?'earned':'locked'}>{earned?'★':'☆'} {name}</span>)}</div>
- <h2>Коллекция</h2><p className="collection-note">Напитки из отметок, оценок и обзоров</p><div className="collection">{[...unique.values()].map(name=><span key={name}>🍺 {name}</span>)}{!unique.size&&<p>Пока здесь пусто</p>}</div><h2 className="activity-title">Активность</h2></div>
+ <h2>Коллекция</h2><p className="collection-note">Напитки из отметок, оценок и обзоров</p><div className="collection">{[...unique.values()].map(name=><button className="collection-item" key={name} onClick={()=>open(name)}>🍺 {name}</button>)}{!unique.size&&<p>Пока здесь пусто</p>}</div><h2 className="activity-title">Активность</h2></div>
 }
-function Rankings({list,members,open}:{list:Item[],members:Member[],open:(id:string)=>void}){
+function Rankings({list,members,open,openBeer}:{list:Item[],members:Member[],open:(id:string)=>void,openBeer:(name:string)=>void}){
  const [kind,setKind]=state<'alcoholic'|'nonalcoholic'|'unknown'>('alcoholic')
  const newest=new Map<string,Item>()
  for(const item of list)if((item.kind==='review'||item.kind==='rating')&&item.rating!=null&&item.beer){
@@ -209,7 +211,7 @@ function Rankings({list,members,open}:{list:Item[],members:Member[],open:(id:str
  const people=members.map(m=>({member:m,reviews:list.filter(x=>x.author===m.id&&x.kind==='review').length,ratings:list.filter(x=>x.author===m.id&&x.kind==='rating').length,checkins:list.filter(x=>x.author===m.id&&x.kind==='checkin').length,comments:list.filter(x=>x.author===m.id&&x.kind==='comment').length})).map(x=>({...x,total:x.reviews+x.ratings+x.checkins+x.comments})).filter(x=>x.total>0).sort((a,b)=>b.total-a.total||a.member.nickname.localeCompare(b.member.nickname,'ru'))
  return <section className="rankings">
  <h2>Лучшее пиво</h2><div className="filters rank-types">{([['alcoholic','Алкогольное'],['nonalcoholic','Безалкогольное'],['unknown','Не указано']] as const).map(([k,label])=><button key={k} aria-pressed={kind===k} onClick={()=>setKind(k)}>{label}</button>)}</div><p>Средняя оценка клуба. Учитывается последняя оценка каждого участника для каждого названия.</p>
- {beers.map((b,i)=><div className="rank-row" key={b.name}><span className="rank-number">{i+1}</span><div className="rank-main"><b>{b.name}</b><small>Оценок: {b.count}</small></div><strong>{b.average.toLocaleString('ru-RU',{maximumFractionDigits:1})} / 10</strong></div>)}
+ {beers.map((b,i)=><button className="rank-row" key={b.name} onClick={()=>openBeer(b.name)}><span className="rank-number">{i+1}</span><div className="rank-main"><b>{b.name}</b><small>Оценок: {b.count}</small></div><strong>{b.average.toLocaleString('ru-RU',{maximumFractionDigits:1})} / 10</strong></button>)}
  {!beers.length&&<p className="rank-empty">Пока нет оценок. Добавьте первую!</p>}
  <h2>Кто сколько бахнул</h2><p>Число отметок «Бахнул пивка», включая безалкогольное.</p>
  {members.map(m=>({m,n:list.filter(x=>x.author===m.id&&x.kind==='checkin').length})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n).map(({m,n})=><button className="rank-row" key={m.id} onClick={()=>open(m.id)}><Avatar name={m.nickname} avatar={m.avatar} photo={m.avatar_photo}/><div className="rank-main"><b>{m.nickname}</b></div><strong>{n}</strong></button>)}
@@ -233,7 +235,7 @@ function Catalog({list,members,select}:{list:Item[],members:Member[],select:(key
  {beers.map(([key,b])=><button className="rank-row" key={key} onClick={()=>select(key)}><span>🍺</span><div className="rank-main"><b>{b.name}</b><small>Записей: {b.count}</small></div><ArrowRight size={18}/></button>)}
  {!beers.length&&<p className="rank-empty">{query?'Ничего не найдено':'Пока нет напитков'}</p>}</section>
 }
-function BeerDetail({name,list,members,card,back}:{name:string,list:Item[],members:Member[],card:(r:Item)=>React.ReactNode,back:()=>void}){
+function BeerDetail({name,list,members,card,back,add}:{name:string,list:Item[],members:Member[],card:(r:Item)=>React.ReactNode,back:()=>void,add:(kind:'checkin'|'rating'|'review',item:Item)=>void}){
  const [tab,T]=state(0)
  const items=list.filter(r=>r.beer?.trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU')===name&&r.kind!=='comment')
  const review=items.find(x=>x.kind==='review')
@@ -241,6 +243,7 @@ function BeerDetail({name,list,members,card,back}:{name:string,list:Item[],membe
  const last=new Map<string,Item>();scores.forEach(x=>{if(!last.has(x.author))last.set(x.author,x)})
  const mean=last.size?[...last.values()].reduce((a,x)=>a+Number(x.rating),0)/last.size:null
  return <section><button className="my-5" onClick={back}>← Каталог</button><h1>{items[0]?.beer||'Пиво'}</h1>
+ <div className="beer-actions"><button onClick={()=>add('checkin',items[0])}>🍺 Бахнул пивка</button><button onClick={()=>add('rating',items[0])}>⭐ Оценить</button><button onClick={()=>add('review',items[0])}>✍️ Написать обзор</button></div>
  <div className="filters beer-tabs">{['Описание','Оценки','Обзоры'].map((x,i)=><button key={x} aria-pressed={tab===i} onClick={()=>T(i)}>{x}</button>)}</div>
  {tab===0&&<div className="card">{review?<ReviewDetails r={review}/>:<p>Описание пока не добавлено.</p>}<p>Средняя оценка: {mean===null?'пока нет':mean.toLocaleString('ru-RU',{maximumFractionDigits:1})+' / 10'} · участников: {last.size}</p></div>}
  {tab===1&&<>{[...last.values()].map(x=><div className="rank-row" key={x.author}><div className="rank-main"><b>{members.find(m=>m.id===x.author)?.nickname||'Участник'}</b></div><strong>{x.rating} / 10</strong></div>)}{!last.size&&<p>Пока нет оценок.</p>}</>}
@@ -312,7 +315,8 @@ function Club({id}:{id:string}){
  return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh)}
  },[])
  function go(i:number,user=id){M('');P(i);W(user);T('');setBeer('');window.scrollTo(0,0);if(i!==2)void load()}
- function add(kind:typeof mode){applied.current='';modeTo(kind);R(7);setBeerInput('');setBeerType('');setPrefilled('');go(2)}
+ function add(kind:typeof mode,item?:Item){applied.current='';modeTo(kind);R(7);setBeerInput(item?.beer||'');setBeerType(item?.beer_type||'');setPrefilled('');go(2)}
+ function openBeer(name:string){setBeer(name.trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU'));window.scrollTo(0,0)}
  const prior=list.find(x=>x.author===id&&(x.kind==='rating'||x.kind==='review')&&x.rating!=null&&x.beer?.trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU')===beerInput.trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU'))
  const recentCheckins=new Map<string,Item>()
  for(const item of list)if(item.author===id&&(item.kind==='checkin'||item.kind==='rating'||item.kind==='review')&&item.beer){
@@ -365,7 +369,7 @@ function Club({id}:{id:string}){
  <header><button className="brand" onClick={()=>go(0)}><img width="34" src="icon.svg" alt=""/>Чарочка</button>
  <button aria-label="Мой профиль" onClick={()=>go(3)}><Avatar name={me} avatar={person(id)?.avatar} photo={person(id)?.avatar_photo}/></button></header>
  {failed&&<button className="my-4" onClick={load}>Не удалось обновить ленту. Повторить</button>}
- {selectedBeer?<BeerDetail key={selectedBeer} name={selectedBeer} list={list} members={members} card={card} back={()=>setBeer('')}/>:thread?<><button className="my-5" onClick={()=>{T('');M('')}}>← Назад</button>
+ {selectedBeer?<BeerDetail key={selectedBeer} name={selectedBeer} list={list} members={members} card={card} back={()=>setBeer('')} add={add}/>:thread?<><button className="my-5" onClick={()=>{T('');M('')}}>← Назад</button>
  {reviews.has(thread)&&card(reviews.get(thread)!)}
  <h2 className="mt-6">Комментарии</h2>
  <form className="reply" onSubmit={post}><textarea name="note" aria-label="Комментарий" placeholder="Ваш комментарий" maxLength={800} required rows={2}/><button disabled={busy}>Отправить</button></form>
@@ -380,10 +384,10 @@ function Club({id}:{id:string}){
  {who===id&&<div className="flex gap-5 my-5">{user?.admin&&<button onClick={async()=>{
  try{const {data}=await db.rpc('invite_link');if(!data)throw Error();await navigator.clipboard.writeText(location.origin+location.pathname+'#invite='+data);M('Ссылка для друзей скопирована')}catch{M('Не удалось скопировать приглашение')}}}><Copy size={16}/> Пригласить</button>}
  <button onClick={()=>db.auth.signOut({scope:'local'})}><LogOut size={16}/> Выйти</button></div>}</>}
- {page===3&&<ProfileSummary rows={rows}/>}
+ {page===3&&<ProfileSummary rows={rows} open={openBeer}/>}
  {msg&&page!==2&&<p role="status">{msg}</p>}
  {page===1&&<><div className="filters" role="group" aria-label="Разделы клуба">{['Участники','Рейтинги','Каталог'].map((x,i)=><button key={x} aria-pressed={clubTab===i} onClick={()=>setClubTab(i)}>{x}</button>)}</div>
- {clubTab===2?<Catalog list={list} members={members} select={setBeer}/>:clubTab===0?members.map(m=><button className="card w-full member" key={m.id} onClick={()=>go(3,m.id)}><Avatar name={m.nickname} avatar={m.avatar} photo={m.avatar_photo}/>{m.nickname}<ArrowRight className="ml-auto"/></button>):loading&&list.length===0?<p>Загружаем рейтинг…</p>:!failed&&<Rankings list={list} members={members} open={member=>go(3,member)}/>}</>}
+ {clubTab===2?<Catalog list={list} members={members} select={openBeer}/>:clubTab===0?members.map(m=><button className="card w-full member" key={m.id} onClick={()=>go(3,m.id)}><Avatar name={m.nickname} avatar={m.avatar} photo={m.avatar_photo}/>{m.nickname}<ArrowRight className="ml-auto"/></button>):loading&&list.length===0?<p>Загружаем рейтинг…</p>:!failed&&<Rankings list={list} members={members} open={member=>go(3,member)} openBeer={openBeer}/>}</>}
  {page===2?<><div className="filters modes">{(['checkin','rating','review'] as const).map((k,i)=><button key={k} aria-pressed={mode===k} onClick={()=>{M('');modeTo(k);if(k==='review'&&prior){R(Number(prior.rating));setBeerType(prior.beer_type||'');setPrefilled(beerInput)}}}>{['Бахнул пивка','Оценка','Обзор'][i]}</button>)}</div>
  <form className="composer" onSubmit={post}><label>{mode==='review'?'ФИО':'Какое пиво?'}<input required name="beer" maxLength={90} value={beerInput} onChange={e=>{setBeerInput(e.target.value);setPrefilled('')}} placeholder={mode==='review'?'Название пива':'Название пива и страна'}/></label>
  {mode==='review'&&prior&&<div className="previous-rating"><p>Ваша последняя оценка: {prior.rating} / 10</p>{prefilled!==beerInput&&<button type="button" onClick={usePrevious}>Подставить оценку</button>}{prefilled===beerInput&&<small>Оценка подставлена, её можно изменить.</small>}</div>}
