@@ -50,3 +50,23 @@ grant execute on function public.valid_ticket(uuid) to service_role;
 create function public.invite_link() returns uuid language sql stable security definer set search_path='' as $$select token from club_private.invites where not admin and exists(select from public.members where id=auth.uid() and admin)$$;
 revoke all on function public.invite_link() from public,anon;
 grant execute on function public.invite_link() to authenticated;
+create table public.club_events(
+ id uuid primary key default gen_random_uuid(),
+ author uuid not null default auth.uid() references public.members on delete cascade,
+ created_at timestamptz not null default now(),
+ kind text not null check(kind in ('checkin','rating','comment')),
+ beer text check(length(trim(beer)) between 1 and 90),
+ rating numeric check(rating between 0 and 10 and rating*2=round(rating*2)),
+ review_id uuid references public.reviews on delete cascade,
+ note text check(length(trim(note)) between 1 and 800),
+ constraint event_fields check(
+ (kind='comment' and review_id is not null and note is not null and beer is null and rating is null) or
+ (kind in ('rating','checkin') and beer is not null and review_id is null and note is null and (kind='rating')=(rating is not null)))
+);
+create index club_events_time on public.club_events(created_at desc,id);
+create index club_events_review on public.club_events(review_id) where review_id is not null;
+alter table public.club_events enable row level security;
+revoke all on public.club_events from public,anon,authenticated;
+grant select, insert(kind,beer,rating,review_id,note) on public.club_events to authenticated;
+create policy events_read on public.club_events for select to authenticated using (club_private.member());
+create policy events_post on public.club_events for insert to authenticated with check (author=auth.uid() and club_private.member());

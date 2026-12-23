@@ -55,3 +55,15 @@ nav button:nth-child(3) span{background:#ffb744;color:#241709}
 @media(min-width:720px){nav{bottom:18px;border-radius:24px}.club{padding-top:34px}.review{padding:24px 28px}.review p{font-size:16px}}
 @media(max-width:370px){.club{padding-inline:12px}.review{padding:14px}.filters button{padding:0 13px}.beer-title h2{font-size:23px}}
 @media(hover:hover){.cta:hover{background:#ffca70}.member:hover,.refresh:hover,.filters button:hover{background:#ffffff12}.byline button:hover,nav button:hover{color:#ffd68f}}
+.action,.discuss{display:flex;align-items:center;gap:8px;margin-top:16px;font-size:14px;color:#e6bc7d}
+.action+.beer-title{margin-top:7px}
+.checkin .action{color:#a6d3ae}
+.comment .action{color:#bfb3fa}
+.rating .action{color:#ffbc50}
+.discuss{border-top:1px solid #ffffff16;padding-top:13px;width:100%;text-align:left}
+.discuss svg{flex:none}
+.reply{padding:13px 16px}
+.reply textarea{margin:0;background:none;border:0;padding:5px}
+.reply button{margin:6px 0 0 auto;font-size:14px}
+.modes button{padding:0 12px}
+@media(max-width:370px){.filters button{font-size:13px;padding:0 11px}.modes button{padding:0 8px}}

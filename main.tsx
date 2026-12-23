@@ -2,7 +2,7 @@ import {loginEmail} from './login.ts'
 import React,{useState as state,useEffect} from 'react'
 import {createRoot} from 'react-dom/client'
 import {createClient} from '@supabase/supabase-js'
-import {RefreshCw,House,Users,Plus,UserRound,ArrowRight,LockKeyhole,Copy,LogOut} from 'lucide-react'
+import {Star,Beer,MessageCircle,NotebookPen,RefreshCw,House,Users,Plus,UserRound,ArrowRight,LockKeyhole,Copy,LogOut} from 'lucide-react'
 const ticket=new URLSearchParams(location.hash.slice(1)).get('invite')
 if(ticket)history.replaceState(null,'',location.pathname)
 const db=createClient('https://ijfflhydkqxjjbdzbrfs.supabase.co','sb_publishable_izS3IquM5LHdoKStr9YfIw_nWFgY5-h',{auth:{detectSessionInUrl:false}})
@@ -58,63 +58,116 @@ function ToastArt(){
  <use href="#pint" transform="translate(166 41) scale(-1 1) rotate(-16)"/>
  </svg>
 }
-function ReviewCard({r,name,open}:{r:Review,name:string,open:()=>void}){
+type Item=Pick<Review,'id'|'author'|'created_at'>&{kind:'review'|'rating'|'comment'|'checkin',beer:string|null,rating:number|null,note:string|null,review_id?:string}
+const actions={review:'Опубликовал обзор',rating:'Оценил пиво',checkin:'Бахнул пивка',comment:'Оставил комментарий'}
+function EventCard({r,name,open,discuss,parent,count,thread}:{r:Item,name:string,open:()=>void,discuss:()=>void,parent?:Item,count:number,thread:boolean}){
  const [expanded,toggle]=state(false)
- const long=r.note.length>240||r.note.split('\n').length>5
- return <article className="review">
+ const long=!!r.note&&(r.note.length>220||r.note.split('\n').length>5)
+ const Icon={review:NotebookPen,comment:MessageCircle,rating:Star,checkin:Beer}[r.kind]
+ return <article className={'review '+r.kind}>
  <div className="byline"><button onClick={open}><Avatar name={name}/><span>{name}</span></button>
- <time dateTime={r.created_at}>{new Date(r.created_at).toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:'numeric'})}</time></div>
- <div className="beer-title"><h2>{r.beer}</h2><div className="score">{r.rating.toLocaleString('ru-RU')}<span> / 10</span></div></div>
- {r.note&&<p className={long&&!expanded?'fold':''}>{r.note}</p>}
- {long&&<button className="more" aria-expanded={expanded} onClick={()=>toggle(!expanded)}>{expanded?'Свернуть':'Читать целиком'}</button>}
+ <time dateTime={r.created_at}>{new Date(r.created_at).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</time></div>
+ {!thread&&<div className="action"><Icon size={16}/>{actions[r.kind]}</div>}
+ {r.beer&&<div className="beer-title"><h2>{r.beer}</h2>{r.rating!=null&&<div className="score">{r.rating.toLocaleString('ru-RU')}<span> / 10</span></div>}</div>}
+ {r.note&&<p className={long&&!expanded&&!thread?'fold':''}>{r.note}</p>}
+ {long&&!thread&&<button className="more" aria-expanded={expanded} onClick={()=>toggle(!expanded)}>{expanded?'Свернуть':'Читать целиком'}</button>}
+ {!thread&&r.kind==='review'&&<button className="discuss" onClick={discuss}><MessageCircle size={17}/>{count?'Комментарии · '+count:'Комментировать'}</button>}
+ {!thread&&parent&&<button className="discuss" onClick={discuss}>К обзору «{parent.beer}» <ArrowRight size={16}/></button>}
  </article>
 }
-function Club({id}:{id:string}){
- const [page,P]=state(0),[members,U]=state<Member[]>([]),[list,L]=state<Review[]>([]),[rating,R]=state(7),[msg,M]=state(''),[busy,B]=state(false),[who,W]=state(id)
- const [filter,setFilter]=state(0),[loading,setLoading]=state(true),[failed,setFailed]=state(false)
- async function load(){
- setLoading(true)
- const [u,r]=await Promise.all([db.from('members').select('*'),db.from('reviews').select('*').order('created_at',{ascending:false})])
- setLoading(false);setFailed(!!(u.error||r.error))
- if(u.error||r.error)return M('Не удалось загрузить данные. Обновите страницу.')
- U(u.data);L(r.data)
+async function allRows(table:string){
+ const records:any[]=[]
+ for(let start=0;;start+=500){
+ const {data,error}=await db.from(table).select('*').order('created_at',{ascending:false}).order('id').range(start,start+499)
+ if(error)throw error
+ records.push(...data)
+ if(data.length<500)return records
  }
- useEffect(()=>{void load()},[])
- function go(i:number,user=id){M('');P(i);W(user);window.scrollTo(0,0);if(i!==2)void load()}
+}
+function Club({id}:{id:string}){
+ const [page,P]=state(0),[members,U]=state<Member[]>([]),[list,L]=state<Item[]>([]),[rating,R]=state(7),[msg,M]=state(''),[busy,B]=state(false),[who,W]=state(id)
+ const [filter,setFilter]=state(0),[loading,setLoading]=state(true),[failed,setFailed]=state(false)
+ const [mode,modeTo]=state<'review'|'checkin'|'rating'>('review'),[thread,T]=state('')
+ const seq=React.useRef(0)
+ async function load(){
+ const stamp=++seq.current
+ setLoading(true)
+ try{
+ const [u,reviews,events]=await Promise.all([db.from('members').select('*'),allRows('reviews'),allRows('club_events')])
+ if(stamp!==seq.current)return
+ if(u.error)throw u.error
+ U(u.data)
+ L([...reviews.map(r=>({...r,kind:'review'})),...events].sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)))
+ setFailed(false)
+ }catch{if(stamp===seq.current)setFailed(true)}
+ finally{if(stamp===seq.current)setLoading(false)}
+ }
+ useEffect(()=>{void load()
+ const refresh=()=>{if(!document.hidden)void load()}
+ const timer=setInterval(refresh,30000)
+ document.addEventListener('visibilitychange',refresh)
+ return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh)}
+ },[])
+ function go(i:number,user=id){M('');P(i);W(user);T('');window.scrollTo(0,0);if(i!==2)void load()}
+ function add(kind:typeof mode){modeTo(kind);R(7);go(2)}
  async function post(e:React.FormEvent<HTMLFormElement>){
- e.preventDefault();B(true)
- const f=new FormData(e.currentTarget)
- const {error}=await db.from('reviews').insert({beer:String(f.get('beer')).trim(),note:f.get('note'),rating})
- B(false);if(error)return M('Не удалось сохранить обзор. Проверьте название и соединение.')
- setFilter(0);R(7);go(0)
+ e.preventDefault()
+ const form=e.currentTarget,f=new FormData(form),beer=String(f.get('beer')||'').trim(),note=String(f.get('note')||'').trim()
+ if(!thread&&mode==='review'&&!note)return M('Опишите впечатления или выберите «Оценка».')
+ if(thread?!note:!beer)return M(thread?'Напишите комментарий.':'Введите название пива.')
+ B(true);M('')
+ try{
+ const {error}=mode==='review'&&!thread?await db.from('reviews').insert({beer,note,rating})
+ :await db.from('club_events').insert(thread?{kind:'comment',review_id:thread,note}:mode==='rating'?{kind:mode,beer,rating}:{kind:mode,beer})
+ if(error)throw error
+ if(thread){form.reset();await load()}
+ else{setFilter(0);R(7);go(0)}
+ }catch{M('Не удалось опубликовать. Проверьте подключение и повторите попытку.')}
+ finally{B(false)}
  }
  const person=(x:string)=>members.find(m=>m.id===x),user=person(who)
- const mine=page===0&&filter===2
- const rows=page===3||mine?list.filter(r=>r.author===(mine?id:who)):page===0&&filter===1?[...list].sort((a,b)=>b.rating-a.rating):list
+ const rows=page===3||filter===2?list.filter(r=>r.author===(page===3?who:id)):filter===1?list.filter(r=>r.kind==='review'):list
+ const reviews=new Map(list.filter(r=>r.kind==='review').map(r=>[r.id,r]))
+ const comments=new Map<string,Item[]>()
+ for(const r of list)if(r.review_id){
+ if(!comments.has(r.review_id))comments.set(r.review_id,[])
+ comments.get(r.review_id)!.push(r)
+ }
+ function card(r:Item){return <EventCard key={r.id} r={r} name={person(r.author)?.nickname||'Участник'} open={()=>go(3,r.author)} thread={!!thread}
+ discuss={()=>{T(r.review_id||r.id);M('');window.scrollTo(0,0)}} parent={reviews.get(r.review_id||'')} count={comments.get(r.id)?.length||0}/>}
  const me=person(id)?.nickname||'Я'
  return <main className="club">
  <header><button className="brand" onClick={()=>go(0)}><img width="34" src="icon.svg" alt=""/>Чарочка</button>
  <button aria-label="Мой профиль" onClick={()=>go(3)}><Avatar name={me}/></button></header>
- <div className="heading"><h1>{page===3?user?.nickname||'Профиль':page===2?'Новый обзор':page===0?'Лента клуба':labels[page]}</h1>
+ {failed&&<button className="my-4" onClick={load}>Не удалось обновить ленту. Повторить</button>}
+ {thread?<><button className="my-5" onClick={()=>{T('');M('')}}>← Назад</button>
+ {reviews.has(thread)&&card(reviews.get(thread)!)}
+ <h2 className="mt-6">Комментарии</h2>
+ <form className="reply" onSubmit={post}><textarea name="note" aria-label="Комментарий" placeholder="Ваш комментарий" maxLength={800} required rows={2}/><button disabled={busy}>Отправить</button></form>
+ {msg&&<p role="status">{msg}</p>}
+ {comments.get(thread)?.map(card)}
+ </>:<>
+ <div className="heading"><h1>{page===3?user?.nickname||'Профиль':page===2?'Добавить':page===0?'Лента клуба':labels[page]}</h1>
  {page===0&&<button className="refresh" onClick={()=>{M('');void load()}} disabled={loading} aria-label="Обновить ленту"><RefreshCw size={18}/></button>}</div>
- {page===0&&<div className="filters" role="group" aria-label="Обзоры">{['Свежие','Лучшие','Мои'].map((name,i)=><button key={i} aria-pressed={filter===i} onClick={()=>setFilter(i)}>{name}</button>)}</div>}
- {page===3&&<><p>{user?.admin?'Администратор':'Участник'} · Обзоров {rows.length}</p>
+ {page===0&&<div className="filters" role="group" aria-label="События">{['Свежие','Обзоры','Мои'].map((name,i)=><button key={i} aria-pressed={filter===i} onClick={()=>setFilter(i)}>{name}</button>)}</div>}
+ {page===3&&<><p>{user?.admin?'Администратор':'Участник'} · Обзоров {rows.filter(r=>r.kind==='review').length}</p>
  {who===id&&<div className="flex gap-5 my-5">{user?.admin&&<button onClick={async()=>{
  try{const {data}=await db.rpc('invite_link');if(!data)throw Error();await navigator.clipboard.writeText(location.origin+location.pathname+'#invite='+data);M('Ссылка для друзей скопирована')}catch{M('Не удалось скопировать приглашение')}}}><Copy size={16}/> Пригласить</button>}
  <button onClick={()=>db.auth.signOut({scope:'local'})}><LogOut size={16}/> Выйти</button></div>}</>}
  {msg&&<p role="status">{msg}</p>}
  {page===1&&members.map(m=><button className="card w-full member" key={m.id} onClick={()=>go(3,m.id)}><Avatar name={m.nickname}/>{m.nickname}<ArrowRight className="ml-auto"/></button>)}
- {page===2?<form onSubmit={post}><label>ФИО<input required name="beer" maxLength={90} placeholder="Название пива и страна"/></label>
- <label>Особенность<textarea name="note" rows={4} maxLength={800} placeholder="Чем запомнилось?"/></label>
- <label>Оценка <strong className="float-right">{rating.toFixed(1).replace('.',',')} / 10</strong>
- <input type="range" min="0" max="10" step=".5" value={rating} onChange={e=>R(+e.target.value)}/></label>
- <button className="cta" disabled={busy}>Опубликовать</button></form>:page!==1&&<>
- {rows.map(r=><ReviewCard key={r.id} r={r} name={person(r.author)?.nickname||'Участник'} open={()=>go(3,r.author)}/>)}
- {!rows.length&&(loading?<p className="my-8 text-center">Загружаем обзоры…</p>:!failed&&<div className="empty"><ToastArt/>
- <h2>{page===3&&who!==id?'Обзоров пока нет':list.length?'Твой первый обзор':'За первый обзор!'}</h2>
- {(page===0||who===id)&&<><p>Что пробовал в последнее время? Поделись впечатлениями с клубом.</p>
- <button className="cta" onClick={()=>go(2)}><Plus size={20}/>Написать обзор</button></>}</div>)}</>}
- <nav aria-label="Разделы">{[House,Users,Plus,UserRound].map((Icon,i)=><button key={i} aria-current={page===i?'page':undefined} onClick={()=>go(i)}><span><Icon size={22}/></span>{labels[i]}</button>)}</nav>
+ {page===2?<><div className="filters modes">{(['checkin','rating','review'] as const).map((k,i)=><button key={k} aria-pressed={mode===k} onClick={()=>modeTo(k)}>{['Бахнул пивка','Оценка','Обзор'][i]}</button>)}</div>
+ <form onSubmit={post}><label>{mode==='review'?'ФИО':'Какое пиво?'}<input required name="beer" maxLength={90} placeholder="Название пива и страна"/></label>
+ <label hidden={mode!=='review'} style={{display:mode==='review'?'block':'none'}}>Особенность<textarea required={mode==='review'} name="note" rows={4} maxLength={800} placeholder="Чем запомнилось?"/></label>
+ {mode!=='checkin'&&<label>Оценка <strong className="float-right">{rating.toFixed(1).replace('.',',')} / 10</strong>
+ <input type="range" min="0" max="10" step=".5" value={rating} onChange={e=>R(+e.target.value)}/></label>}
+ <button className="cta" disabled={busy}>{mode==='checkin'?'Отметиться':mode==='rating'?'Поставить оценку':'Опубликовать обзор'}</button></form></>:page!==1&&<>
+ {rows.map(card)}
+ {!rows.length&&(loading?<p className="my-8 text-center">Загружаем события…</p>:!failed&&<div className="empty"><ToastArt/>
+ <h2>{page===3||filter===2?'Событий пока нет':filter===1?'За первый обзор!':'Что в бокале?'}</h2>
+ {(page===0||who===id)&&<><p>{filter===1&&page===0?'Поделись впечатлениями о пиве.':'Отметь пиво, поставь оценку или напиши обзор.'}</p>
+ <button className="cta" onClick={()=>add(page===0&&filter===1?'review':'checkin')}><Plus size={20}/>{page===0&&filter===1?'Написать обзор':'Добавить событие'}</button></>}</div>)}</>}</>}
+ <nav aria-label="Разделы">{[House,Users,Plus,UserRound].map((Icon,i)=><button key={i} aria-current={page===i?'page':undefined} onClick={()=>i===2?page!==2&&add('checkin'):go(i)}><span><Icon size={22}/></span>{labels[i]}</button>)}</nav>
  </main>
 }
 function App(){
