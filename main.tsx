@@ -1,3 +1,4 @@
+import {loginEmail} from './login.ts'
 import React,{useState as state,useEffect} from 'react'
 import {createRoot} from 'react-dom/client'
 import {createClient} from '@supabase/supabase-js'
@@ -19,7 +20,7 @@ function Login(){
  if(error)return M(error.context?.status===403?'Ссылка недействительна. Попросите новое приглашение.':error.context?.status===409?'Логин или имя заняты. Попробуйте другие.':'Не удалось зарегистрироваться. Проверьте соединение и данные.')
  J(false)
  }
- const {error}=await db.auth.signInWithPassword({email:login+'@members.charochka.invalid',password})
+ const {error}=await db.auth.signInWithPassword({email:loginEmail(login),password})
  if(error)M('Не удалось войти. Проверьте логин и пароль.')
  }catch{M('Нет связи с клубом. Повторите попытку.')}finally{B(false)}
  }
@@ -29,8 +30,8 @@ function Login(){
  <form onSubmit={submit} className="text-left mt-8">
  <h2>{join?'Вступить в клуб':'Вход в клуб'}</h2>
  {join&&<label>Имя в клубе<input required name="nickname" minLength={2} maxLength={28} placeholder="Как вас называть?"/></label>}
- <label>Логин<input autoCapitalize="none" autoComplete="username" required pattern="[A-Za-z0-9_]{3,24}" name="login" placeholder="Латиница, цифры или _" title="От 3 до 24 символов"/></label>
- <label>Пароль<input type="password" autoComplete={join?'new-password':'current-password'} required name="password" minLength={10} maxLength={72} placeholder="От 10 символов"/></label>
+ <label>Логин<input autoCapitalize="none" autoComplete="username" required pattern="[A-Za-zА-Яа-яЁё0-9_]{3,24}" name="login" placeholder="Кириллица, латиница, 0–9, _" title="3–24 символа, русские и английские буквы, цифры и _"/></label>
+ <label>Пароль<input type="password" autoComplete={join?'new-password':'current-password'} required name="password" minLength={6} maxLength={72} placeholder="От 6 символов"/></label>
  {msg&&<p role="alert">{msg}</p>}
  <button className="cta" disabled={busy}>{busy?'Подождите…':join?'Создать профиль':'Войти'} <ArrowRight size={19}/></button>
  </form>
