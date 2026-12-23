@@ -46,7 +46,7 @@ time{font-size:12px;color:#bcb3a4;flex:none}
 .member{margin:10px 0;padding:15px;border-radius:17px}
 .member svg{flex:none}
 .club [role=status]{padding:12px 0;color:#ffcf88}
-nav{position:fixed;z-index:2;bottom:0;left:0;right:0;max-width:664px;display:grid;grid-template-columns:repeat(4,1fr);padding:9px 4px calc(10px + env(safe-area-inset-bottom));background:#24221fee;backdrop-filter:blur(20px);border:1px solid #ffffff16;box-shadow:0 -10px 36px #0003;border-radius:24px 24px 0 0}
+nav{position:fixed;z-index:2;bottom:0;left:0;right:0;max-width:664px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:9px 4px calc(10px + env(safe-area-inset-bottom));background:#24221fee;backdrop-filter:blur(20px);border:1px solid #ffffff16;box-shadow:0 -10px 36px #0003;border-radius:24px 24px 0 0}
 nav button{flex-direction:column;gap:3px;font-size:12px;color:#bab3a8}
 nav button span{height:34px;width:46px;display:grid;place-items:center;border-radius:13px}
 nav [aria-current]{color:#ffbf58}
@@ -132,3 +132,7 @@ nav button:nth-child(3) span{background:#ffb744;color:#241709}
 .club .filters{flex-wrap:wrap}
 .edit-trigger{font-size:13px;margin:-7px 10px 18px auto;color:#c8b38d}.edit-entry{margin:14px 0}.edit-entry h2{font-size:24px}.edit-entry form{padding-top:8px}.edit-entry .fields{margin-top:16px}.edit-photo p{text-align:center;font-size:13px;padding:0 10px 12px}.edit-buttons{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px}.danger{color:#f18e79}.delete-confirm{border:1px solid #f18e7955;background:#f18e790d;padding:15px;border-radius:14px;margin-top:16px}.delete-confirm p{color:#f3d0c4;font-size:14px}
 .beer-suggestions{margin:-8px 0 16px;padding:10px 12px;border-radius:14px;background:#ffb7440a;border:1px solid #ffb74430}.beer-suggestions p{font-size:12px}.beer-suggestions button{width:100%;justify-content:space-between;padding:8px 0;font-size:14px;color:#f7d49d;text-align:left}.beer-suggestions small{letter-spacing:0;font-size:11px;color:#aaa39a;flex:none;margin-left:8px}
+
+.entry-actions{margin:-7px 10px 18px}.entry-action-buttons{display:flex;justify-content:flex-end;gap:20px;font-size:13px;color:#c8b38d}.entry-actions .delete-confirm{margin-top:12px}.entry-actions [role=status]{color:#f3d0c4;font-size:13px}
+
+@media(max-width:390px){nav button{font-size:10px}}

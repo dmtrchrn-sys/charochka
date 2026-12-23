@@ -2,7 +2,7 @@ import {loginEmail} from './login.ts'
 import React,{useState as state,useEffect} from 'react'
 import {createRoot} from 'react-dom/client'
 import {createClient} from '@supabase/supabase-js'
-import {Camera,Star,Beer,MessageCircle,NotebookPen,RefreshCw,House,Users,Plus,UserRound,ArrowRight,LockKeyhole,Copy,LogOut} from 'lucide-react'
+import {Camera,Star,Beer,MessageCircle,NotebookPen,RefreshCw,House,Users,Plus,UserRound,ArrowRight,LockKeyhole,Copy,LogOut,ChartColumn} from 'lucide-react'
 const ticket=new URLSearchParams(location.hash.slice(1)).get('invite')
 if(ticket)history.replaceState(null,'',location.pathname)
 const db=createClient('https://ijfflhydkqxjjbdzbrfs.supabase.co','sb_publishable_izS3IquM5LHdoKStr9YfIw_nWFgY5-h',{auth:{detectSessionInUrl:false}})
@@ -395,6 +395,12 @@ function EditEntry({item,onCancel,onSaved}:{item:Item,onCancel:()=>void,onSaved:
  {confirmDelete&&<div className="delete-confirm" role="alert"><p>{item.kind==='review'?'Удалить обзор? Вместе с ним удалятся комментарии и реакции участников.':'Удалить эту запись?'}</p><div className="edit-buttons"><button type="button" disabled={busy} onClick={()=>C(false)}>Отмена</button><button type="button" className="danger" disabled={busy} onClick={remove}>Да, удалить</button></div></div>}
  </form></section>
 }
+function EntryActions({item,onEdit,onRemoved}:{item:Item,onEdit:()=>void,onRemoved:()=>Promise<void>}){
+ const [confirm,Confirm]=state(false),[busy,Busy]=state(false),[error,Error]=state('')
+ const title=item.kind==='review'?'обзор':item.kind==='rating'?'оценку':item.kind==='checkin'?'отметку «Бахнул пивка»':'комментарий'
+ async function remove(){Busy(true);Error('');try{const table=item.kind==='review'?'reviews':'club_events';const {data,error}=await db.from(table).delete().eq('id',item.id).select('id').maybeSingle();if(error||!data)throw error||new Error();await onRemoved()}catch{Error('Не удалось удалить запись. Проверьте соединение и повторите попытку.')}finally{Busy(false)}}
+ return <div className="entry-actions"><div className="entry-action-buttons"><button type="button" onClick={onEdit}>Изменить</button><button type="button" className="danger" onClick={()=>{Error('');Confirm(true)}}>Удалить</button></div>{confirm&&<div className="delete-confirm" role="alert"><p>Удалить {title}?{item.kind==='review'?' Комментарии и реакции к обзору также будут удалены.':''}</p><div className="edit-buttons"><button type="button" disabled={busy} onClick={()=>Confirm(false)}>Отмена</button><button type="button" className="danger" disabled={busy} onClick={remove}>{busy?'Удаляем…':'Да, удалить'}</button></div></div>}{error&&<p role="status">{error}</p>}</div>
+}
 function Club({id}:{id:string}){
  const [page,P]=state(0),[members,U]=state<Member[]>([]),[list,L]=state<Item[]>([]),[rating,R]=state(7),[msg,M]=state(''),[busy,B]=state(false),[who,W]=state(id)
  const [clubTab,setClubTab]=state(0),[catalog,setCatalog]=state<CatalogBeer[]>([]),[catalogError,setCatalogError]=state(false)
@@ -506,7 +512,7 @@ function Club({id}:{id:string}){
  }
  function card(r:Item){return <div key={r.id}>{editing?.id===r.id?<EditEntry item={r} onCancel={()=>setEditing(null)} onSaved={async()=>{await load();if(r.kind==='review'&&thread===r.id)T('')}}/>:<><EventCard key={r.id} r={r} name={person(r.author)?.nickname||'Участник'} avatar={person(r.author)?.avatar} photo={person(r.author)?.avatar_photo} open={()=>go(3,r.author)} thread={!!thread}
  discuss={()=>{setBeer('');T(r.review_id||r.id);M('');window.scrollTo(0,0)}} parent={reviews.get(r.review_id||'')} count={comments.get(r.id)?.length||0}/>
- {r.author===id&&<button className="edit-trigger" onClick={()=>{setEditing(r);window.scrollTo({top:window.scrollY,behavior:'smooth'})}}>Изменить или удалить</button>}</>}</div>}
+ {r.author===id&&<EntryActions item={r} onEdit={()=>setEditing(r)} onRemoved={async()=>{await load();if(r.kind==='review'&&thread===r.id)T('')}}/>}</>}</div>}
  const me=person(id)?.nickname||'Я'
  return <main className="club">
  <header><button className="brand" onClick={()=>go(0)}><img width="34" src="icon.svg" alt=""/>Чарочка</button>
@@ -519,7 +525,7 @@ function Club({id}:{id:string}){
  {msg&&<p role="status">{msg}</p>}
  {comments.get(thread)?.map(card)}
  </>:<>
- <div className="heading"><h1>{page===3?user?.nickname||'Профиль':page===2?'Добавить':page===0?'Лента клуба':page===4?'Каталог пива':labels[page]}</h1>
+ <div className="heading"><h1>{page===3?user?.nickname||'Профиль':page===2?'Добавить':page===0?'Лента клуба':page===4?'Каталог пива':page===5?'Статистика':labels[page]}</h1>
  {page===0&&<button className="refresh" onClick={()=>{M('');void load()}} disabled={loading} aria-label="Обновить ленту"><RefreshCw size={18}/></button>}</div>
  {page===0&&<div className="filters" role="group" aria-label="События">{['Пивные события','Обзоры','Мои'].map((name,i)=><button key={i} aria-pressed={filter===i} onClick={()=>setFilter(i)}>{name}</button>)}</div>}
  {page===3&&user&&<Pivatar key={user.id} user={user} own={who===id} onSaved={load}/>}
@@ -529,6 +535,7 @@ function Club({id}:{id:string}){
  <button onClick={()=>db.auth.signOut({scope:'local'})}><LogOut size={16}/> Выйти</button></div>}</>}
  {page===3&&<ProfileSummary rows={rows} open={openBeer}/>}
  {msg&&page!==2&&<p role="status">{msg}</p>}
+ {page===5&&<Statistics list={list} members={members} id={id}/>}
  {page===1&&<><div className="filters" role="group" aria-label="Разделы клуба">{['Участники','Рейтинги','Каталог','Статистика'].map((x,i)=><button key={x} aria-pressed={clubTab===i} onClick={()=>setClubTab(i)}>{x}</button>)}</div>
  {clubTab===3?<Statistics list={list} members={members} id={id}/>:clubTab===2?<><Catalog list={list} members={members} select={openBeer} catalog={catalog} refresh={loadCatalog}/>{catalogError&&<p role="status">Не удалось загрузить карточки каталога.</p>}</>:clubTab===0?members.map(m=><button className="card w-full member" key={m.id} onClick={()=>go(3,m.id)}><Avatar name={m.nickname} avatar={m.avatar} photo={m.avatar_photo}/>{m.nickname}<ArrowRight className="ml-auto"/></button>):loading&&list.length===0?<p>Загружаем рейтинг…</p>:!failed&&<Rankings list={list} members={members} open={member=>go(3,member)} openBeer={openBeer}/>}</>}
  {page===2?<><div className="filters modes">{(['checkin','rating','review'] as const).map((k,i)=><button key={k} aria-pressed={mode===k} onClick={()=>{M('');modeTo(k);if(k==='review'&&prior){R(Number(prior.rating));setBeerType(prior.beer_type||'');setPrefilled(beerInput)}}}>{['Бахнул пивка','Оценка','Обзор'][i]}</button>)}</div>
@@ -544,13 +551,13 @@ function Club({id}:{id:string}){
  {mode!=='checkin'&&<label>Оценка <strong className="float-right">{rating.toFixed(1).replace('.',',')} / 10</strong>
  <input type="range" min="0" max="10" step=".5" value={rating} onChange={e=>R(+e.target.value)}/></label>}
  {msg&&<p role="status">{msg}</p>}
- <button className="cta" disabled={busy}>{mode==='checkin'?'Отметиться':mode==='rating'?'Поставить оценку':'Опубликовать обзор'}</button></form></>:page!==1&&<>
+ <button className="cta" disabled={busy}>{mode==='checkin'?'Отметиться':mode==='rating'?'Поставить оценку':'Опубликовать обзор'}</button></form></>:page!==1&&page!==5&&<>
  {rows.map(card)}
  {!rows.length&&(loading?<p className="my-8 text-center">Загружаем события…</p>:!failed&&<div className="empty"><ToastArt/>
  <h2>{page===3||filter===2?'Событий пока нет':filter===1?'За первый обзор!':'Что в бокале?'}</h2>
  {(page===0||who===id)&&<><p>{filter===1&&page===0?'Поделись впечатлениями о пиве.':'Отметь пиво, поставь оценку или напиши обзор.'}</p>
  <button className="cta" onClick={()=>add(page===0&&filter===1?'review':'checkin')}><Plus size={20}/>{page===0&&filter===1?'Написать обзор':'Добавить событие'}</button></>}</div>)}</>}</>}
- <nav aria-label="Разделы">{[House,Users,Plus,UserRound].map((Icon,i)=><button key={i} aria-current={page===i?'page':undefined} onClick={()=>i===2?page!==2&&add('checkin'):go(i)}><span><Icon size={22}/></span>{labels[i]}</button>)}</nav>
+ <nav aria-label="Разделы">{([{Icon:House,index:0,label:'Лента'},{Icon:Users,index:1,label:'Клуб'},{Icon:Plus,index:2,label:'Добавить'},{Icon:ChartColumn,index:5,label:'Статистика'},{Icon:UserRound,index:3,label:'Профиль'}]).map(({Icon,index,label})=><button key={index} aria-current={page===index?'page':undefined} onClick={()=>index===2?page!==2&&add('checkin'):go(index)}><span><Icon size={22}/></span>{label}</button>)}</nav>
  </main>
 }
 function App(){
