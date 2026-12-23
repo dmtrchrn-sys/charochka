@@ -13,15 +13,15 @@ function Login(){
  const [join,J]=state(!!ticket),[msg,M]=state(''),[busy,B]=state(false)
  async function submit(e:React.FormEvent<HTMLFormElement>){
  e.preventDefault();B(true);M('')
- const f=new FormData(e.currentTarget), login=String(f.get('login')).toLowerCase(),password=String(f.get('password'))
+ const f=new FormData(e.currentTarget), login=String(f.get('login')).normalize('NFC'),password=String(f.get('password'))
  try{
  if(join){
- const {error}=await db.functions.invoke('club-register',{body:{login,password,nickname:f.get('nickname'),ticket}})
- if(error)return M(error.context?.status===403?'Ссылка недействительна. Попросите новое приглашение.':error.context?.status===409?'Логин или имя заняты. Попробуйте другие.':'Не удалось зарегистрироваться. Проверьте соединение и данные.')
+ const {error}=await db.functions.invoke('club-register',{body:{login,password,ticket}})
+ if(error)return M(error.context?.status===403?'Ссылка недействительна. Попросите новое приглашение.':error.context?.status===409?'Имя уже занято. Войдите или выберите другое имя.':error.context?.status===422?'Выберите другой пароль длиной от 6 символов.':'Не удалось создать профиль. Попробуйте ещё раз чуть позже.')
  J(false)
  }
  const {error}=await db.auth.signInWithPassword({email:loginEmail(login),password})
- if(error)M('Не удалось войти. Проверьте логин и пароль.')
+ if(error)M('Не удалось войти. Проверьте имя и пароль.')
  }catch{M('Нет связи с клубом. Повторите попытку.')}finally{B(false)}
  }
  return <main className="min-h-[100svh] grid content-center text-center max-w-md">
@@ -29,8 +29,8 @@ function Login(){
  <h1 className="text-5xl mt-5">Чарочка</h1><p className="tracking-[.24em] text-xs mt-3 uppercase">Закрытый пивной клуб</p>
  <form onSubmit={submit} className="text-left mt-8">
  <h2>{join?'Вступить в клуб':'Вход в клуб'}</h2>
- {join&&<label>Имя в клубе<input required name="nickname" minLength={2} maxLength={28} placeholder="Как вас называть?"/></label>}
- <label>Логин<input autoCapitalize="none" autoComplete="username" required pattern="[A-Za-zА-Яа-яЁё0-9_]{3,24}" name="login" placeholder="Кириллица, латиница, 0–9, _" title="3–24 символа, русские и английские буквы, цифры и _"/></label>
+ <label>Имя в клубе<input autoCapitalize="none" autoComplete="username" required pattern="[A-Za-zА-Яа-яЁё0-9_]{3,24}" name="login" placeholder="Например, Митрич" title="3–24 символа, русские и английские буквы, цифры и _"/></label>
+ {join&&<p className="text-sm">Это имя увидят участники клуба. Используйте его для входа.</p>}
  <label>Пароль<input type="password" autoComplete={join?'new-password':'current-password'} required name="password" minLength={6} maxLength={72} placeholder="От 6 символов"/></label>
  {msg&&<p role="alert">{msg}</p>}
  <button className="cta" disabled={busy}>{busy?'Подождите…':join?'Создать профиль':'Войти'} <ArrowRight size={19}/></button>

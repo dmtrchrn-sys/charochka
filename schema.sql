@@ -13,14 +13,35 @@ create function club_private.member() returns boolean language sql stable securi
 create policy club_read on public.members for select to authenticated using (club_private.member());
 create policy club_read on public.reviews for select to authenticated using (club_private.member());
 create policy club_post on public.reviews for insert to authenticated with check (author=auth.uid() and club_private.member());
-create function club_private.join_club() returns trigger language plpgsql security definer set search_path='' as $$
-declare role_admin boolean;
+create table club_private.registrations(
+ id uuid primary key default gen_random_uuid(),
+ email text not null, nickname text not null,
+ ticket uuid not null references club_private.invites(token) on delete cascade,
+ expires timestamptz not null default now()+interval '2 minutes'
+);
+revoke all on club_private.registrations from public,anon,authenticated;
+create function public.prepare_signup(p_ticket uuid,p_email text,p_name text)
+returns uuid language plpgsql security definer set search_path='' as $$
+declare registration_id uuid;
 begin
-select admin into strict role_admin from club_private.invites where token=(new.raw_app_meta_data->>'club_ticket')::uuid for update;
-if role_admin then delete from club_private.invites where admin; end if;
-insert into public.members values(new.id,trim(new.raw_user_meta_data->>'nickname'),role_admin);
-update auth.users set raw_app_meta_data=raw_app_meta_data-'club_ticket' where id=new.id;
-return new;
+ delete from club_private.registrations where expires<=now();
+ insert into club_private.registrations(email,nickname,ticket)
+ select p_email,p_name,token from club_private.invites where token=p_ticket
+ returning id into registration_id;
+ return registration_id;
+end;$$;
+revoke all on function public.prepare_signup(uuid,text,text) from public,anon,authenticated;
+grant execute on function public.prepare_signup(uuid,text,text) to service_role;
+create or replace function club_private.join_club() returns trigger language plpgsql security definer set search_path='' as $$
+declare role_admin boolean; reg club_private.registrations;
+begin
+ select * into strict reg from club_private.registrations
+ where id=new.id and email=new.email and expires>now();
+ select admin into strict role_admin from club_private.invites where token=reg.ticket for update;
+ delete from club_private.registrations where id=new.id;
+ if role_admin then delete from club_private.invites where token=reg.ticket; end if;
+ insert into public.members(id,nickname,admin) values(new.id,reg.nickname,role_admin);
+ return new;
 end;$$;
 create trigger club_registration after insert on auth.users for each row execute function club_private.join_club();
 create function public.valid_ticket(ticket uuid) returns boolean language sql stable security definer set search_path='' as $$select exists(select from club_private.invites where token=ticket)$$;
