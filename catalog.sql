@@ -20,3 +20,6 @@ create policy beer_catalog_owner_update on public.beer_catalog for update to aut
 grant select on public.beer_catalog to authenticated;
 grant insert(name,brewery,country,style,abv,beer_type,barcode) on public.beer_catalog to authenticated;
 grant update(name,brewery,country,style,abv,beer_type,barcode,updated_at) on public.beer_catalog to authenticated;
+-- Applied as migration beer_catalog_user_photos.
+alter table public.beer_catalog add column photo text check (photo is null or (octet_length(photo) <= 400000 and left(photo,27) = 'data:image/jpeg;base64,/9j/'));
+grant insert(photo), update(photo) on public.beer_catalog to authenticated;
