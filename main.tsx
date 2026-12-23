@@ -6,7 +6,7 @@ import {Camera,Star,Beer,MessageCircle,NotebookPen,RefreshCw,House,Users,Plus,Us
 const ticket=new URLSearchParams(location.hash.slice(1)).get('invite')
 if(ticket)history.replaceState(null,'',location.pathname)
 const db=createClient('https://ijfflhydkqxjjbdzbrfs.supabase.co','sb_publishable_izS3IquM5LHdoKStr9YfIw_nWFgY5-h',{auth:{detectSessionInUrl:false}})
-type Member={id:string,nickname:string,admin:boolean}
+type Member={id:string,nickname:string,admin:boolean,avatar?:string}
 type Review={id:string,beer:string,note:string,rating:number,author:string,created_at:string}
 const labels=['Лента','Клуб','Добавить','Профиль']
 function Login(){
@@ -38,8 +38,8 @@ function Login(){
  {ticket?<button className="mt-5" onClick={()=>{J(!join);M('')}}>{join?'Уже в клубе? Войти':'Создать профиль'}</button>:<p className="flex justify-center items-center gap-2 mt-6 text-sm"><LockKeyhole size={15}/>Регистрация по приглашению</p>}
  </main>
 }
-function Avatar({name}:{name:string}){
- return <span aria-hidden className="avatar">{name.slice(0,1).toUpperCase()}</span>
+function Avatar({name,avatar}:{name:string,avatar?:string}){
+ return <span aria-hidden className="avatar">{avatar||name.slice(0,1).toUpperCase()}</span>
 }
 function ToastArt(){
  return <svg className="toast-art" viewBox="0 0 260 156" aria-hidden>
@@ -178,6 +178,17 @@ async function allRows(table:string){
  if(data.length<500)return records
  }
 }
+function ProfileSummary({rows}:{rows:Item[]}){
+ const reviews=rows.filter(r=>r.kind==='review')
+ const rated=rows.filter(r=>(r.kind==='review'||r.kind==='rating')&&r.rating!=null)
+ const unique=new Map<string,string>()
+ rows.filter(r=>r.beer&&r.kind!=='comment').forEach(r=>{const name=r.beer!.trim();const key=name.toLocaleLowerCase('ru-RU');if(!unique.has(key))unique.set(key,name)})
+ const achievements=[['Первый глоток',rows.some(r=>r.kind==='checkin')],['Первый обзор',reviews.length>=1],['Знаток',reviews.length>=5],['Общительный',rows.some(r=>r.kind==='comment')]]
+ const mean=rated.length?(rated.reduce((a,r)=>a+Number(r.rating),0)/rated.length).toLocaleString('ru-RU',{maximumFractionDigits:1}):'—'
+ return <div className="profile-summary"><div className="stats"><div><strong>{unique.size}</strong><span>Напитков</span></div><div><strong>{reviews.length}</strong><span>Обзоров</span></div><div><strong>{mean}</strong><span>Средняя оценка</span></div></div>
+ <h2>Достижения</h2><div className="badges">{achievements.map(([name,earned])=><span key={String(name)} className={earned?'earned':'locked'}>{earned?'★':'☆'} {name}</span>)}</div>
+ <h2>Коллекция</h2><p className="collection-note">Напитки из отметок, оценок и обзоров</p><div className="collection">{[...unique.values()].map(name=><span key={name}>🍺 {name}</span>)}{!unique.size&&<p>Пока здесь пусто</p>}</div><h2 className="activity-title">Активность</h2></div>
+}
 function Club({id}:{id:string}){
  const [page,P]=state(0),[members,U]=state<Member[]>([]),[list,L]=state<Item[]>([]),[rating,R]=state(7),[msg,M]=state(''),[busy,B]=state(false),[who,W]=state(id)
  const [filter,setFilter]=state(0),[loading,setLoading]=state(true),[failed,setFailed]=state(false)
@@ -238,7 +249,7 @@ function Club({id}:{id:string}){
  const me=person(id)?.nickname||'Я'
  return <main className="club">
  <header><button className="brand" onClick={()=>go(0)}><img width="34" src="icon.svg" alt=""/>Чарочка</button>
- <button aria-label="Мой профиль" onClick={()=>go(3)}><Avatar name={me}/></button></header>
+ <button aria-label="Мой профиль" onClick={()=>go(3)}><Avatar name={me} avatar={person(id)?.avatar}/></button></header>
  {failed&&<button className="my-4" onClick={load}>Не удалось обновить ленту. Повторить</button>}
  {thread?<><button className="my-5" onClick={()=>{T('');M('')}}>← Назад</button>
  {reviews.has(thread)&&card(reviews.get(thread)!)}
@@ -251,11 +262,13 @@ function Club({id}:{id:string}){
  {page===0&&<button className="refresh" onClick={()=>{M('');void load()}} disabled={loading} aria-label="Обновить ленту"><RefreshCw size={18}/></button>}</div>
  {page===0&&<div className="filters" role="group" aria-label="События">{['Пивные события','Обзоры','Мои'].map((name,i)=><button key={i} aria-pressed={filter===i} onClick={()=>setFilter(i)}>{name}</button>)}</div>}
  {page===3&&<><p>{user?.admin?'Администратор':'Участник'} · Обзоров {rows.filter(r=>r.kind==='review').length}</p>
+ {who===id&&<div className="avatar-choices"><span>Аватар</span>{['🍺','🍻','😎','🦊','🐻','🍺🍺'].map((avatar,i)=><button key={i} aria-label={'Выбрать аватар '+(i+1)} onClick={async()=>{const {error}=await db.from('members').update({avatar}).eq('id',id);if(error)M('Не удалось сохранить аватар');else await load()}}>{avatar}</button>)}</div>}
  {who===id&&<div className="flex gap-5 my-5">{user?.admin&&<button onClick={async()=>{
  try{const {data}=await db.rpc('invite_link');if(!data)throw Error();await navigator.clipboard.writeText(location.origin+location.pathname+'#invite='+data);M('Ссылка для друзей скопирована')}catch{M('Не удалось скопировать приглашение')}}}><Copy size={16}/> Пригласить</button>}
  <button onClick={()=>db.auth.signOut({scope:'local'})}><LogOut size={16}/> Выйти</button></div>}</>}
+ {page===3&&<ProfileSummary rows={rows}/>}
  {msg&&page!==2&&<p role="status">{msg}</p>}
- {page===1&&members.map(m=><button className="card w-full member" key={m.id} onClick={()=>go(3,m.id)}><Avatar name={m.nickname}/>{m.nickname}<ArrowRight className="ml-auto"/></button>)}
+ {page===1&&members.map(m=><button className="card w-full member" key={m.id} onClick={()=>go(3,m.id)}><Avatar name={m.nickname} avatar={m.avatar}/>{m.nickname}<ArrowRight className="ml-auto"/></button>)}
  {page===2?<><div className="filters modes">{(['checkin','rating','review'] as const).map((k,i)=><button key={k} aria-pressed={mode===k} onClick={()=>{M('');modeTo(k)}}>{['Бахнул пивка','Оценка','Обзор'][i]}</button>)}</div>
  <form className="composer" onSubmit={post}><label>{mode==='review'?'ФИО':'Какое пиво?'}<input required name="beer" maxLength={90} placeholder={mode==='review'?'Название пива':'Название пива и страна'}/></label>
  <ReviewFields active={mode==='review'}/>

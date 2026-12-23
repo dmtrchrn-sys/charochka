@@ -88,3 +88,6 @@ create policy read_reactions on public.reactions for select to authenticated usi
 create policy insert_reactions on public.reactions for insert to authenticated with check(author=auth.uid() and club_private.member());
 create policy update_reactions on public.reactions for update to authenticated using(author=auth.uid() and club_private.member()) with check(author=auth.uid() and club_private.member());
 create policy delete_reactions on public.reactions for delete to authenticated using(author=auth.uid() and club_private.member());
+alter table public.members add column avatar text check(avatar in ('🍺','🍻','😎','🦊','🐻','🍺🍺'));
+grant update(avatar) on public.members to authenticated;
+create policy member_avatar_update on public.members for update to authenticated using(id=auth.uid() and club_private.member()) with check(id=auth.uid() and club_private.member());
