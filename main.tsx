@@ -314,6 +314,11 @@ function Club({id}:{id:string}){
  function go(i:number,user=id){M('');P(i);W(user);T('');setBeer('');window.scrollTo(0,0);if(i!==2)void load()}
  function add(kind:typeof mode){applied.current='';modeTo(kind);R(7);setBeerInput('');setBeerType('');setPrefilled('');go(2)}
  const prior=list.find(x=>x.author===id&&(x.kind==='rating'||x.kind==='review')&&x.rating!=null&&x.beer?.trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU')===beerInput.trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU'))
+ const recentCheckins=new Map<string,Item>()
+ for(const item of list)if(item.author===id&&(item.kind==='checkin'||item.kind==='rating'||item.kind==='review')&&item.beer){
+ const key=item.beer.trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU')+'|'+(item.beer_type||'')
+ if(!recentCheckins.has(key))recentCheckins.set(key,item)
+ }
  const priorKey=beerInput.trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU')
  const applied=React.useRef('')
  useEffect(()=>{
@@ -382,6 +387,7 @@ function Club({id}:{id:string}){
  {page===2?<><div className="filters modes">{(['checkin','rating','review'] as const).map((k,i)=><button key={k} aria-pressed={mode===k} onClick={()=>{M('');modeTo(k);if(k==='review'&&prior){R(Number(prior.rating));setBeerType(prior.beer_type||'');setPrefilled(beerInput)}}}>{['Бахнул пивка','Оценка','Обзор'][i]}</button>)}</div>
  <form className="composer" onSubmit={post}><label>{mode==='review'?'ФИО':'Какое пиво?'}<input required name="beer" maxLength={90} value={beerInput} onChange={e=>{setBeerInput(e.target.value);setPrefilled('')}} placeholder={mode==='review'?'Название пива':'Название пива и страна'}/></label>
  {mode==='review'&&prior&&<div className="previous-rating"><p>Ваша последняя оценка: {prior.rating} / 10</p>{prefilled!==beerInput&&<button type="button" onClick={usePrevious}>Подставить оценку</button>}{prefilled===beerInput&&<small>Оценка подставлена, её можно изменить.</small>}</div>}
+ {mode==='checkin'&&recentCheckins.size>0&&<div className="recent-drinks"><p>Уже пробовал</p><div>{[...recentCheckins.entries()].filter(([,item])=>!beerInput||item.beer!.toLocaleLowerCase('ru-RU').includes(beerInput.toLocaleLowerCase('ru-RU'))).slice(0,12).map(([key,item])=><button type="button" key={key} onClick={()=>{setBeerInput(item.beer!);setBeerType(item.beer_type||'')}}>{item.beer}{item.beer_type==='nonalcoholic'?' · Б/А':''}</button>)}</div></div>}
  <label>Тип пива<select name="beer_type" value={beerType} onChange={e=>setBeerType(e.target.value)}><option value="">Не указано</option><option value="alcoholic">Алкогольное</option><option value="nonalcoholic">Безалкогольное</option></select></label>
  <ReviewFields active={mode==='review'}/>
  <label hidden={mode!=='review'} style={{display:mode==='review'?'block':'none'}}>Особенность<textarea required={mode==='review'} name="note" rows={4} maxLength={800} placeholder="Чем запомнилось?"/></label>
