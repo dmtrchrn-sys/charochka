@@ -1,0 +1,32 @@
+const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
+(async()=>{
+ const db=new PGlite();
+ await db.exec(`create role anon; create role authenticated; create schema auth; create schema club_private;
+ create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+ create table public.members(id uuid primary key);
+ create function club_private.member() returns boolean language sql stable security definer set search_path='' as $$select exists(select from public.members where id=auth.uid())$$;
+ grant usage on schema public,auth,club_private to authenticated;
+ create table public.reviews(id uuid primary key,author uuid not null references public.members(id),note text not null,created_at timestamptz not null default now());
+ insert into public.members values ('00000000-0000-0000-0000-000000000001'),('00000000-0000-0000-0000-000000000002');`);
+ await db.exec(fs.readFileSync(path.join(__dirname,'../migrations/favorite_honors.sql'),'utf8'));
+ await db.exec(fs.readFileSync(path.join(__dirname,'../migrations/achievement_wall.sql'),'utf8'));
+ await db.exec(`insert into club_private.achievement_definitions(id,name,description,category,tone,icon_key,secret,enabled) values ('dummy-secret','Hidden test','test condition','test','serious','private-icon',true,true);
+ insert into public.reviews values ('10000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001',repeat('a',501),now()),('10000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000001','short',now());
+ insert into public.reviews values ('10000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000002',repeat('b',500),now());`);
+ assert.equal((await db.query("select count(*)::int as n from public.user_achievements where user_id='00000000-0000-0000-0000-000000000001'")).rows[0].n,2);
+ assert.equal((await db.query("select count(*)::int as n from public.user_achievements where user_id='00000000-0000-0000-0000-000000000002'")).rows[0].n,1);
+ await db.exec(`set role authenticated; set request.jwt.claim.sub='00000000-0000-0000-0000-000000000001'`);
+ const wall=await db.query("select * from public.honor_wall('00000000-0000-0000-0000-000000000001')");
+ assert.equal(wall.rows.length,2);assert(!JSON.stringify(wall.rows).includes('dummy-secret'));
+ let blocked=false;try{await db.exec("insert into public.user_achievements(user_id,achievement_id,rule_version) values ('00000000-0000-0000-0000-000000000001','dummy-secret',1)")}catch{blocked=true}assert(blocked,'client cannot grant rewards');
+ blocked=false;try{await db.exec("insert into public.favorite_honors(slot,honor_id) values (1,'dummy-secret')")}catch{blocked=true}assert(blocked,'direct favorite writes denied');
+ blocked=false;try{await db.exec("select public.set_favorite_honor(1::smallint,'dummy-secret')")}catch{blocked=true}assert(blocked,'unearned favorite denied');
+ await db.exec("select public.set_favorite_honor(1::smallint,'ach_001')");
+ assert.equal((await db.query("select public.mark_achievements_seen(array['ach_001']) as n")).rows[0].n,1);
+ assert.equal((await db.query("select public.mark_achievements_seen(array['ach_001']) as n")).rows[0].n,0);
+ const other=await db.query("select * from public.honor_wall('00000000-0000-0000-0000-000000000002')");assert(other.rows.every(x=>x.seen_at===null));
+ await db.exec("set request.jwt.claim.sub='00000000-0000-0000-0000-000000000003'");blocked=false;try{await db.query("select * from public.honor_wall('00000000-0000-0000-0000-000000000001')")}catch{blocked=true}assert(blocked,'non-member denied');
+ await db.exec('reset role');const states=await db.query("select user_id::text,achievement_id,seen_at from public.user_achievements order by user_id,achievement_id");assert(states.rows.find(x=>x.user_id.endsWith('0002')).seen_at===null);
+ console.log('Achievement grant, secrecy, own seen state, idempotency and membership checks: OK');await db.close();
+})().catch(e=>{console.error(e);process.exitCode=1});
+
