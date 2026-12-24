@@ -26,3 +26,4 @@ jobs:
       - run: node tests/achievement_wall.cjs
       - run: node tests/achievement_meta.cjs
       - run: node tests/catalog.test.cjs
+      - run: node tests/achievement_profile.cjs
