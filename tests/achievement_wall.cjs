@@ -38,6 +38,12 @@ const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),path=require('pa
  const other=await db.query("select * from public.honor_wall('00000000-0000-0000-0000-000000000002')");assert(other.rows.every(x=>x.seen_at===null));
  await db.exec("set request.jwt.claim.sub='00000000-0000-0000-0000-000000000003'");blocked=false;try{await db.query("select * from public.honor_wall('00000000-0000-0000-0000-000000000001')")}catch{blocked=true}assert(blocked,'non-member denied');
  await db.exec('reset role');const states=await db.query("select user_id::text,achievement_id,seen_at from public.user_achievements order by user_id,achievement_id");assert(states.rows.find(x=>x.user_id.endsWith('0002')).seen_at===null);
+ await db.exec(`alter table public.reviews add column style text; alter table public.reviews add column country text;`);
+ await db.exec(fs.readFileSync(path.join(__dirname,'../migrations/achievement_review_catalog.sql'),'utf8'));
+ await db.exec(`insert into public.reviews(id,author,note,rating,style) values (gen_random_uuid(),'00000000-0000-0000-0000-000000000002','ordinary',7,'unknown test style')`);
+ assert.equal((await db.query("select count(*)::int as n from public.user_achievements a join club_private.achievement_definitions d on d.id=a.achievement_id where a.user_id='00000000-0000-0000-0000-000000000002' and d.review_field is not null")).rows[0].n,0);
+ await db.exec(`do $$declare d record; begin for d in select review_field,review_value from club_private.achievement_definitions where review_field is not null loop insert into public.reviews(id,author,note,rating,style,country) values (gen_random_uuid(),'00000000-0000-0000-0000-000000000001','ordinary',7,case when d.review_field='style' then '  '||upper(d.review_value)||'  ' end,case when d.review_field='country' then '  '||upper(d.review_value)||'  ' end); end loop; end $$`);
+ assert.equal((await db.query("select count(*)::int as n from public.user_achievements a join club_private.achievement_definitions d on d.id=a.achievement_id where a.user_id='00000000-0000-0000-0000-000000000001' and d.review_field is not null")).rows[0].n,24);
  console.log('Achievement grant, secrecy, own seen state, idempotency and membership checks: OK');await db.close();
 })().catch(e=>{console.error(e);process.exitCode=1});
 
