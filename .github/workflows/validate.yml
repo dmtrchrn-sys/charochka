@@ -23,3 +23,4 @@ jobs:
       - run: node tests/period.test.cjs
       - run: node tests/sw.test.cjs
       - run: node tests/event_discussions.cjs
+      - run: node tests/achievement_wall.cjs
