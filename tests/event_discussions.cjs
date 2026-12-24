@@ -17,11 +17,15 @@ insert into public.members values ('00000000-0000-0000-0000-000000000001'),('000
 insert into public.reviews values ('10000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001');
 insert into public.club_events values ('20000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','checkin',null,null,'beer',null),('20000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000002','comment','10000000-0000-0000-0000-000000000001','old',null,null);`);
 await db.exec(fs.readFileSync(require('path').join(__dirname,'../migrations/event_discussions.sql'),'utf8'));
+await db.exec(fs.readFileSync(require('path').join(__dirname,'../migrations/favorite_honors.sql'),'utf8'));
 await db.exec(`insert into public.club_events(id,author,kind,parent_event_id,note) values ('20000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000002','comment','20000000-0000-0000-0000-000000000001','new'); set role authenticated; set request.jwt.claim.sub='00000000-0000-0000-0000-000000000002'; insert into public.event_reactions(event_id,reaction) values ('20000000-0000-0000-0000-000000000001','угар'); insert into public.reactions(review_id,reaction) values ('10000000-0000-0000-0000-000000000001','угар');`);
 let denied=false;try{await db.exec(`set request.jwt.claim.sub='00000000-0000-0000-0000-000000000001'; insert into public.event_reactions(event_id,reaction) values ('20000000-0000-0000-0000-000000000001','угар');`)}catch(e){denied=true}
 if(!denied)throw Error('Self reaction was accepted');
 denied=false;try{await db.exec(`insert into public.reactions(review_id,reaction) values ('10000000-0000-0000-0000-000000000001','угар');`)}catch(e){denied=true}
 if(!denied)throw Error('Self review reaction was accepted');
+await db.exec(`insert into public.favorite_honors(slot,honor_id) values (1,'reviews-serious-1'),(2,'reviews-fun-1'),(3,'photos-serious-1')`);
+denied=false;try{await db.exec(`insert into public.favorite_honors(slot,honor_id) values (4,'invalid-fourth')`)}catch(e){denied=true}if(!denied)throw Error('Fourth favourite accepted');
+denied=false;try{await db.exec(`insert into public.favorite_honors(owner,slot,honor_id) values ('00000000-0000-0000-0000-000000000002',1,'forged')`)}catch(e){denied=true}if(!denied)throw Error('Other user favourite accepted');
 await db.exec('reset role');const q=await db.query("select count(*)::int as n from public.club_events where kind='comment'");if(q.rows[0].n!==2)throw Error('Comment data changed');
 denied=false;try{await db.exec(`update public.club_events set parent_event_id='20000000-0000-0000-0000-000000000002' where id='20000000-0000-0000-0000-000000000003'`)}catch(e){denied=true}if(!denied)throw Error('Thread parent was changed');
 await db.exec(`delete from public.club_events where id='20000000-0000-0000-0000-000000000001'`);const cascade=await db.query("select count(*)::int as n from public.event_reactions");if(cascade.rows[0].n!==0)throw Error('Reaction cascade failed');
