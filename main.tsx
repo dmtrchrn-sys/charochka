@@ -3,7 +3,7 @@ import React,{useState as state,useEffect} from 'react'
 import {createRoot} from 'react-dom/client'
 import {createClient} from '@supabase/supabase-js'
 import {honors, type HonorMetric} from './honors'
-import {Camera,Star,Beer,MessageCircle,NotebookPen,RefreshCw,House,Users,Plus,UserRound,ArrowRight,LockKeyhole,Copy,LogOut,ChartColumn} from 'lucide-react'
+import {Camera,Star,Beer,MessageCircle,NotebookPen,RefreshCw,House,Users,Plus,UserRound,ArrowRight,LockKeyhole,LogOut,ChartColumn} from 'lucide-react'
 const ratingDescriptions=["В раковину. Немедленно.","Даже врагу не пожелаю","Оскорбление солода","Зачем я это купил?","Деньги на ветер","Вода из-под пивного крана","Маркетинг победил пивоварение","Допью из принципа","Второго шанса не будет","Больше не поведусь","Пивовар присутствовал, но не участвовал","Без претензий. Как и без вкуса","Не шедевр, но и не уголовное дело","Сойдёт, чё уж там","Крепкий середнячок","А пивовар-то молодец","Когда вкусно — тогда вкусно","Рекомендасьён!","Благословенный нектар","Пивовара — к государственной награде","Жидкое золото"]
 function ratingDescription(value:number|null|undefined){return value!=null&&Number.isInteger(value*2)?ratingDescriptions[value*2]||'':''}
 const ticket=new URLSearchParams(location.hash.slice(1)).get('invite')
@@ -626,11 +626,7 @@ function Club({id}:{id:string}){
  {page===0&&<button className="refresh" onClick={()=>{M('');void load()}} disabled={loading} aria-label="Обновить ленту"><RefreshCw size={18}/></button>}</div>
  {page===0&&<div className="filters" role="group" aria-label="События">{['Все события','Обзоры','Оценки','Отметки','Комментарии'].map((name,i)=><button key={i} aria-pressed={filter===i} onClick={()=>setFilter(i)}>{name}</button>)}</div>}
  {page===3&&user&&<Pivatar key={user.id} user={user} own={who===id} onSaved={load}/>}
- {page===3&&<><p>{user?.admin?'Администратор':'Участник'} · Обзоров {rows.filter(r=>r.kind==='review').length}</p>
- {who===id&&<div className="flex gap-5 my-5">{user?.admin&&<button onClick={async()=>{
- try{const {data}=await db.rpc('invite_link');if(!data)throw Error();await navigator.clipboard.writeText(location.origin+location.pathname+'#invite='+data);M('Ссылка для друзей скопирована')}catch{M('Не удалось скопировать приглашение')}}}><Copy size={16}/> Пригласить</button>}
- <button onClick={()=>db.auth.signOut({scope:'local'})}><LogOut size={16}/> Выйти</button></div>}</>}
- {page===3&&who===id&&<PersonalExport id={id}/>}
+ {page===3&&<p>{user?.admin?'Администратор':'Участник'} · Обзоров {rows.filter(r=>r.kind==='review').length}</p>}
  {page===3&&who===id&&<button className="wishlist-link" onClick={()=>go(6)}>♡ Хочу попробовать <ArrowRight size={17}/></button>}
  {page===3&&<ProfileHonors key={who} rows={rows} catalog={catalog} profileId={who} own={who===id}/>}
  {page===3&&<ProfileSummary rows={rows} open={openBeer}/>}
@@ -659,6 +655,7 @@ function Club({id}:{id:string}){
  <h2>{page===3||filter>1?'Событий пока нет':filter===1?'За первый обзор!':'Что в бокале?'}</h2>
  {(page===0||who===id)&&<><p>{filter===1&&page===0?'Поделись впечатлениями о пиве.':'Отметь пиво, поставь оценку или напиши обзор.'}</p>
  <button className="cta" onClick={()=>add(page===0&&filter===1?'review':'checkin')}><Plus size={20}/>{page===0&&filter===1?'Написать обзор':'Добавить событие'}</button></>}</div>)}</>}</>}
+ {page===3&&who===id&&!thread&&!selectedBeer&&<div className="profile-footer"><PersonalExport id={id}/><button onClick={()=>db.auth.signOut({scope:'local'})}><LogOut size={16}/> Выйти</button></div>}
  <nav aria-label="Разделы">{([{Icon:House,index:0,label:'Лента'},{Icon:Users,index:1,label:'Клуб'},{Icon:Plus,index:2,label:'Добавить'},{Icon:ChartColumn,index:5,label:'Пивомер'},{Icon:UserRound,index:3,label:'Профиль'}]).map(({Icon,index,label})=><button key={index} aria-current={page===index?'page':undefined} onClick={()=>index===2?page!==2&&add('checkin'):go(index)}><span><Icon size={22}/></span>{label}</button>)}</nav>
  </main>
 }
