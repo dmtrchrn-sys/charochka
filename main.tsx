@@ -3,6 +3,8 @@ import React,{useState as state,useEffect} from 'react'
 import {createRoot} from 'react-dom/client'
 import {createClient} from '@supabase/supabase-js'
 import {Camera,Star,Beer,MessageCircle,NotebookPen,RefreshCw,House,Users,Plus,UserRound,ArrowRight,LockKeyhole,Copy,LogOut,ChartColumn} from 'lucide-react'
+const ratingDescriptions=["В раковину. Немедленно.","Даже врагу не пожелаю","Оскорбление солода","Зачем я это купил?","Деньги на ветер","Вода из-под пивного крана","Маркетинг победил пивоварение","Допью из принципа","Второго шанса не будет","Больше не поведусь","Пивовар присутствовал, но не участвовал","Без претензий. Как и без вкуса","Не шедевр, но и не уголовное дело","Сойдёт, чё уж там","Крепкий середнячок","А пивовар-то молодец","Когда вкусно — тогда вкусно","Рекомендасьён!","Благословенный нектар","Пивовара — к государственной награде","Жидкое золото"]
+function ratingDescription(value:number|null|undefined){return value!=null&&Number.isInteger(value*2)?ratingDescriptions[value*2]||'':''}
 const ticket=new URLSearchParams(location.hash.slice(1)).get('invite')
 if(ticket)history.replaceState(null,'',location.pathname)
 const db=createClient('https://ijfflhydkqxjjbdzbrfs.supabase.co','sb_publishable_izS3IquM5LHdoKStr9YfIw_nWFgY5-h',{auth:{detectSessionInUrl:false}})
@@ -163,7 +165,7 @@ function EventCard({r,name,photo,avatar,open,openProduct,product,discuss,parent,
  <div className="byline"><button onClick={open}><Avatar name={name} avatar={avatar} photo={photo}/><span>{name}</span></button>
  <time dateTime={r.created_at}>{new Date(r.created_at).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</time></div>
  {!thread&&<div className="action"><Icon size={16}/>{actions[r.kind]}</div>}
- {r.beer&&<div className="beer-title"><button type="button" className="beer-title-link" onClick={openProduct} aria-label={'Открыть карточку '+r.beer}>{product&&<BeerThumb product={product}/>}<span><h2>{r.beer}</h2>{product&&(product.brewery||product.style)&&<small>{[product.brewery,product.style].filter(Boolean).join(' · ')}</small>}</span></button>{r.rating!=null&&<div className="score">{r.rating.toLocaleString('ru-RU')}<span> / 10</span></div>}</div>}
+ {r.beer&&<div className="beer-title"><button type="button" className="beer-title-link" onClick={openProduct} aria-label={'Открыть карточку '+r.beer}>{product&&<BeerThumb product={product}/>}<span><h2>{r.beer}</h2>{product&&(product.brewery||product.style)&&<small>{[product.brewery,product.style].filter(Boolean).join(' · ')}</small>}</span></button>{r.rating!=null&&<div className="score">{r.rating.toLocaleString('ru-RU')}<span> / 10</span></div>}</div>}{r.rating!=null&&ratingDescription(r.rating)&&<small style={{display:"block",marginBottom:8}}>{ratingDescription(r.rating)}</small>}
  {r.kind==='checkin'&&(r.consumed_volume_ml!=null||r.quantity!=null)&&<p className="checkin-amount">{r.quantity||1} × {r.consumed_volume_ml!=null?r.consumed_volume_ml+' мл':'объём не указан'}</p>}
  {r.kind==='review'&&<ReviewDetails r={r}/>}
  {r.note&&<p className={long&&!expanded&&!thread?'fold':''}>{r.note}</p>}
@@ -433,7 +435,7 @@ function EditEntry({item,onCancel,onSaved}:{item:Item,onCancel:()=>void,onSaved:
  <label>Тип пива<select name="beer_type" defaultValue={item.beer_type||''}><option value="">Не указано</option><option value="alcoholic">Алкогольное</option><option value="nonalcoholic">Безалкогольное</option></select></label></>}
  {item.kind==='checkin'&&<div className="fields"><label>Объём одной порции, мл<input type="number" name="consumed_volume_ml" min="1" max="100000" defaultValue={item.consumed_volume_ml??''}/></label><label>Количество порций<input type="number" name="quantity" min="1" max="1000" defaultValue={item.quantity??''}/></label><label className="consumption-date">Дата и время<input type="datetime-local" name="consumed_at" defaultValue={localDateTime(new Date(item.consumed_at||item.created_at))}/></label></div>}
  {(item.kind==='review'||item.kind==='comment')&&<label>{item.kind==='review'?'Особенность':'Комментарий'}<textarea name="note" maxLength={800} required rows={4} defaultValue={item.note||''}/></label>}
- {(item.kind==='review'||item.kind==='rating')&&<label>Оценка <strong className="float-right">{rating.toFixed(1).replace('.',',')} / 10</strong><input type="range" min="0" max="10" step=".5" value={rating} onChange={e=>R(+e.target.value)}/></label>}
+ {(item.kind==='review'||item.kind==='rating')&&<label>Оценка <strong className="float-right">{rating.toFixed(1).replace('.',',')} / 10</strong><input type="range" min="0" max="10" step=".5" value={rating} onChange={e=>R(+e.target.value)}/><small style={{display:"block"}}>{ratingDescription(rating)}</small></label>}
  {item.kind==='review'&&<><div className="fields">
  <label>Страна<input name="country" maxLength={60} defaultValue={item.country||''}/></label>
  <label>Пивоварня<input name="brewery" maxLength={90} defaultValue={item.brewery||''}/></label>
@@ -618,7 +620,7 @@ function Club({id}:{id:string}){
  <ReviewFields active={mode==='review'}/>
  <label hidden={mode!=='review'} style={{display:mode==='review'?'block':'none'}}>Особенность<textarea required={mode==='review'} name="note" rows={4} maxLength={800} placeholder="Чем запомнилось?"/></label>
  {mode!=='checkin'&&<label>Оценка <strong className="float-right">{rating.toFixed(1).replace('.',',')} / 10</strong>
- <input type="range" min="0" max="10" step=".5" value={rating} onChange={e=>R(+e.target.value)}/></label>}
+ <input type="range" min="0" max="10" step=".5" value={rating} onChange={e=>R(+e.target.value)}/><small style={{display:"block"}}>{ratingDescription(rating)}</small></label>}
  {msg&&<p role="status">{msg}</p>}
  <button className="cta" disabled={busy}>{mode==='checkin'?'Отметиться':mode==='rating'?'Поставить оценку':'Опубликовать обзор'}</button></form></div>{addingCard&&<CreateBeerCard initialName={beerInput} initialType={beerType} catalog={catalog} list={list} onCancel={()=>setAddingCard(false)} onChooseExisting={(name,type)=>{setBeerInput(name);setBeerType(type||'');setPrefilled('');fillCatalogFields({beer:name,beer_type:type} as Item);setAddingCard(false)}} onCreated={product=>{setBeerInput(product.name);setBeerType(product.beer_type||'');setPrefilled('');fillProductFields(product);setAddingCard(false);void loadCatalog()}}/>}</>:page!==1&&page!==5&&page!==6&&<>
  {rows.map(card)}
