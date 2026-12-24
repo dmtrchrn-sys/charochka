@@ -60,7 +60,7 @@ function ToastArt(){
  <use href="#pint" transform="translate(166 41) scale(-1 1) rotate(-16)"/>
  </svg>
 }
-type Item=Details&Pick<Review,'id'|'author'|'created_at'>&{kind:'review'|'rating'|'comment'|'checkin',beer:string|null,rating:number|null,note:string|null,review_id?:string}
+type Item=Details&Pick<Review,'id'|'author'|'created_at'>&{kind:'review'|'rating'|'comment'|'checkin',beer:string|null,rating:number|null,note:string|null,review_id?:string,parent_event_id?:string}
 type CatalogBeer={id:string,name:string,brewery:string|null,country:string|null,style:string|null,abv:number|null,beer_type:string|null,barcode:string|null,photo?:string|null,created_at:string,updated_at:string,created_by:string}
 type Wish={id:string,name:string,beer_type:string|null,created_at:string}
 const beerKey=(name:string,type?:string|null)=>name.trim().replace(/\s+/g,' ').normalize('NFC').toLocaleLowerCase('ru-RU')+'|'+(type||'')
@@ -141,23 +141,26 @@ function ReviewFields({active}:{active:boolean}){
  </fieldset>
 }
 const actions={review:'Опубликовал обзор',rating:'Оценил пиво',checkin:'Бахнул пивка',comment:'Оставил комментарий'}
-function Reactions({id}:{id:string}){
+function Reactions({id,kind,ownEvent}:{id:string,kind:Item['kind'],ownEvent:boolean}){
  const [items,S]=state<any[]>([]),[error,E]=state(''),[busy,B]=state(false),[menu,Q]=state(false)
  const options=['разъеб','угар','согласен','не согласен','клоун','провал']
- async function load(){const {data,error}=await db.from('reactions').select('*').eq('review_id',id);if(error)E('Не удалось загрузить реакции');else S(data||[])}
- useEffect(()=>{void load()},[id])
+ const labels:Record<string,string>={'разъеб':'🔥 Разъёб','угар':'😂 Угар','согласен':'🤝 Согласен','не согласен':'👎 Не согласен','клоун':'🤡 Клоун','провал':'💩 Провал'}
+ const table=kind==='review'?'reactions':'event_reactions',target=kind==='review'?'review_id':'event_id'
+ async function load(){const {data,error}=await db.from(table).select('*').eq(target,id);if(error)E('Не удалось загрузить реакции');else S(data||[])}
+ useEffect(()=>{void load()},[id,kind])
  async function choose(reaction:string){
  B(true);E('')
  const {data:{user}}=await db.auth.getUser()
  if(!user){E('Войдите в клуб');B(false);return}
  const own=items.find(x=>x.author===user.id)
- const result=own?.reaction===reaction?await db.from('reactions').delete().eq('review_id',id).eq('author',user.id):own?await db.from('reactions').update({reaction}).eq('review_id',id).eq('author',user.id):await db.from('reactions').insert({review_id:id,reaction})
+ if(ownEvent&&!own){E('Нельзя поставить реакцию на своё событие');B(false);return}
+ const result=own?.reaction===reaction?await db.from(table).delete().eq(target,id).eq('author',user.id):own?await db.from(table).update({reaction}).eq(target,id).eq('author',user.id):await db.from(table).insert({[target]:id,reaction})
  if(result.error)E('Не удалось сохранить реакцию');else await load()
  B(false);Q(false)
  }
- return <div className="reaction-box"><button type="button" onClick={()=>Q(!menu)} aria-expanded={menu}>☺ Реакции</button><div className="reaction-list">{options.filter(x=>items.some(y=>y.reaction===x)).map(x=><button disabled={busy} key={x} onClick={()=>choose(x)}>{x} · {items.filter(y=>y.reaction===x).length}</button>)}</div>{menu&&<div className="reaction-list">{options.map(x=><button disabled={busy} key={x} onClick={()=>choose(x)}>{x}</button>)}</div>}{error&&<p role="alert">{error}</p>}</div>
+ return <div className="reaction-box"><button type="button" onClick={()=>Q(!menu)} aria-expanded={menu}>☺ Реакции</button><div className="reaction-list">{options.filter(x=>items.some(y=>y.reaction===x)).map(x=><button disabled={busy} key={x} onClick={()=>choose(x)}>{labels[x]} · {items.filter(y=>y.reaction===x).length}</button>)}</div>{menu&&<div className="reaction-list">{options.map(x=><button disabled={busy||ownEvent} key={x} onClick={()=>choose(x)}>{labels[x]}</button>)}</div>}{error&&<p role="alert">{error}</p>}</div>
 }
-function EventCard({r,name,photo,avatar,open,openProduct,product,discuss,parent,count,thread}:{r:Item,name:string,photo?:string|null,avatar?:string,open:()=>void,openProduct:()=>void,product?:CatalogBeer,discuss:()=>void,parent?:Item,count:number,thread:boolean}){
+function EventCard({r,name,photo,avatar,open,openProduct,product,discuss,parent,count,thread,ownEvent}:{r:Item,name:string,photo?:string|null,avatar?:string,open:()=>void,openProduct:()=>void,product?:CatalogBeer,discuss:()=>void,parent?:Item,count:number,thread:boolean,ownEvent:boolean}){
  const [expanded,toggle]=state(false)
  const long=!!r.note&&(r.note.length>220||r.note.split('\n').length>5)
  const Icon={review:NotebookPen,comment:MessageCircle,rating:Star,checkin:Beer}[r.kind]
@@ -170,9 +173,9 @@ function EventCard({r,name,photo,avatar,open,openProduct,product,discuss,parent,
  {r.kind==='review'&&<ReviewDetails r={r}/>}
  {r.note&&<p className={long&&!expanded&&!thread?'fold':''}>{r.note}</p>}
  {long&&!thread&&<button className="more" aria-expanded={expanded} onClick={()=>toggle(!expanded)}>{expanded?'Свернуть':'Читать целиком'}</button>}
- {r.kind==='review'&&<Reactions id={r.id}/>}
- {!thread&&r.kind==='review'&&<button className="discuss" onClick={discuss}><MessageCircle size={17}/>{count?'Комментарии · '+count:'Комментировать'}</button>}
- {!thread&&parent&&<button className="discuss" onClick={discuss}>К обзору «{parent.beer}» <ArrowRight size={16}/></button>}
+ <Reactions id={r.id} kind={r.kind} ownEvent={ownEvent}/>
+ <button className="discuss" onClick={discuss}><MessageCircle size={17}/>{count?'Комментарии · '+count:'Комментировать'}</button>
+ {!thread&&parent&&<small>Ответ на событие участника</small>}
  </article>
 }
 async function allRows(table:string){
@@ -584,7 +587,7 @@ function Club({id}:{id:string}){
  const {error}=mode==='review'&&!thread?await db.from('reviews').insert({beer,note,rating,
  country:value('country'),brewery:value('brewery'),style:value('style'),abv:number('abv'),price:number('price'),
  volume_ml:number('volume_ml'),expectation:value('expectation'),beer_type:value('beer_type'),photo:value('photo')})
- :await db.from('club_events').insert(thread?{kind:'comment',review_id:thread,note}:mode==='rating'?{kind:mode,beer,rating,beer_type:value('beer_type')}:{kind:mode,beer,beer_type:value('beer_type'),consumed_volume_ml:number('consumed_volume_ml'),quantity:number('quantity'),consumed_at:value('consumed_at')?new Date(value('consumed_at')!).toISOString():null})
+ :await db.from('club_events').insert(thread?{kind:'comment',...(list.find(x=>x.id===thread)?.kind==='review'?{review_id:thread}:{parent_event_id:thread}),note}:mode==='rating'?{kind:mode,beer,rating,beer_type:value('beer_type')}:{kind:mode,beer,beer_type:value('beer_type'),consumed_volume_ml:number('consumed_volume_ml'),quantity:number('quantity'),consumed_at:value('consumed_at')?new Date(value('consumed_at')!).toISOString():null})
  if(error)throw error
  if(thread){form.reset();await load()}
  else{setFilter(0);R(7);setBeerInput('');setBeerType('');setPrefilled('');go(0)}
@@ -593,14 +596,14 @@ function Club({id}:{id:string}){
  }
  const person=(x:string)=>members.find(m=>m.id===x),user=person(who)
  const rows=page===3?list.filter(r=>r.author===who):filter===0?list:list.filter(r=>r.kind===(['','review','rating','checkin','comment'][filter]))
- const reviews=new Map(list.filter(r=>r.kind==='review').map(r=>[r.id,r]))
+ const reviews=new Map(list.map(r=>[r.id,r]))
  const comments=new Map<string,Item[]>()
- for(const r of list)if(r.review_id){
- if(!comments.has(r.review_id))comments.set(r.review_id,[])
- comments.get(r.review_id)!.push(r)
- }
- function card(r:Item){return <div key={r.id}>{editing?.id===r.id?<EditEntry item={r} onCancel={()=>setEditing(null)} onSaved={async()=>{await load();if(r.kind==='review'&&thread===r.id)T('')}}/>:<><EventCard key={r.id} r={r} name={person(r.author)?.nickname||'Участник'} avatar={person(r.author)?.avatar} photo={person(r.author)?.avatar_photo} product={r.beer?catalog.find(p=>beerKey(p.name,p.beer_type)===beerKey(r.beer!,r.beer_type)):undefined} open={()=>go(3,r.author)} openProduct={()=>r.beer&&openBeer(r.beer,r.beer_type)} thread={!!thread}
- discuss={()=>{setBeer('');T(r.review_id||r.id);M('');window.scrollTo(0,0)}} parent={reviews.get(r.review_id||'')} count={comments.get(r.id)?.length||0}/>
+ for(const r of list){const parent=r.review_id||r.parent_event_id;if(parent){
+ if(!comments.has(parent))comments.set(parent,[])
+ comments.get(parent)!.push(r)
+ }}
+ function card(r:Item){return <div key={r.id}>{editing?.id===r.id?<EditEntry item={r} onCancel={()=>setEditing(null)} onSaved={async()=>{await load();if(r.kind==='review'&&thread===r.id)T('')}}/>:<><EventCard key={r.id} r={r} name={person(r.author)?.nickname||'Участник'} avatar={person(r.author)?.avatar} photo={person(r.author)?.avatar_photo} product={r.beer?catalog.find(p=>beerKey(p.name,p.beer_type)===beerKey(r.beer!,r.beer_type)):undefined} open={()=>go(3,r.author)} openProduct={()=>r.beer&&openBeer(r.beer,r.beer_type)} thread={!!thread} ownEvent={r.author===id}
+ discuss={()=>{setBeer('');T(r.id);M('');window.scrollTo(0,0)}} parent={reviews.get(r.review_id||r.parent_event_id||'')} count={comments.get(r.id)?.length||0}/>
  {r.author===id&&<EntryActions item={r} onEdit={()=>setEditing(r)} onRemoved={async()=>{await load();if(r.kind==='review'&&thread===r.id)T('')}}/>}</>}</div>}
  const me=person(id)?.nickname||'Я'
  return <main className="club">
