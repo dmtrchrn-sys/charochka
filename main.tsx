@@ -61,7 +61,7 @@ function ToastArt(){
  </svg>
 }
 type Item=Details&Pick<Review,'id'|'author'|'created_at'>&{kind:'review'|'rating'|'comment'|'checkin',beer:string|null,rating:number|null,note:string|null,review_id?:string}
-type CatalogBeer={id:string,name:string,brewery:string|null,country:string|null,style:string|null,abv:number|null,beer_type:string|null,barcode:string|null,photo:string|null,created_at:string,updated_at:string,created_by:string}
+type CatalogBeer={id:string,name:string,brewery:string|null,country:string|null,style:string|null,abv:number|null,beer_type:string|null,barcode:string|null,photo?:string|null,created_at:string,updated_at:string,created_by:string}
 type Wish={id:string,name:string,beer_type:string|null,created_at:string}
 const beerKey=(name:string,type?:string|null)=>name.trim().replace(/\s+/g,' ').normalize('NFC').toLocaleLowerCase('ru-RU')+'|'+(type||'')
 type Details={consumed_volume_ml?:number|null,quantity?:number|null,consumed_at?:string|null,beer_type?:'alcoholic'|'nonalcoholic'|null,country?:string,brewery?:string,style?:string,price?:number,abv?:number,volume_ml?:number,expectation?:'below'|'met'|'above',has_photo?:boolean}
@@ -469,10 +469,10 @@ function EditEntry({item,onCancel,onSaved}:{item:Item,onCancel:()=>void,onSaved:
  </form></section>
 }
 function EntryActions({item,onEdit,onRemoved}:{item:Item,onEdit:()=>void,onRemoved:()=>Promise<void>}){
- const [confirm,Confirm]=state(false),[busy,Busy]=state(false),[error,Error]=state('')
+ const [confirm,Confirm]=state(false),[busy,Busy]=state(false),[error,SetError]=state('')
  const title=item.kind==='review'?'обзор':item.kind==='rating'?'оценку':item.kind==='checkin'?'отметку «Бахнул пивка»':'комментарий'
- async function remove(){Busy(true);Error('');try{const table=item.kind==='review'?'reviews':'club_events';const {data,error}=await db.from(table).delete().eq('id',item.id).select('id').maybeSingle();if(error||!data)throw error||new Error();await onRemoved()}catch{Error('Не удалось удалить запись. Проверьте соединение и повторите попытку.')}finally{Busy(false)}}
- return <div className="entry-actions"><div className="entry-action-buttons"><button type="button" onClick={onEdit}>Изменить</button><button type="button" className="danger" onClick={()=>{Error('');Confirm(true)}}>Удалить</button></div>{confirm&&<div className="delete-confirm" role="alert"><p>Удалить {title}?{item.kind==='review'?' Комментарии и реакции к обзору также будут удалены.':''}</p><div className="edit-buttons"><button type="button" disabled={busy} onClick={()=>Confirm(false)}>Отмена</button><button type="button" className="danger" disabled={busy} onClick={remove}>{busy?'Удаляем…':'Да, удалить'}</button></div></div>}{error&&<p role="status">{error}</p>}</div>
+ async function remove(){Busy(true);SetError('');try{const table=item.kind==='review'?'reviews':'club_events';const {data,error}=await db.from(table).delete().eq('id',item.id).select('id').maybeSingle();if(error||!data)throw error||new Error();await onRemoved()}catch{SetError('Не удалось удалить запись. Проверьте соединение и повторите попытку.')}finally{Busy(false)}}
+ return <div className="entry-actions"><div className="entry-action-buttons"><button type="button" onClick={onEdit}>Изменить</button><button type="button" className="danger" onClick={()=>{SetError('');Confirm(true)}}>Удалить</button></div>{confirm&&<div className="delete-confirm" role="alert"><p>Удалить {title}?{item.kind==='review'?' Комментарии и реакции к обзору также будут удалены.':''}</p><div className="edit-buttons"><button type="button" disabled={busy} onClick={()=>Confirm(false)}>Отмена</button><button type="button" className="danger" disabled={busy} onClick={remove}>{busy?'Удаляем…':'Да, удалить'}</button></div></div>}{error&&<p role="status">{error}</p>}</div>
 }
 function Club({id}:{id:string}){
  const [page,P]=state(0),[members,U]=state<Member[]>([]),[list,L]=state<Item[]>([]),[rating,R]=state(7),[msg,M]=state(''),[busy,B]=state(false),[who,W]=state(id)
