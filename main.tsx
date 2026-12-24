@@ -314,13 +314,20 @@ function BeerDetail({name,beerType,list,members,card,back,add,catalog,userId,ref
 }
 function localDateTime(d:Date){const pad=(n:number)=>String(n).padStart(2,'0');return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())}
 function Statistics({list,members,id,catalog,catalogError}:{list:Item[],members:Member[],id:string,catalog:CatalogBeer[],catalogError:boolean}){
- const [period,P]=state<'week'|'month'|'year'|'all'>('week'),[type,T]=state<'all'|'alcoholic'|'nonalcoholic'>('all'),[scope,S]=state<'me'|'club'>('me')
+ const [period,P]=state<'day'|'week'|'month'|'year'|'custom'>('week'),[type,T]=state<'all'|'alcoholic'|'nonalcoholic'>('all'),[scope,S]=state('me'),[offset,O]=state(0),[from,F]=state(''),[to,U]=state('')
  const now=new Date(),start=new Date(now.getFullYear(),now.getMonth(),now.getDate())
- if(period==='week')start.setDate(start.getDate()-((start.getDay()+6)%7))
- if(period==='month')start.setDate(1)
- if(period==='year'){start.setMonth(0);start.setDate(1)}
- const end=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1)
- const logs=list.filter(x=>x.kind==='checkin'&&(scope==='club'||x.author===id)&&(type==='all'||x.beer_type===type)).filter(x=>{const t=new Date(x.consumed_at||x.created_at);return t<end&&(period==='all'||t>=start)})
+ if(period==='day')start.setDate(start.getDate()+offset)
+ if(period==='week')start.setDate(start.getDate()-((start.getDay()+6)%7)+offset*7)
+ if(period==='month'){start.setDate(1);start.setMonth(start.getMonth()+offset)}
+ if(period==='year'){start.setMonth(0,1);start.setFullYear(start.getFullYear()+offset)}
+ if(period==='custom'&&from){const [y,m,d]=from.split('-').map(Number);start.setFullYear(y,m-1,d)}
+ const end=new Date(start)
+ if(period==='day')end.setDate(end.getDate()+1)
+ if(period==='week')end.setDate(end.getDate()+7)
+ if(period==='month')end.setMonth(end.getMonth()+1)
+ if(period==='year')end.setFullYear(end.getFullYear()+1)
+ if(period==='custom'){if(to){const [y,m,d]=to.split('-').map(Number);end.setFullYear(y,m-1,d+1)}else end.setTime(now.getTime()+86400000)}
+ const logs=list.filter(x=>x.kind==='checkin'&&(scope==='club'||x.author===(scope==='me'?id:scope))&&(type==='all'||x.beer_type===type)).filter(x=>{const t=new Date(x.consumed_at||x.created_at);return t<end&&(period==='custom'&&!from||t>=start)})
  const portions=logs.reduce((sum,x)=>sum+(x.quantity??1),0)
  const known=logs.filter(x=>x.consumed_volume_ml!=null)
  const amount=known.reduce((sum,x)=>sum+Number(x.consumed_volume_ml)*(x.quantity??1),0)
@@ -338,10 +345,12 @@ function Statistics({list,members,id,catalog,catalogError}:{list:Item[],members:
  const litres=(n:number)=>(n/1000).toLocaleString('ru-RU',{maximumFractionDigits:2})+' л'
  const dateText=(d:Date)=>d.toLocaleDateString('ru-RU',{day:'numeric',month:'short'})
  const weekEnd=new Date(start);weekEnd.setDate(start.getDate()+6)
- const dateLabel=period==='week'?dateText(start)+' — '+dateText(weekEnd):period==='all'?'Все записи':dateText(start)+' — '+dateText(now)
+ const lastDay=new Date(end);lastDay.setDate(lastDay.getDate()-1)
+ const dateLabel=period==='custom'&&!from?'До '+dateText(lastDay):dateText(start)+' — '+dateText(lastDay)
  return <section className="statistics">
- <div className="filters stat-filters" role="group" aria-label="Период">{([['week','Неделя'],['month','Месяц'],['year','Год'],['all','Всё время']] as const).map(([key,label])=><button key={key} aria-pressed={period===key} onClick={()=>P(key)}>{label}</button>)}</div>
- <div className="filters stat-filters" role="group" aria-label="Чья статистика">{([['me','Моя'],['club','Весь клуб']] as const).map(([key,label])=><button key={key} aria-pressed={scope===key} onClick={()=>S(key)}>{label}</button>)}</div>
+ <div className="filters stat-filters" role="group" aria-label="Период">{([['day','День'],['week','Неделя'],['month','Месяц'],['year','Год'],['custom','Период']] as const).map(([key,label])=><button key={key} aria-pressed={period===key} onClick={()=>{P(key);O(0)}}>{label}</button>)}</div>
+ {period==='custom'?<div className="fields"><label>С<input type="date" value={from} onChange={e=>F(e.target.value)}/></label><label>По<input type="date" min={from||undefined} value={to} onChange={e=>U(e.target.value)}/></label></div>:<div className="filters"><button onClick={()=>O(offset-1)}>←</button><button onClick={()=>O(0)}>Текущий период</button><button disabled={offset>=0} onClick={()=>O(offset+1)}>→</button></div>}
+ <label>Участник<select value={scope} onChange={e=>S(e.target.value)}><option value="me">Я</option><option value="club">Весь клуб</option>{members.filter(m=>m.id!==id).map(m=><option key={m.id} value={m.id}>{m.nickname}</option>)}</select></label>
  <div className="filters stat-filters" role="group" aria-label="Тип пива">{([['all','Всё'],['alcoholic','Алкогольное'],['nonalcoholic','Б/А']] as const).map(([key,label])=><button key={key} aria-pressed={type===key} onClick={()=>T(key)}>{label}</button>)}</div>
  <p>{dateLabel}{period==='week'?' · понедельник — воскресенье':''}</p>
  <div className="stats stat-totals"><div><strong>{known.length?litres(amount):'—'}</strong><span>Объём</span></div><div><strong>{portions}</strong><span>Порций</span></div><div><strong>{unique.size}</strong><span>Напитков</span></div></div>
