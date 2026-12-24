@@ -27,13 +27,16 @@ create table public.user_achievements (
 alter table public.user_achievements enable row level security;
 revoke all on public.user_achievements from public,anon,authenticated;
 
--- Two non-secret candidate rules. Remaining definitions stay unimported and
+-- Five non-secret candidate rules. Remaining definitions stay unimported and
 -- disabled until their source and behaviour have been independently verified.
 insert into club_private.achievement_definitions(id,name,description,category,tone,icon_key) values
  ('ach_001','Проба пера','Опубликовать первый обзор','Обзоры','serious','badge_001'),
- ('ach_002','Душнила','Опубликовать обзор длиннее 500 символов','Обзоры','humorous','badge_002');
--- These two conditions are exercised by tests/achievement_wall.cjs.
-update club_private.achievement_definitions set enabled=true where id in ('ach_001','ach_002');
+ ('ach_002','Душнила','Опубликовать обзор длиннее 500 символов','Обзоры','humorous','badge_002'),
+ ('ach_017','Первая оценка','Поставить первую оценку','Оценки','serious','badge_017'),
+ ('ach_018','В раковину','Зафиксировать оценку 0','Оценки','humorous','badge_018'),
+ ('ach_024','Половинка','Поставить дробную оценку с половиной балла','Оценки','humorous','badge_024');
+-- Conditions are exercised by tests/achievement_wall.cjs before deployment.
+update club_private.achievement_definitions set enabled=true where id in ('ach_001','ach_002','ach_017','ach_018','ach_024');
 
 create function club_private.award_review_achievements() returns trigger
  language plpgsql security definer set search_path='' as $$
@@ -49,6 +52,23 @@ end $$;
 revoke all on function club_private.award_review_achievements() from public,anon,authenticated;
 create trigger reviews_award_achievements after insert on public.reviews
  for each row execute function club_private.award_review_achievements();
+
+create function club_private.award_rating_achievements() returns trigger
+ language plpgsql security definer set search_path='' as $$
+begin
+ insert into public.user_achievements(user_id,achievement_id,earned_at,rule_version,evidence)
+ select new.author,d.id,new.created_at,d.rule_version,jsonb_build_object('source',tg_table_name,'record_id',new.id)
+ from club_private.achievement_definitions d
+ where d.enabled and d.retired_at is null and d.effective_at<=new.created_at
+   and (d.id='ach_017' or (d.id='ach_018' and new.rating=0) or (d.id='ach_024' and mod(new.rating,1)=0.5))
+ on conflict (user_id,achievement_id) do nothing;
+ return new;
+end $$;
+revoke all on function club_private.award_rating_achievements() from public,anon,authenticated;
+create trigger reviews_award_rating_achievements after insert on public.reviews
+ for each row execute function club_private.award_rating_achievements();
+create trigger events_award_rating_achievements after insert on public.club_events
+ for each row when (new.kind='rating') execute function club_private.award_rating_achievements();
 
 create function public.honor_wall(p_user uuid)
  returns table(achievement_id text,name text,description text,category text,tone text,icon_key text,secret boolean,enabled boolean,earned_at timestamptz,seen_at timestamptz)
