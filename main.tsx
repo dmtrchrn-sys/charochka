@@ -3,6 +3,7 @@ import React,{useState as state,useEffect} from 'react'
 import {createRoot} from 'react-dom/client'
 import {createClient} from '@supabase/supabase-js'
 import {honors, type HonorMetric} from './honors'
+import {periodRange,includesDate} from './period'
 import {Camera,Star,Beer,MessageCircle,NotebookPen,RefreshCw,House,Users,Plus,UserRound,ArrowRight,LockKeyhole,LogOut,ChartColumn} from 'lucide-react'
 const ratingDescriptions=["В раковину. Немедленно.","Даже врагу не пожелаю","Оскорбление солода","Зачем я это купил?","Деньги на ветер","Вода из-под пивного крана","Маркетинг победил пивоварение","Допью из принципа","Второго шанса не будет","Больше не поведусь","Пивовар присутствовал, но не участвовал","Без претензий. Как и без вкуса","Не шедевр, но и не уголовное дело","Сойдёт, чё уж там","Крепкий середнячок","А пивовар-то молодец","Когда вкусно — тогда вкусно","Рекомендасьён!","Благословенный нектар","Пивовара — к государственной награде","Жидкое золото"]
 function ratingDescription(value:number|null|undefined){return value!=null&&Number.isInteger(value*2)?ratingDescriptions[value*2]||'':''}
@@ -201,7 +202,7 @@ function PersonalExport({id}:{id:string}){
 function ProfileSummary({rows,open}:{rows:Item[],open:(name:string,type?:string|null)=>void}){
  const reviews=rows.filter(r=>r.kind==='review')
  const ratedMap=new Map<string,Item>()
- for(const r of rows)if((r.kind==='review'||r.kind==='rating')&&r.rating!=null&&r.beer){const key=r.beer.trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU');if(!ratedMap.has(key))ratedMap.set(key,r)}
+ for(const r of rows)if((r.kind==='review'||r.kind==='rating')&&r.rating!=null&&r.beer){const key=beerKey(r.beer,r.beer_type),previous=ratedMap.get(key);if(!previous||Date.parse(r.created_at)>Date.parse(previous.created_at))ratedMap.set(key,r)}
  const rated=[...ratedMap.values()]
  const unique=new Map<string,Item>()
  rows.filter(r=>r.beer&&r.kind!=='comment').forEach(r=>{const name=r.beer!.trim();const key=name.toLocaleLowerCase('ru-RU')+'|'+(r.beer_type||'unknown');if(!unique.has(key))unique.set(key,r)})
@@ -229,7 +230,6 @@ function Rankings({list,members,open,openBeer}:{list:Item[],members:Member[],ope
  if(!people.has(item.author))people.set(item.author,Number(item.rating))
  }
  const beers=[...byBeer.values()].map(x=>({name:x.name,count:x.people.size,average:[...x.people.values()].reduce((a,b)=>a+b,0)/x.people.size})).sort((a,b)=>b.average-a.average||b.count-a.count||a.name.localeCompare(b.name,'ru'))
- const people=members.map(m=>({member:m,reviews:list.filter(x=>x.author===m.id&&x.kind==='review').length,ratings:list.filter(x=>x.author===m.id&&x.kind==='rating').length,checkins:list.filter(x=>x.author===m.id&&x.kind==='checkin').length,comments:list.filter(x=>x.author===m.id&&x.kind==='comment').length})).map(x=>({...x,total:x.reviews+x.ratings+x.checkins+x.comments})).filter(x=>x.total>0).sort((a,b)=>b.total-a.total||a.member.nickname.localeCompare(b.member.nickname,'ru'))
  return <section className="rankings">
  <h2>Лучшее пиво</h2><div className="filters rank-types">{([['alcoholic','Алкогольное'],['nonalcoholic','Безалкогольное'],['unknown','Не указано']] as const).map(([k,label])=><button key={k} aria-pressed={kind===k} onClick={()=>setKind(k)}>{label}</button>)}</div><p>Средняя оценка клуба. Учитывается последняя оценка каждого участника для каждого названия.</p>
  {beers.map((b,i)=><button className="rank-row" key={b.name} onClick={()=>openBeer(b.name,kind==='unknown'?null:kind)}><span className="rank-number">{i+1}</span><div className="rank-main"><b>{b.name}</b><small>Оценок: {b.count}</small></div><strong>{b.average.toLocaleString('ru-RU',{maximumFractionDigits:1})} / 10</strong></button>)}
@@ -302,8 +302,8 @@ function BeerDetail({name,beerType,list,members,card,back,add,catalog,userId,ref
  async function updateProduct(e:React.FormEvent<HTMLFormElement>){e.preventDefault();if(!product)return;const f=new FormData(e.currentTarget);const get=(k:string)=>String(f.get(k)||'').trim()||null;Busy(true);E('');try{const patch:Record<string,unknown>={brewery:get('brewery'),country:get('country'),style:get('style'),abv:get('abv')?Number(get('abv')):null,barcode:get('barcode')};if(cardPhoto!==undefined)patch.photo=cardPhoto;const {data,error}=await db.from('beer_catalog').update(patch).eq('id',product.id).eq('updated_at',product.updated_at).select('id');if(error||!data?.length)throw error||Error();await refresh();back()}catch{E('Не удалось сохранить. Возможно, карточка уже изменилась. Откройте её заново.')}finally{Busy(false)}}
  const fallback={beer:product?.name||name,beer_type:beerType} as Item
  const review=items.find(x=>x.kind==='review')
- const scores=items.filter(x=>x.kind==='review'||x.kind==='rating')
- const last=new Map<string,Item>();scores.forEach(x=>{if(!last.has(x.author))last.set(x.author,x)})
+ const scores=items.filter(x=>(x.kind==='review'||x.kind==='rating')&&x.rating!=null)
+ const last=new Map<string,Item>();scores.forEach(x=>{const previous=last.get(x.author);if(!previous||Date.parse(x.created_at)>Date.parse(previous.created_at))last.set(x.author,x)})
  const mean=last.size?[...last.values()].reduce((a,x)=>a+Number(x.rating),0)/last.size:null
  const heroTitle=items[0]?.beer||product?.name||name
  const heroFacts=[['Сорт',product?.style||review?.style||'Не указан'],['Крепкость',product?.abv!=null?product.abv.toLocaleString('ru-RU')+'%':review?.abv!=null?review.abv.toLocaleString('ru-RU')+'%':'Не указана'],['Производитель',product?.brewery||review?.brewery||'Не указан'],['Страна производства',product?.country||review?.country||'Не указана']]
@@ -320,25 +320,14 @@ function BeerDetail({name,beerType,list,members,card,back,add,catalog,userId,ref
 function localDateTime(d:Date){const pad=(n:number)=>String(n).padStart(2,'0');return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())}
 function Statistics({list,members,id,catalog,catalogError}:{list:Item[],members:Member[],id:string,catalog:CatalogBeer[],catalogError:boolean}){
  const [period,P]=state<'day'|'week'|'month'|'year'|'custom'>('week'),[type,T]=state<'all'|'alcoholic'|'nonalcoholic'>('all'),[scope,S]=state('me'),[offset,O]=state(0),[from,F]=state(''),[to,U]=state('')
- const now=new Date(),start=new Date(now.getFullYear(),now.getMonth(),now.getDate())
- if(period==='day')start.setDate(start.getDate()+offset)
- if(period==='week')start.setDate(start.getDate()-((start.getDay()+6)%7)+offset*7)
- if(period==='month'){start.setDate(1);start.setMonth(start.getMonth()+offset)}
- if(period==='year'){start.setMonth(0,1);start.setFullYear(start.getFullYear()+offset)}
- if(period==='custom'&&from){const [y,m,d]=from.split('-').map(Number);start.setFullYear(y,m-1,d)}
- const end=new Date(start)
- if(period==='day')end.setDate(end.getDate()+1)
- if(period==='week')end.setDate(end.getDate()+7)
- if(period==='month')end.setMonth(end.getMonth()+1)
- if(period==='year')end.setFullYear(end.getFullYear()+1)
- if(period==='custom'){if(to){const [y,m,d]=to.split('-').map(Number);end.setFullYear(y,m-1,d+1)}else end.setTime(now.getTime()+86400000)}
- const periodItems=list.filter(x=>(scope==='club'||x.author===(scope==='me'?id:scope))&&(type==='all'||x.beer_type===type)).filter(x=>{const t=new Date(x.kind==='checkin'?(x.consumed_at||x.created_at):x.created_at);return t<end&&(period==='custom'&&!from||t>=start)})
+ const range=periodRange(period,offset,from,to)
+ const periodItems=list.filter(x=>(scope==='club'||x.author===(scope==='me'?id:scope))&&(type==='all'||x.beer_type===type)).filter(x=>includesDate(range,x.kind==='checkin'?(x.consumed_at||x.created_at):x.created_at))
  const scored=periodItems.filter(x=>(x.kind==='rating'||x.kind==='review')&&x.rating!=null)
  const latestScores=new Map<string,Item>()
  for(const x of scored)if(x.beer){const key=x.author+'|'+beerKey(x.beer,x.beer_type),previous=latestScores.get(key);if(!previous||Date.parse(x.created_at)>Date.parse(previous.created_at))latestScores.set(key,x)}
  const average=latestScores.size?[...latestScores.values()].reduce((sum,x)=>sum+Number(x.rating),0)/latestScores.size:null
  const uniqueBeers=new Set(periodItems.filter(x=>x.kind!=='comment'&&x.beer).map(x=>beerKey(x.beer!,x.beer_type)))
- const logs=list.filter(x=>x.kind==='checkin'&&(scope==='club'||x.author===(scope==='me'?id:scope))&&(type==='all'||x.beer_type===type)).filter(x=>{const t=new Date(x.consumed_at||x.created_at);return t<end&&(period==='custom'&&!from||t>=start)})
+ const logs=periodItems.filter(x=>x.kind==='checkin')
  const portions=logs.reduce((sum,x)=>sum+(x.quantity??1),0)
  const known=logs.filter(x=>x.consumed_volume_ml!=null)
  const amount=known.reduce((sum,x)=>sum+Number(x.consumed_volume_ml)*(x.quantity??1),0)
@@ -355,12 +344,11 @@ function Statistics({list,members,id,catalog,catalogError}:{list:Item[],members:
  const byMember=members.map(m=>{const rows=logs.filter(x=>x.author===m.id);return {m,portions:rows.reduce((sum,x)=>sum+(x.quantity??1),0),ml:rows.reduce((sum,x)=>sum+(Number(x.consumed_volume_ml)||0)*(x.quantity??1),0),known:rows.some(x=>x.consumed_volume_ml!=null),unknown:rows.filter(x=>x.consumed_volume_ml==null).length}}).filter(x=>x.portions).sort((a,b)=>a.m.nickname.localeCompare(b.m.nickname,'ru'))
  const litres=(n:number)=>(n/1000).toLocaleString('ru-RU',{maximumFractionDigits:2})+' л'
  const dateText=(d:Date)=>d.toLocaleDateString('ru-RU',{day:'numeric',month:'short'})
- const weekEnd=new Date(start);weekEnd.setDate(start.getDate()+6)
- const lastDay=new Date(end);lastDay.setDate(lastDay.getDate()-1)
- const dateLabel=period==='custom'&&!from?'До '+dateText(lastDay):dateText(start)+' — '+dateText(lastDay)
+ const lastDay=range.end?new Date(range.end):null;if(lastDay)lastDay.setDate(lastDay.getDate()-1)
+ const dateLabel=!range.valid?'Некорректный период':range.start&&lastDay?dateText(range.start)+' — '+dateText(lastDay):range.start?'С '+dateText(range.start):lastDay?'До '+dateText(lastDay):'За всё время'
  return <section className="statistics">
  <div className="filters stat-filters" role="group" aria-label="Период">{([['day','День'],['week','Неделя'],['month','Месяц'],['year','Год'],['custom','Период']] as const).map(([key,label])=><button key={key} aria-pressed={period===key} onClick={()=>{P(key);O(0)}}>{label}</button>)}</div>
- {period==='custom'?<div className="fields"><label>С<input type="date" value={from} onChange={e=>F(e.target.value)}/></label><label>По<input type="date" min={from||undefined} value={to} onChange={e=>U(e.target.value)}/></label></div>:<div className="filters"><button onClick={()=>O(offset-1)}>←</button><button onClick={()=>O(0)}>Текущий период</button><button disabled={offset>=0} onClick={()=>O(offset+1)}>→</button></div>}
+ {period==='custom'?<div className="fields"><label>С<input type="date" value={from} onChange={e=>F(e.target.value)}/></label><label>По<input type="date" min={from||undefined} value={to} onChange={e=>U(e.target.value)}/></label></div>:<div className="filters"><button onClick={()=>O(offset-1)} aria-label="Предыдущий период">←</button><button onClick={()=>O(0)}>Текущий период</button><button onClick={()=>O(offset+1)} aria-label="Следующий период">→</button></div>}
  <label>Участник<select value={scope} onChange={e=>S(e.target.value)}><option value="me">Я</option><option value="club">Весь клуб</option>{members.filter(m=>m.id!==id).map(m=><option key={m.id} value={m.id}>{m.nickname}</option>)}</select></label>
  <div className="filters stat-filters" role="group" aria-label="Тип пива">{([['all','Всё'],['alcoholic','Алкогольное'],['nonalcoholic','Б/А']] as const).map(([key,label])=><button key={key} aria-pressed={type===key} onClick={()=>T(key)}>{label}</button>)}</div>
  <p>{dateLabel}{period==='week'?' · понедельник — воскресенье':''}</p>
@@ -368,7 +356,7 @@ function Statistics({list,members,id,catalog,catalogError}:{list:Item[],members:
  <p className="stat-note">Средняя оценка: последняя оценка каждого участника для каждого сорта за выбранный период.</p>
  <div className="stats stat-totals"><div><strong>{known.length?litres(amount):'—'}</strong><span>Объём</span></div><div><strong>{portions}</strong><span>Порций</span></div><div><strong>{unique.size}</strong><span>Напитков</span></div></div>
  <p className="stat-note">{absent?'Записей без указанного объёма: '+absent+'. Литры рассчитаны только по остальным.':'Объём рассчитан по отметкам «Бахнул пивка».'} {type==='all'&&logs.some(x=>!x.beer_type)?'Некоторые записи без типа пива.':''}</p>
- {period==='week'&&<><p className="stat-note">Порции по дням</p><div className="week-days">{Array.from({length:7},(_,i)=>{const d=new Date(start);d.setDate(d.getDate()+i);const count=logs.filter(x=>{const t=new Date(x.consumed_at||x.created_at);return t.getFullYear()===d.getFullYear()&&t.getMonth()===d.getMonth()&&t.getDate()===d.getDate()}).reduce((sum,x)=>sum+(x.quantity??1),0);return <div key={i} aria-label={['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'][i]+': '+count+' порций'}><small>{['ПН','ВТ','СР','ЧТ','ПТ','СБ','ВС'][i]}</small><span className={count?'active':''}>{d.getDate()}</span><small>{count||'·'}</small></div>})}</div></>}
+ {period==='week'&&range.start&&<><p className="stat-note">Порции по дням</p><div className="week-days">{Array.from({length:7},(_,i)=>{const d=new Date(range.start!);d.setDate(d.getDate()+i);const count=logs.filter(x=>{const t=new Date(x.consumed_at||x.created_at);return t.getFullYear()===d.getFullYear()&&t.getMonth()===d.getMonth()&&t.getDate()===d.getDate()}).reduce((sum,x)=>sum+(x.quantity??1),0);return <div key={i} aria-label={['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'][i]+': '+count+' порций'}><small>{['ПН','ВТ','СР','ЧТ','ПТ','СБ','ВС'][i]}</small><span className={count?'active':''}>{d.getDate()}</span><small>{count||'·'}</small></div>})}</div></>}
  <h2>Напитки</h2>{[...drinks.values()].sort((a,b)=>b.portions-a.portions||a.name.localeCompare(b.name,'ru')).map(x=><div className="rank-row" key={x.name}><div className="rank-main"><b>{x.name}</b><small>Порций: {x.portions}{x.unknown?' · без объёма: '+x.unknown:''}</small></div><strong>{x.ml?litres(x.ml):'—'}</strong></div>)}{!logs.length&&<p className="rank-empty">Отметок за этот период пока нет.</p>}
  {logs.length>0&&<><h2>Стили пива</h2><p className="stat-note">По данным карточек и обзоров клуба. Если стиль не указан или данные расходятся, порции показаны отдельно.{catalogError?' Каталог не загружен, учтены только данные обзоров.':''}</p><div className="style-statistics">{[...styles.entries()].sort((a,b)=>a[0]==='__unknown__'?1:b[0]==='__unknown__'?-1:b[1].portions-a[1].portions||a[1].name.localeCompare(b[1].name,'ru')).map(([key,x])=><div className="rank-row" key={key}><div className="rank-main"><b>{x.name}</b><small>Порций: {x.portions}{x.unknownVolume?' · без объёма: '+x.unknownVolume:''}</small></div><strong>{x.ml?litres(x.ml):'—'}</strong></div>)}</div></>}
  {scope==='club'&&<><h2>Участники</h2>{byMember.map(x=><div className="rank-row" key={x.m.id}><Avatar name={x.m.nickname} photo={x.m.avatar_photo}/><div className="rank-main"><b>{x.m.nickname}</b><small>Порций: {x.portions}{x.unknown?' · без объёма: '+x.unknown:''}</small></div><strong>{x.known?litres(x.ml):'—'}</strong></div>)}</>}
@@ -427,7 +415,7 @@ function Pivatar({user,own,onSaved}:{user:Member,own:boolean,onSaved:()=>Promise
 }
 function EditEntry({item,onCancel,onSaved}:{item:Item,onCancel:()=>void,onSaved:()=>Promise<void>}){
  const [busy,B]=state(false),[error,E]=state(''),[photo,P]=state<string|null|undefined>(undefined)
- const [working,W]=state(false),[rating,R]=state(Number(item.rating??7)),[confirmDelete,C]=state(false)
+ const [working,W]=state(false),[rating,R]=state(Number(item.rating??7)),[ratingChanged,RatingChanged]=state(false),[confirmDelete,C]=state(false)
  const table=item.kind==='review'?'reviews':'club_events'
  async function choose(e:React.ChangeEvent<HTMLInputElement>){
  const file=e.target.files?.[0];e.target.value=''
@@ -443,7 +431,8 @@ function EditEntry({item,onCancel,onSaved}:{item:Item,onCancel:()=>void,onSaved:
  const num=(k:string)=>val(k)===null?null:Number(val(k)!.replace(',','.'))
  const beer=val('beer'),note=val('note')
  if((item.kind!=='comment'&&!beer)||((item.kind==='comment'||item.kind==='review')&&!note)||((num('abv')??0)>100)){E('Проверьте заполнение полей и крепость до 100%.');B(false);return}
- let patch:Record<string,unknown>=item.kind==='comment'?{note}:item.kind==='checkin'?{beer,beer_type:val('beer_type'),consumed_volume_ml:num('consumed_volume_ml'),quantity:num('quantity'),consumed_at:val('consumed_at')?new Date(val('consumed_at')!).toISOString():null}:item.kind==='rating'?{beer,beer_type:val('beer_type'),rating}:{beer,note,rating,beer_type:val('beer_type'),country:val('country'),brewery:val('brewery'),style:val('style'),abv:num('abv'),volume_ml:num('volume_ml'),price:num('price'),expectation:val('expectation')}
+ let patch:Record<string,unknown>=item.kind==='comment'?{note}:item.kind==='checkin'?{beer,beer_type:val('beer_type'),consumed_volume_ml:num('consumed_volume_ml'),quantity:num('quantity'),consumed_at:val('consumed_at')?new Date(val('consumed_at')!).toISOString():null}:item.kind==='rating'?{beer,beer_type:val('beer_type')}:{beer,note,beer_type:val('beer_type'),country:val('country'),brewery:val('brewery'),style:val('style'),abv:num('abv'),volume_ml:num('volume_ml'),price:num('price'),expectation:val('expectation')}
+ if((item.kind==='review'||item.kind==='rating')&&ratingChanged)patch.rating=rating
  if(item.kind==='review'&&photo!==undefined)patch.photo=photo
  try{const {data,error}=await db.from(table).update(patch).eq('id',item.id).select('id').maybeSingle()
  if(error||!data)throw error
@@ -465,7 +454,7 @@ function EditEntry({item,onCancel,onSaved}:{item:Item,onCancel:()=>void,onSaved:
  <label>Тип пива<select name="beer_type" defaultValue={item.beer_type||''}><option value="">Не указано</option><option value="alcoholic">Алкогольное</option><option value="nonalcoholic">Безалкогольное</option></select></label></>}
  {item.kind==='checkin'&&<div className="fields"><label>Объём одной порции, мл<input type="number" name="consumed_volume_ml" min="1" max="100000" defaultValue={item.consumed_volume_ml??''}/></label><label>Количество порций<input type="number" name="quantity" min="1" max="1000" defaultValue={item.quantity??''}/></label><label className="consumption-date">Дата и время<input type="datetime-local" name="consumed_at" defaultValue={localDateTime(new Date(item.consumed_at||item.created_at))}/></label></div>}
  {(item.kind==='review'||item.kind==='comment')&&<label>{item.kind==='review'?'Особенность':'Комментарий'}<textarea name="note" maxLength={800} required rows={4} defaultValue={item.note||''}/></label>}
- {(item.kind==='review'||item.kind==='rating')&&<label>Оценка <strong className="float-right">{rating.toFixed(1).replace('.',',')} / 10</strong><input type="range" min="0" max="10" step=".5" value={rating} onChange={e=>R(+e.target.value)}/><small style={{display:"block"}}>{ratingDescription(rating)}</small></label>}
+ {(item.kind==='review'||item.kind==='rating')&&<label>Оценка <strong className="float-right">{rating.toLocaleString('ru-RU',{maximumFractionDigits:10})} / 10</strong><input type="range" min="0" max="10" step=".5" value={rating} onChange={e=>{R(+e.target.value);RatingChanged(true)}}/><small style={{display:"block"}}>{ratingDescription(rating)||'Историческая оценка сохранится, если не менять ползунок.'}</small></label>}
  {item.kind==='review'&&<><div className="fields">
  <label>Страна<input name="country" maxLength={60} defaultValue={item.country||''}/></label>
  <label>Пивоварня<input name="brewery" maxLength={90} defaultValue={item.brewery||''}/></label>
