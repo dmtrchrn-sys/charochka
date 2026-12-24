@@ -328,6 +328,12 @@ function Statistics({list,members,id,catalog,catalogError}:{list:Item[],members:
  if(period==='month')end.setMonth(end.getMonth()+1)
  if(period==='year')end.setFullYear(end.getFullYear()+1)
  if(period==='custom'){if(to){const [y,m,d]=to.split('-').map(Number);end.setFullYear(y,m-1,d+1)}else end.setTime(now.getTime()+86400000)}
+ const periodItems=list.filter(x=>(scope==='club'||x.author===(scope==='me'?id:scope))&&(type==='all'||x.beer_type===type)).filter(x=>{const t=new Date(x.kind==='checkin'?(x.consumed_at||x.created_at):x.created_at);return t<end&&(period==='custom'&&!from||t>=start)})
+ const scored=periodItems.filter(x=>(x.kind==='rating'||x.kind==='review')&&x.rating!=null)
+ const latestScores=new Map<string,Item>()
+ for(const x of scored)if(x.beer){const key=x.author+'|'+beerKey(x.beer,x.beer_type),previous=latestScores.get(key);if(!previous||Date.parse(x.created_at)>Date.parse(previous.created_at))latestScores.set(key,x)}
+ const average=latestScores.size?[...latestScores.values()].reduce((sum,x)=>sum+Number(x.rating),0)/latestScores.size:null
+ const uniqueBeers=new Set(periodItems.filter(x=>x.kind!=='comment'&&x.beer).map(x=>beerKey(x.beer!,x.beer_type)))
  const logs=list.filter(x=>x.kind==='checkin'&&(scope==='club'||x.author===(scope==='me'?id:scope))&&(type==='all'||x.beer_type===type)).filter(x=>{const t=new Date(x.consumed_at||x.created_at);return t<end&&(period==='custom'&&!from||t>=start)})
  const portions=logs.reduce((sum,x)=>sum+(x.quantity??1),0)
  const known=logs.filter(x=>x.consumed_volume_ml!=null)
@@ -342,7 +348,7 @@ function Statistics({list,members,id,catalog,catalogError}:{list:Item[],members:
  for(const x of list)if(x.kind==='review'&&x.beer)rememberStyle(x.beer,x.beer_type,x.style)
  const styles=new Map<string,{name:string,portions:number,ml:number,unknownVolume:number}>()
  for(const x of logs){const options=x.beer?styleIndex.get(beerKey(x.beer,x.beer_type)):undefined;const label=options?.size===1?[...options.values()][0]:'Не указан или есть расхождения',key=options?.size===1?label.normalize('NFC').toLocaleLowerCase('ru-RU'):'__unknown__';if(!styles.has(key))styles.set(key,{name:label,portions:0,ml:0,unknownVolume:0});const row=styles.get(key)!;row.portions+=x.quantity??1;if(x.consumed_volume_ml!=null)row.ml+=Number(x.consumed_volume_ml)*(x.quantity??1);else row.unknownVolume++}
- const byMember=members.map(m=>{const rows=logs.filter(x=>x.author===m.id);return {m,portions:rows.reduce((sum,x)=>sum+(x.quantity??1),0),ml:rows.reduce((sum,x)=>sum+(Number(x.consumed_volume_ml)||0)*(x.quantity??1),0),known:rows.some(x=>x.consumed_volume_ml!=null),unknown:rows.filter(x=>x.consumed_volume_ml==null).length}}).filter(x=>x.portions).sort((a,b)=>b.portions-a.portions)
+ const byMember=members.map(m=>{const rows=logs.filter(x=>x.author===m.id);return {m,portions:rows.reduce((sum,x)=>sum+(x.quantity??1),0),ml:rows.reduce((sum,x)=>sum+(Number(x.consumed_volume_ml)||0)*(x.quantity??1),0),known:rows.some(x=>x.consumed_volume_ml!=null),unknown:rows.filter(x=>x.consumed_volume_ml==null).length}}).filter(x=>x.portions).sort((a,b)=>a.m.nickname.localeCompare(b.m.nickname,'ru'))
  const litres=(n:number)=>(n/1000).toLocaleString('ru-RU',{maximumFractionDigits:2})+' л'
  const dateText=(d:Date)=>d.toLocaleDateString('ru-RU',{day:'numeric',month:'short'})
  const weekEnd=new Date(start);weekEnd.setDate(start.getDate()+6)
@@ -354,6 +360,8 @@ function Statistics({list,members,id,catalog,catalogError}:{list:Item[],members:
  <label>Участник<select value={scope} onChange={e=>S(e.target.value)}><option value="me">Я</option><option value="club">Весь клуб</option>{members.filter(m=>m.id!==id).map(m=><option key={m.id} value={m.id}>{m.nickname}</option>)}</select></label>
  <div className="filters stat-filters" role="group" aria-label="Тип пива">{([['all','Всё'],['alcoholic','Алкогольное'],['nonalcoholic','Б/А']] as const).map(([key,label])=><button key={key} aria-pressed={type===key} onClick={()=>T(key)}>{label}</button>)}</div>
  <p>{dateLabel}{period==='week'?' · понедельник — воскресенье':''}</p>
+ <div className="stats stat-totals"><div><strong>{uniqueBeers.size}</strong><span>Уникальных сортов</span></div><div><strong>{periodItems.filter(x=>x.kind==='review').length}</strong><span>Обзоров</span></div><div><strong>{periodItems.filter(x=>x.kind==='rating').length}</strong><span>Оценок</span></div><div><strong>{average===null?'—':average.toLocaleString('ru-RU',{maximumFractionDigits:1})}</strong><span>Средняя оценка</span></div></div>
+ <p className="stat-note">Средняя оценка: последняя оценка каждого участника для каждого сорта за выбранный период.</p>
  <div className="stats stat-totals"><div><strong>{known.length?litres(amount):'—'}</strong><span>Объём</span></div><div><strong>{portions}</strong><span>Порций</span></div><div><strong>{unique.size}</strong><span>Напитков</span></div></div>
  <p className="stat-note">{absent?'Записей без указанного объёма: '+absent+'. Литры рассчитаны только по остальным.':'Объём рассчитан по отметкам «Бахнул пивка».'} {type==='all'&&logs.some(x=>!x.beer_type)?'Некоторые записи без типа пива.':''}</p>
  {period==='week'&&<><p className="stat-note">Порции по дням</p><div className="week-days">{Array.from({length:7},(_,i)=>{const d=new Date(start);d.setDate(d.getDate()+i);const count=logs.filter(x=>{const t=new Date(x.consumed_at||x.created_at);return t.getFullYear()===d.getFullYear()&&t.getMonth()===d.getMonth()&&t.getDate()===d.getDate()}).reduce((sum,x)=>sum+(x.quantity??1),0);return <div key={i} aria-label={['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'][i]+': '+count+' порций'}><small>{['ПН','ВТ','СР','ЧТ','ПТ','СБ','ВС'][i]}</small><span className={count?'active':''}>{d.getDate()}</span><small>{count||'·'}</small></div>})}</div></>}
@@ -653,3 +661,5 @@ function App(){
 }
 createRoot(document.getElementById('root')!).render(<App/>)
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js')
+
+
