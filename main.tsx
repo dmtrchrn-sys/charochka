@@ -211,8 +211,9 @@ function Rankings({list,members,open,openBeer}:{list:Item[],members:Member[],ope
  const [kind,setKind]=state<'alcoholic'|'nonalcoholic'|'unknown'>('alcoholic')
  const newest=new Map<string,Item>()
  for(const item of list)if((item.kind==='review'||item.kind==='rating')&&item.rating!=null&&item.beer){
- const key=item.author+'|'+item.beer.trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU')
- if(!newest.has(key))newest.set(key,item)
+ const key=item.author+'|'+beerKey(item.beer,item.beer_type)
+ const previous=newest.get(key)
+ if(!previous||Date.parse(item.created_at)>Date.parse(previous.created_at))newest.set(key,item)
  }
  const scored=[...newest.values()].filter(x=>(x.beer_type||'unknown')===kind)
  const byBeer=new Map<string,{name:string,people:Map<string,number>}>()
