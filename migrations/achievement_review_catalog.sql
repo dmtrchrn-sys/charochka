@@ -31,6 +31,7 @@ update club_private.achievement_definitions set enabled=true where review_field 
 create or replace function club_private.award_review_achievements() returns trigger
  language plpgsql security definer set search_path='' as $$
 begin
+ perform pg_advisory_xact_lock(hashtextextended(new.author::text,971));
  insert into public.user_achievements(user_id,achievement_id,earned_at,rule_version,evidence)
  select new.author,d.id,new.created_at,d.rule_version,jsonb_build_object('review_id',new.id)
  from club_private.achievement_definitions d
