@@ -23,6 +23,8 @@ button:focus-visible{outline:2px solid #ffce76;outline-offset:3px}
 .heading h1{font-size:clamp(30px,8vw,38px)}
 .feed-heading{display:grid;grid-template-columns:42px minmax(0,1fr) 42px;align-items:center}
 .feed-heading h1{text-align:center;margin:0}
+.favorite-honors{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.favorite-honors .card{padding:8px 10px;font-size:13px}
 .refresh{width:42px;height:42px;border-radius:50%;justify-content:center;background:#ffffff0b;color:#e5d9c5}
 .refresh:disabled{opacity:.45}
 .filters{display:flex;gap:6px;margin-bottom:20px}
