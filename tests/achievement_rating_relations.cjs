@@ -1,0 +1,23 @@
+const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
+(async()=>{const db=new PGlite();await db.exec(`create role anon;create role authenticated;create schema club_private;
+ create table public.members(id uuid primary key);
+ create table club_private.achievement_definitions(id text primary key,name text,description text,category text,tone text,icon_key text,enabled boolean,retired_at timestamptz,effective_at timestamptz default now(),rule_version integer default 1);
+ create table public.user_achievements(user_id uuid references public.members(id),achievement_id text references club_private.achievement_definitions(id),earned_at timestamptz,rule_version integer,evidence jsonb,primary key(user_id,achievement_id));
+ create table public.reviews(id uuid primary key,author uuid references public.members(id),rating numeric,created_at timestamptz,beer text,beer_type text);
+ create table public.club_events(id uuid primary key,author uuid references public.members(id),rating numeric,created_at timestamptz,beer text,beer_type text,kind text);
+ insert into public.members select ('00000000-0000-0000-0000-'||lpad(n::text,12,'0'))::uuid from generate_series(1,5)n;`);
+ await db.exec(fs.readFileSync(path.join(__dirname,'../migrations/achievement_rating_relations.sql'),'utf8'));
+ await db.exec(`insert into public.reviews values (gen_random_uuid(),'00000000-0000-0000-0000-000000000001',7,now()+interval '1 second','  Ale  ','alcoholic');
+ insert into public.club_events values (gen_random_uuid(),'00000000-0000-0000-0000-000000000002',7,now()+interval '2 seconds','ale','alcoholic','rating');
+ insert into public.club_events values (gen_random_uuid(),'00000000-0000-0000-0000-000000000003',1,now()+interval '3 seconds','ALE','alcoholic','rating');
+ insert into public.club_events values (gen_random_uuid(),'00000000-0000-0000-0000-000000000002',1,now()+interval '4 seconds','ale','alcoholic','rating');
+ insert into public.club_events values (gen_random_uuid(),'00000000-0000-0000-0000-000000000004',7,now()+interval '5 seconds','ale','nonalcoholic','rating');
+ insert into public.club_events values (gen_random_uuid(),'00000000-0000-0000-0000-000000000001',1,now()+interval '6 seconds','ale','alcoholic','rating');
+ insert into public.club_events values (gen_random_uuid(),'00000000-0000-0000-0000-000000000005',1,now()+interval '7 seconds','ale','alcoholic','rating');`);
+ const get=async(n)=>new Set((await db.query(`select achievement_id from public.user_achievements where user_id=$1`,['00000000-0000-0000-0000-'+String(n).padStart(12,'0')])).rows.map(x=>x.achievement_id));
+ assert((await get(2)).has('ach_019'));assert((await get(2)).has('ach_020'));
+ assert((await get(3)).has('ach_020'));assert.equal((await get(4)).size,0);
+ assert((await get(5)).has('ach_019'));assert(!(await get(5)).has('ach_020'),'stale score must not be used');
+ console.log('Rating agreement, six-point gap, type separation and latest score: OK');await db.close();
+})().catch(e=>{console.error(e);process.exitCode=1});
+
