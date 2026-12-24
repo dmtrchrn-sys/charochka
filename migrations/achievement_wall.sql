@@ -1,4 +1,5 @@
--- Candidate only. Apply after integration and security checks; no Telegram import.
+-- Candidate only. Requires event_discussions.sql and favorite_honors.sql first.
+-- Apply after integration and security checks; no Telegram import.
 begin;
 create table club_private.achievement_definitions (
  id text primary key,
@@ -27,16 +28,22 @@ create table public.user_achievements (
 alter table public.user_achievements enable row level security;
 revoke all on public.user_achievements from public,anon,authenticated;
 
--- Five non-secret candidate rules. Remaining definitions stay unimported and
+-- Eleven non-secret candidate rules. Remaining definitions stay unimported and
 -- disabled until their source and behaviour have been independently verified.
 insert into club_private.achievement_definitions(id,name,description,category,tone,icon_key) values
  ('ach_001','Проба пера','Опубликовать первый обзор','Обзоры','serious','badge_001'),
  ('ach_002','Душнила','Опубликовать обзор длиннее 500 символов','Обзоры','humorous','badge_002'),
  ('ach_017','Первая оценка','Поставить первую оценку','Оценки','serious','badge_017'),
  ('ach_018','В раковину','Зафиксировать оценку 0','Оценки','humorous','badge_018'),
- ('ach_024','Половинка','Поставить дробную оценку с половиной балла','Оценки','humorous','badge_024');
+ ('ach_024','Половинка','Поставить дробную оценку с половиной балла','Оценки','humorous','badge_024'),
+ ('ach_025','Первый отклик','Получить реакцию «Согласен»','Общение','serious','badge_025'),
+ ('ach_026','Стендап на разлив','Получить реакцию «Угар»','Общение','humorous','badge_026'),
+ ('ach_027','Признание клуба','Получить реакцию «Разъёб»','Общение','serious','badge_027'),
+ ('ach_028','Клоун прибыл','Получить реакцию «Клоун»','Общение','humorous','badge_028'),
+ ('ach_029','Право на мнение','Получить реакцию «Не согласен»','Общение','serious','badge_029'),
+ ('ach_030','Провал года','Получить реакцию «Провал»','Общение','humorous','badge_030');
 -- Conditions are exercised by tests/achievement_wall.cjs before deployment.
-update club_private.achievement_definitions set enabled=true where id in ('ach_001','ach_002','ach_017','ach_018','ach_024');
+update club_private.achievement_definitions set enabled=true where id in ('ach_001','ach_002','ach_017','ach_018','ach_024','ach_025','ach_026','ach_027','ach_028','ach_029','ach_030');
 
 create function club_private.award_review_achievements() returns trigger
  language plpgsql security definer set search_path='' as $$
@@ -69,6 +76,29 @@ create trigger reviews_award_rating_achievements after insert on public.reviews
  for each row execute function club_private.award_rating_achievements();
 create trigger events_award_rating_achievements after insert on public.club_events
  for each row when (new.kind='rating') execute function club_private.award_rating_achievements();
+
+create function club_private.award_reaction_achievements() returns trigger
+ language plpgsql security definer set search_path='' as $$
+declare recipient uuid; award_id text;
+begin
+ if tg_table_name='reactions' then
+  select r.author into recipient from public.reviews r where r.id=new.review_id;
+ else
+  select e.author into recipient from public.club_events e where e.id=new.event_id;
+ end if;
+ if recipient is null or recipient=new.author then return new; end if;
+ award_id:=case new.reaction when 'согласен' then 'ach_025' when 'угар' then 'ach_026' when 'разъеб' then 'ach_027' when 'клоун' then 'ach_028' when 'не согласен' then 'ach_029' when 'провал' then 'ach_030' end;
+ insert into public.user_achievements(user_id,achievement_id,earned_at,rule_version,evidence)
+ select recipient,d.id,now(),d.rule_version,jsonb_build_object('source',tg_table_name,'reactor',new.author)
+ from club_private.achievement_definitions d where d.id=award_id and d.enabled and d.retired_at is null and d.effective_at<=now()
+ on conflict (user_id,achievement_id) do nothing;
+ return new;
+end $$;
+revoke all on function club_private.award_reaction_achievements() from public,anon,authenticated;
+create trigger reactions_award_achievements after insert or update of reaction on public.reactions
+ for each row execute function club_private.award_reaction_achievements();
+create trigger event_reactions_award_achievements after insert or update of reaction on public.event_reactions
+ for each row execute function club_private.award_reaction_achievements();
 
 create function public.honor_wall(p_user uuid)
  returns table(achievement_id text,name text,description text,category text,tone text,icon_key text,secret boolean,enabled boolean,earned_at timestamptz,seen_at timestamptz)
