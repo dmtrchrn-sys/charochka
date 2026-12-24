@@ -48,6 +48,7 @@ update club_private.achievement_definitions set enabled=true where id in ('ach_0
 create function club_private.award_review_achievements() returns trigger
  language plpgsql security definer set search_path='' as $$
 begin
+ perform pg_advisory_xact_lock(hashtextextended(new.author::text,971));
  insert into public.user_achievements(user_id,achievement_id,earned_at,rule_version,evidence)
  select new.author,d.id,new.created_at,d.rule_version,jsonb_build_object('review_id',new.id)
  from club_private.achievement_definitions d
@@ -63,6 +64,7 @@ create trigger reviews_award_achievements after insert on public.reviews
 create function club_private.award_rating_achievements() returns trigger
  language plpgsql security definer set search_path='' as $$
 begin
+ perform pg_advisory_xact_lock(hashtextextended(new.author::text,971));
  insert into public.user_achievements(user_id,achievement_id,earned_at,rule_version,evidence)
  select new.author,d.id,new.created_at,d.rule_version,jsonb_build_object('source',tg_table_name,'record_id',new.id)
  from club_private.achievement_definitions d
@@ -87,6 +89,7 @@ begin
   select e.author into recipient from public.club_events e where e.id=new.event_id;
  end if;
  if recipient is null or recipient=new.author then return new; end if;
+ perform pg_advisory_xact_lock(hashtextextended(recipient::text,971));
  award_id:=case new.reaction when 'согласен' then 'ach_025' when 'угар' then 'ach_026' when 'разъеб' then 'ach_027' when 'клоун' then 'ach_028' when 'не согласен' then 'ach_029' when 'провал' then 'ach_030' end;
  insert into public.user_achievements(user_id,achievement_id,earned_at,rule_version,evidence)
  select recipient,d.id,now(),d.rule_version,jsonb_build_object('source',tg_table_name,'reactor',new.author)
