@@ -44,6 +44,12 @@ const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),path=require('pa
  assert.equal((await db.query("select count(*)::int as n from public.user_achievements a join club_private.achievement_definitions d on d.id=a.achievement_id where a.user_id='00000000-0000-0000-0000-000000000002' and d.review_field is not null")).rows[0].n,0);
  await db.exec(`do $$declare d record; begin for d in select review_field,review_value from club_private.achievement_definitions where review_field is not null loop insert into public.reviews(id,author,note,rating,style,country) values (gen_random_uuid(),'00000000-0000-0000-0000-000000000001','ordinary',7,case when d.review_field='style' then '  '||upper(d.review_value)||'  ' end,case when d.review_field='country' then '  '||upper(d.review_value)||'  ' end); end loop; end $$`);
  assert.equal((await db.query("select count(*)::int as n from public.user_achievements a join club_private.achievement_definitions d on d.id=a.achievement_id where a.user_id='00000000-0000-0000-0000-000000000001' and d.review_field is not null")).rows[0].n,24);
+ await db.exec(fs.readFileSync(path.join(__dirname,'../migrations/achievement_median.sql'),'utf8'));
+ await db.exec(`insert into public.members values ('00000000-0000-0000-0000-000000000004');
+ insert into public.club_events(id,author,kind,rating,created_at) select gen_random_uuid(),'00000000-0000-0000-0000-000000000004','rating',n*2-1,now()+n*interval '1 second' from generate_series(1,5)n;`);
+ assert.equal((await db.query("select count(*)::int as n from public.user_achievements where user_id='00000000-0000-0000-0000-000000000004' and achievement_id='ach_023'")).rows[0].n,0);
+ await db.exec(`insert into public.club_events values (gen_random_uuid(),'00000000-0000-0000-0000-000000000004','rating',5,now()+interval '6 seconds')`);
+ assert.equal((await db.query("select count(*)::int as n from public.user_achievements where user_id='00000000-0000-0000-0000-000000000004' and achievement_id='ach_023'")).rows[0].n,1);
  console.log('Achievement grant, secrecy, own seen state, idempotency and membership checks: OK');await db.close();
 })().catch(e=>{console.error(e);process.exitCode=1});
 
