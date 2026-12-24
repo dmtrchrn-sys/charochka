@@ -1,0 +1,105 @@
+-- Candidate only. Apply after integration and security checks; no Telegram import.
+begin;
+create table club_private.achievement_definitions (
+ id text primary key,
+ name text not null,
+ description text not null,
+ category text not null,
+ tone text not null check (tone in ('serious','humorous')),
+ icon_key text not null,
+ secret boolean not null default false,
+ enabled boolean not null default false,
+ rule_version integer not null default 1 check (rule_version>0),
+ catalog_version integer not null default 1,
+ effective_at timestamptz not null default now(),
+ retired_at timestamptz
+);
+revoke all on club_private.achievement_definitions from public,anon,authenticated;
+create table public.user_achievements (
+ user_id uuid not null references public.members(id) on delete cascade,
+ achievement_id text not null references club_private.achievement_definitions(id),
+ earned_at timestamptz not null default now(),
+ seen_at timestamptz,
+ rule_version integer not null,
+ evidence jsonb not null default '{}'::jsonb,
+ primary key (user_id,achievement_id)
+);
+alter table public.user_achievements enable row level security;
+revoke all on public.user_achievements from public,anon,authenticated;
+
+-- Two non-secret candidate rules. Remaining definitions stay unimported and
+-- disabled until their source and behaviour have been independently verified.
+insert into club_private.achievement_definitions(id,name,description,category,tone,icon_key) values
+ ('ach_001','Проба пера','Опубликовать первый обзор','Обзоры','serious','badge_001'),
+ ('ach_002','Душнила','Опубликовать обзор длиннее 500 символов','Обзоры','humorous','badge_002');
+-- These two conditions are exercised by tests/achievement_wall.cjs.
+update club_private.achievement_definitions set enabled=true where id in ('ach_001','ach_002');
+
+create function club_private.award_review_achievements() returns trigger
+ language plpgsql security definer set search_path='' as $$
+begin
+ insert into public.user_achievements(user_id,achievement_id,earned_at,rule_version,evidence)
+ select new.author,d.id,new.created_at,d.rule_version,jsonb_build_object('review_id',new.id)
+ from club_private.achievement_definitions d
+ where d.enabled and d.retired_at is null and d.effective_at<=new.created_at
+   and (d.id='ach_001' or (d.id='ach_002' and char_length(new.note)>500))
+ on conflict (user_id,achievement_id) do nothing;
+ return new;
+end $$;
+revoke all on function club_private.award_review_achievements() from public,anon,authenticated;
+create trigger reviews_award_achievements after insert on public.reviews
+ for each row execute function club_private.award_review_achievements();
+
+create function public.honor_wall(p_user uuid)
+ returns table(achievement_id text,name text,description text,category text,tone text,icon_key text,secret boolean,enabled boolean,earned_at timestamptz,seen_at timestamptz)
+ language plpgsql stable security definer set search_path='' as $$
+begin
+ if auth.uid() is null or not club_private.member() then raise exception 'Club membership required' using errcode='42501'; end if;
+ return query
+ select d.id,d.name,d.description,d.category,d.tone,d.icon_key,d.secret,(d.enabled and d.retired_at is null),a.earned_at,
+        case when p_user=auth.uid() then a.seen_at else null::timestamptz end
+ from club_private.achievement_definitions d
+ left join public.user_achievements a on a.achievement_id=d.id and a.user_id=p_user
+ where (d.enabled and d.retired_at is null and not d.secret) or a.user_id is not null;
+end $$;
+revoke all on function public.honor_wall(uuid) from public,anon;
+grant execute on function public.honor_wall(uuid) to authenticated;
+
+create function public.mark_achievements_seen(p_ids text[]) returns integer
+ language plpgsql security definer set search_path='' as $$
+declare changed integer;
+begin
+ if auth.uid() is null or not club_private.member() then raise exception 'Club membership required' using errcode='42501'; end if;
+ if p_ids is null or cardinality(p_ids)>250 then raise exception 'Invalid achievement IDs' using errcode='22023'; end if;
+ update public.user_achievements a set seen_at=now()
+ where a.user_id=auth.uid() and a.achievement_id=any(p_ids) and a.seen_at is null;
+ get diagnostics changed=row_count;
+ return changed;
+end $$;
+revoke all on function public.mark_achievements_seen(text[]) from public,anon;
+grant execute on function public.mark_achievements_seen(text[]) to authenticated;
+
+-- Requires favorite_honors.sql; clients cannot pin unearned IDs directly.
+drop policy favorite_honors_insert on public.favorite_honors;
+drop policy favorite_honors_update on public.favorite_honors;
+drop policy favorite_honors_delete on public.favorite_honors;
+revoke insert,update,delete on public.favorite_honors from authenticated;
+create function public.set_favorite_honor(p_slot smallint,p_achievement_id text) returns void
+ language plpgsql security definer set search_path='' as $$
+begin
+ if auth.uid() is null or not club_private.member() then raise exception 'Club membership required' using errcode='42501'; end if;
+ if p_slot is null or p_slot<1 or p_slot>3 then raise exception 'Invalid slot' using errcode='22023'; end if;
+ if p_achievement_id is null then
+  delete from public.favorite_honors f where f.owner=auth.uid() and f.slot=p_slot;
+ else
+  if not exists(select 1 from public.user_achievements a where a.user_id=auth.uid() and a.achievement_id=p_achievement_id) then
+   raise exception 'Achievement not earned' using errcode='42501';
+  end if;
+  insert into public.favorite_honors(owner,slot,honor_id) values (auth.uid(),p_slot,p_achievement_id)
+  on conflict(owner,slot) do update set honor_id=excluded.honor_id;
+ end if;
+end $$;
+revoke all on function public.set_favorite_honor(smallint,text) from public,anon;
+grant execute on function public.set_favorite_honor(smallint,text) to authenticated;
+commit;
+
