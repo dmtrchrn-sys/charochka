@@ -24,3 +24,5 @@ jobs:
       - run: node tests/sw.test.cjs
       - run: node tests/event_discussions.cjs
       - run: node tests/achievement_wall.cjs
+      - run: node tests/achievement_meta.cjs
+      - run: node tests/catalog.test.cjs
