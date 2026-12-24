@@ -413,7 +413,7 @@ function Pivatar({user,own,onSaved}:{user:Member,own:boolean,onSaved:()=>Promise
  {!preview&&user.avatar_photo&&<button disabled={busy} onClick={()=>save(null)}>Удалить фото</button>}</div>}</div>
  {preview&&<p>Предпросмотр. Фото будет обрезано до квадрата.</p>}{message&&<p role="status">{message}</p>}</section>
 }
-function EditEntry({item,onCancel,onSaved}:{item:Item,onCancel:()=>void,onSaved:()=>Promise<void>}){
+function EditEntry({item,onCancel,onSaved}:{item:Item,onCancel:()=>void,onSaved:(deleted?:boolean)=>Promise<void>}){
  const [busy,B]=state(false),[error,E]=state(''),[photo,P]=state<string|null|undefined>(undefined)
  const [working,W]=state(false),[rating,R]=state(Number(item.rating??7)),[ratingChanged,RatingChanged]=state(false),[confirmDelete,C]=state(false)
  const table=item.kind==='review'?'reviews':'club_events'
@@ -444,7 +444,7 @@ function EditEntry({item,onCancel,onSaved}:{item:Item,onCancel:()=>void,onSaved:
  B(true);E('')
  try{const {data,error}=await db.from(table).delete().eq('id',item.id).select('id').maybeSingle()
  if(error||!data)throw error
- await onSaved();onCancel()
+ await onSaved(true);onCancel()
  }catch{E('Не удалось удалить запись. Проверьте соединение и повторите попытку.')}
  finally{B(false)}
  }
@@ -596,9 +596,9 @@ function Club({id}:{id:string}){
  if(!comments.has(parent))comments.set(parent,[])
  comments.get(parent)!.push(r)
  }}
- function card(r:Item){return <div key={r.id}>{editing?.id===r.id?<EditEntry item={r} onCancel={()=>setEditing(null)} onSaved={async()=>{await load();if(r.kind==='review'&&thread===r.id)T('')}}/>:<><EventCard key={r.id} r={r} name={person(r.author)?.nickname||'Участник'} avatar={person(r.author)?.avatar} photo={person(r.author)?.avatar_photo} product={r.beer?catalog.find(p=>beerKey(p.name,p.beer_type)===beerKey(r.beer!,r.beer_type)):undefined} open={()=>go(3,r.author)} openProduct={()=>r.beer&&openBeer(r.beer,r.beer_type)} thread={!!thread} ownEvent={r.author===id}
+ function card(r:Item){return <div key={r.id}>{editing?.id===r.id?<EditEntry item={r} onCancel={()=>setEditing(null)} onSaved={async deleted=>{await load();if(deleted&&thread===r.id)T('')}}/>:<><EventCard key={r.id} r={r} name={person(r.author)?.nickname||'Участник'} avatar={person(r.author)?.avatar} photo={person(r.author)?.avatar_photo} product={r.beer?catalog.find(p=>beerKey(p.name,p.beer_type)===beerKey(r.beer!,r.beer_type)):undefined} open={()=>go(3,r.author)} openProduct={()=>r.beer&&openBeer(r.beer,r.beer_type)} thread={!!thread} ownEvent={r.author===id}
  discuss={()=>{setBeer('');T(r.id);M('');window.scrollTo(0,0)}} parent={reviews.get(r.review_id||r.parent_event_id||'')} count={comments.get(r.id)?.length||0}/>
- {r.author===id&&<EntryActions item={r} onEdit={()=>setEditing(r)} onRemoved={async()=>{await load();if(r.kind==='review'&&thread===r.id)T('')}}/>}</>}</div>}
+ {r.author===id&&<EntryActions item={r} onEdit={()=>setEditing(r)} onRemoved={async()=>{await load();if(thread===r.id)T('')}}/>}</>}</div>}
  const me=person(id)?.nickname||'Я'
  return <main className="club">
  <header><button className="brand" onClick={()=>go(0)}><img width="34" src="icon.svg" alt=""/>Чарочка</button>
