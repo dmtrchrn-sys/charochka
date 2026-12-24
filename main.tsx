@@ -615,7 +615,8 @@ function Club({id}:{id:string}){
  <button onClick={()=>db.auth.signOut({scope:'local'})}><LogOut size={16}/> Выйти</button></div>}</>}
  {page===3&&who===id&&<PersonalExport id={id}/>}
  {page===3&&who===id&&<button className="wishlist-link" onClick={()=>go(6)}>♡ Хочу попробовать <ArrowRight size={17}/></button>}
- {page===3&&<ProfileHonors rows={rows} catalog={catalog}/>}\n {page===3&&<ProfileSummary rows={rows} open={openBeer}/>}
+ {page===3&&<ProfileHonors rows={rows} catalog={catalog}/>}
+ {page===3&&<ProfileSummary rows={rows} open={openBeer}/>}
  {msg&&page!==2&&<p role="status">{msg}</p>}
  {page===5&&<Statistics list={list} members={members} id={id} catalog={catalog} catalogError={catalogError}/>}
  {page===6&&<section><p>Личный список напитков, которые хочется попробовать.</p>{wishError&&<p role="status">{wishError}</p>}{!wishLoaded?<p>Загружаем список…</p>:wishes.length?wishes.map(x=><button key={x.id} className="rank-row" onClick={()=>openBeer(x.name,x.beer_type)}><span>♡</span><div className="rank-main"><b>{x.name}</b><small>{x.beer_type==='nonalcoholic'?'Б/А':x.beer_type==='alcoholic'?'Алкогольное':'Тип не указан'}</small></div><ArrowRight size={18}/></button>):<p className="rank-empty">Здесь пока пусто. Откройте напиток в каталоге и нажмите «Хочу попробовать».</p>}</section>}
