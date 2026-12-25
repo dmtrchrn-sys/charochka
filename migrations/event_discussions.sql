@@ -2,6 +2,11 @@
 -- Existing review_id references and reactions are retained without rewriting data.
 begin;
 alter table public.club_events add column parent_event_id uuid references public.club_events(id) on delete cascade check (parent_event_id <> id);
+-- The former check rejected comments even when beer_type was NULL.
+alter table public.club_events drop constraint club_events_check;
+alter table public.club_events add constraint club_events_check check (
+ beer_type is null or (kind in ('rating','checkin') and beer_type in ('alcoholic','nonalcoholic'))
+);
 alter table public.club_events drop constraint event_fields;
 alter table public.club_events add constraint event_fields check (
  (kind = 'comment' and ((review_id is not null)::integer + (parent_event_id is not null)::integer = 1) and note is not null and beer is null and rating is null)
