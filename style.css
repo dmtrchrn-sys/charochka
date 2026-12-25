@@ -29,7 +29,7 @@ button:focus-visible{outline:2px solid #ffce76;outline-offset:3px}
 .honor-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
 .honor-card{display:flex;flex-direction:column;gap:6px;min-width:0;padding:12px;border:1px solid #ffffff22;border-radius:16px;background:#211f1b}
 .honor-card b{font-size:14px}.honor-card small{letter-spacing:0}.honor-icon{display:inline-flex;color:#ffbe57;line-height:1.2}.honor-new{border-color:#ffbf58;box-shadow:0 0 0 1px #ffbf5840}.honor-card button{font-size:12px;margin-top:auto}
-@media(max-width:360px){.honor-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.honor-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .profile-footer{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:32px 0 16px}
 .refresh{width:42px;height:42px;border-radius:50%;justify-content:center;background:#ffffff0b;color:#e5d9c5}
 .refresh:disabled{opacity:.45}
@@ -144,7 +144,9 @@ nav button:nth-child(3) span{background:#ffb744;color:#241709}
 .beer-actions button{font-size:13px;padding:9px 12px;background:#ffb74415;border:1px solid #ffb74435;border-radius:14px}
 .beer-tabs{margin-top:18px}
 .consumption-fields{margin:12px 0 18px}.consumption-date,.consumption-fields p{grid-column:1/-1}.consumption-fields p{font-size:13px}
+.consumption-fields label{display:flex;flex-direction:column;justify-content:flex-end}
 .statistics .stat-filters{flex-wrap:wrap;margin-bottom:10px}.statistics .stat-filters button{font-size:13px;padding:0 11px}
+@media(max-width:480px){.statistics .period-filters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.statistics .period-filters button{min-width:0;padding:0 3px;font-size:12px;white-space:nowrap}}
 .statistics>p{font-size:13px;margin:12px 0}.stat-totals{margin-top:14px}.statistics h2{font-size:22px;margin:25px 0 10px}
 .consumption-chart{padding:18px 16px;margin:18px 0;border:1px solid #ffffff18;border-radius:20px;background:#211f1b}.chart-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}.statistics .chart-heading h2{margin:0;font-size:20px}.chart-heading strong{font-size:22px}.consumption-chart p{margin:6px 0 0;font-size:12px;color:#bdb5a7}.chart-scroll{overflow-x:auto;overscroll-behavior-x:contain;margin-top:16px;padding-bottom:4px}.chart-bars{display:flex;align-items:stretch;gap:5px;height:155px}.chart-column{flex:1;min-width:25px;display:flex;flex-direction:column;align-items:center;gap:4px}.chart-value{height:16px;color:#ffc564;font-size:11px}.chart-track{height:105px;width:100%;display:flex;align-items:flex-end;justify-content:center;border-bottom:1px solid #ffffff35}.chart-bar{width:65%;max-width:24px;background:linear-gradient(#ffcd73,#bd761e);border-radius:5px 5px 0 0}.chart-label{font-size:10px;color:#c9c2b7;white-space:nowrap}.consumption-chart .chart-empty{margin-top:10px}
 .week-days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:20px;text-align:center}.week-days div{display:grid;justify-items:center;gap:6px}.week-days small{font-size:10px;letter-spacing:0}.week-days span{width:30px;height:30px;display:grid;place-items:center;border-radius:50%;font-size:13px}.week-days span.active{background:#ffb744;color:#211909;font-weight:700}
