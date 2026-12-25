@@ -1,0 +1,24 @@
+const assert=require('node:assert/strict');
+const {buildSync}=require('esbuild');
+const Module=require('node:module');
+const path=require('node:path');
+const source=buildSync({entryPoints:[path.join(__dirname,'../period.ts')],bundle:true,platform:'node',format:'cjs',write:false}).outputFiles[0].text;
+const compiled=new Module('period-test');compiled._compile(source,'period-test.cjs');
+const {periodRange,includesDate}=compiled.exports;
+process.env.TZ='America/New_York';
+const local=(y,m,d,h=0,min=0)=>new Date(y,m-1,d,h,min);
+const week=periodRange('week',0,'','',local(2026,3,8,15));
+assert.equal(week.start.getDay(),1);
+assert.equal(week.start.getDate(),2);
+assert.equal(week.end.getDate(),9);
+assert.equal(includesDate(week,local(2026,3,8,23,59).toISOString()),true);
+assert.equal(includesDate(week,local(2026,3,9).toISOString()),false);
+const custom=periodRange('custom',0,'2026-03-08','2026-03-08');
+assert.equal(includesDate(custom,local(2026,3,8,23,59).toISOString()),true);
+assert.equal(includesDate(custom,local(2026,3,9).toISOString()),false);
+assert.equal(includesDate(periodRange('custom',0,'',''),local(2030,1,1).toISOString()),true);
+assert.equal(periodRange('custom',0,'2026-03-09','2026-03-08').valid,false);
+assert.equal(periodRange('custom',0,'2026-02-30','').valid,false);
+assert.equal(periodRange('month',1,'','',local(2026,12,31)).start.getFullYear(),2027);
+console.log('Period boundaries, open ranges, invalid dates, and DST: OK');
+

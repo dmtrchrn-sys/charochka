@@ -1,0 +1,35 @@
+name: Validate application
+on:
+  push:
+    branches: [main, fix/profile-stray-text]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx tsc --noEmit --jsx react-jsx --target es2020 --module esnext --moduleResolution bundler --skipLibCheck --allowSyntheticDefaultImports --allowImportingTsExtensions main.tsx
+      - run: node tests/period.test.cjs
+      - run: node tests/sw.test.cjs
+      - run: node tests/event_discussions.cjs
+      - run: node tests/achievement_wall.cjs
+      - run: node tests/achievement_meta.cjs
+      - run: node tests/catalog.test.cjs
+      - run: node tests/achievement_profile.cjs
+      - run: node tests/achievement_rating_relations.cjs
+      - run: node tests/achievement_discussions.cjs
+      - run: node tests/achievement_consumption.cjs
+      - run: node tests/achievement_release50.cjs
+      - run: node tests/release50.integration.cjs
+      - run: node scripts/generate_release50.cjs && git diff --exit-code -- catalog/release50.public.json
