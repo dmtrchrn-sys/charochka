@@ -1,8 +1,11 @@
 import React,{useEffect,useRef,useState} from 'react'
+import {Award,Beer,ChartColumn,Globe,Library,MessageCircle,NotebookPen,Star,UserRound} from 'lucide-react'
 
 type WallItem={achievement_id:string,name:string,description:string,category:string,tone:'serious'|'humorous',icon_key:string,secret:boolean,enabled:boolean,earned_at:string|null,seen_at:string|null}
 type Favorite={slot:number,honor_id:string}
 type Props={db:any,profileId:string,own:boolean}
+const categoryIcons:Record<string,typeof Award>={'Обзоры':NotebookPen,'Оценки':Star,'Общение':MessageCircle,'Профиль':UserRound,'Стили':Beer,'География':Globe,'Учёт':ChartColumn,'Каталог':Library}
+function HonorIcon({item}:{item:WallItem}){const Icon=categoryIcons[item.category]||Award;return <span className="honor-icon" role="img" aria-label={item.earned_at?'Получено':'Не получено'}><Icon size={28} aria-hidden="true"/></span>}
 
 function WallCard({item,own,onVisible,onFavorite,selected,busy}:{item:WallItem,own:boolean,onVisible:(id:string)=>void,onFavorite:(id:string)=>void,selected:boolean,busy:boolean}){
  const ref=useRef<HTMLDivElement>(null)
@@ -18,7 +21,7 @@ function WallCard({item,own,onVisible,onFavorite,selected,busy}:{item:WallItem,o
   return ()=>{window.removeEventListener('scroll',check);window.removeEventListener('resize',check)}
  },[isNew,item.achievement_id,onVisible])
  return <article className={'honor-card'+(isNew?' honor-new':'')} ref={ref}>
-  <span className="honor-icon" role="img" aria-label={item.earned_at?'Получено':'Не получено'}>{item.category==='Обзоры'?'📝':'🏅'}</span>
+  <HonorIcon item={item}/>
   {isNew&&<small>Новое</small>}<b>{item.name}</b><small>{item.description}</small>
   {item.earned_at?<small>Получено {new Date(item.earned_at).toLocaleDateString('ru-RU')}</small>:<small>Пока не получено</small>}
   {own&&item.earned_at&&<button type="button" disabled={busy} aria-pressed={selected} onClick={()=>onFavorite(item.achievement_id)}>{selected?'★ Убрать':'☆ В избранное'}</button>}
@@ -63,7 +66,7 @@ export function HonorWall({db,profileId,own}:Props){
  const active=items.filter(x=>x.enabled),earnedActive=active.filter(x=>x.earned_at).length,newCount=own?items.filter(x=>x.earned_at&&!x.seen_at).length:0
  const visible=items.filter(x=>(filter==='all'||(filter==='earned'?!!x.earned_at:!x.earned_at))&&(tone==='all'||x.tone===tone)).sort((a,b)=>{const rank=(x:WallItem)=>own&&x.earned_at&&!x.seen_at?0:x.earned_at?1:2;return rank(a)-rank(b)||(a.earned_at&&b.earned_at?Date.parse(b.earned_at)-Date.parse(a.earned_at):0)||a.achievement_id.localeCompare(b.achievement_id)})
  return <section className="statistics">
-  {chosen.length>0&&<div className="favorite-honors" aria-label="Любимые достижения">{chosen.map(x=><span className="card" key={x.achievement_id}><span aria-hidden>🏅</span> {x.name}</span>)}</div>}
+  {chosen.length>0&&<div className="favorite-honors" aria-label="Любимые достижения">{chosen.map(x=><span className="card" key={x.achievement_id}><HonorIcon item={x}/> {x.name}</span>)}</div>}
   <button type="button" className="rank-row" aria-expanded={wall} onClick={toggleWall}><b>Стена почёта</b><span>{earnedActive} / {active.length}{newCount?' · Новых: '+newCount:''} {wall?'−':'+'}</span></button>
   {notice&&<p role="status">{notice}</p>}{error&&<p role="status">{error} <button type="button" onClick={()=>void load()}>Повторить</button></p>}
   {wall&&<><p>{own?'Выберите до трёх полученных достижений для профиля.':'Достижения участника.'}</p><div className="filters" role="group" aria-label="Достижения">{([['all','Все'],['earned','Полученные'],['locked','Закрытые']] as const).map(([value,label])=><button key={value} aria-pressed={filter===value} onClick={()=>Filter(value)}>{label}</button>)}</div><label>Тип<select value={tone} onChange={e=>Tone(e.target.value as typeof tone)}><option value="all">Все</option><option value="serious">Серьёзные</option><option value="humorous">Шуточные</option></select></label><div className="honor-grid">{visible.map(item=><WallCard key={item.achievement_id} item={item} own={own} selected={selected.has(item.achievement_id)} busy={busy} onVisible={onVisible} onFavorite={favorite}/>)}</div>{!visible.length&&<p>Здесь пока нет достижений.</p>}</>}
