@@ -17,10 +17,13 @@ create policy update_reactions on public.reactions for update to authenticated u
 grant select on public.reviews,public.club_events to authenticated; grant insert on public.club_events to authenticated; grant select,insert,update,delete on public.reactions to authenticated;
 insert into public.members values ('00000000-0000-0000-0000-000000000001'),('00000000-0000-0000-0000-000000000002');
 insert into public.reviews values ('10000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001');
-insert into public.club_events values ('20000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','checkin',null,null,'beer',null),('20000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000002','comment','10000000-0000-0000-0000-000000000001','old',null,null);`);
+insert into public.club_events values ('20000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','checkin',null,null,'beer',null),('20000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000002','comment','10000000-0000-0000-0000-000000000001','old',null,null);
+alter table public.club_events add column beer_type text;
+alter table public.club_events add constraint club_events_check check (beer_type in ('alcoholic','nonalcoholic') and kind in ('rating','checkin')) not valid;`);
 await db.exec(fs.readFileSync(require('path').join(__dirname,'../migrations/event_discussions.sql'),'utf8'));
 await db.exec(fs.readFileSync(require('path').join(__dirname,'../migrations/favorite_honors.sql'),'utf8'));
 await db.exec(`set role authenticated; set request.jwt.claim.sub='00000000-0000-0000-0000-000000000002'; insert into public.club_events(id,author,kind,parent_event_id,note) values ('20000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000002','comment','20000000-0000-0000-0000-000000000001','new'); insert into public.event_reactions(event_id,reaction) values ('20000000-0000-0000-0000-000000000001','угар'); insert into public.reactions(review_id,reaction) values ('10000000-0000-0000-0000-000000000001','угар');`);
+let invalid=false;try{await db.exec(`insert into public.club_events(id,author,kind,parent_event_id,note,beer_type) values (gen_random_uuid(),'00000000-0000-0000-0000-000000000002','comment','20000000-0000-0000-0000-000000000001','invalid','alcoholic')`)}catch(e){invalid=true}if(!invalid)throw Error('Comment accepted a beer type');
 let denied=false;try{await db.exec(`set request.jwt.claim.sub='00000000-0000-0000-0000-000000000001'; insert into public.event_reactions(event_id,reaction) values ('20000000-0000-0000-0000-000000000001','угар');`)}catch(e){denied=true}
 if(!denied)throw Error('Self reaction was accepted');
 denied=false;try{await db.exec(`insert into public.reactions(review_id,reaction) values ('10000000-0000-0000-0000-000000000001','угар');`)}catch(e){denied=true}
