@@ -21,6 +21,7 @@ jobs:
       - run: npm run build
       - run: npx tsc --noEmit --jsx react-jsx --target es2020 --module esnext --moduleResolution bundler --skipLibCheck --allowSyntheticDefaultImports --allowImportingTsExtensions main.tsx
       - run: node tests/period.test.cjs
+      - run: node tests/chart.test.cjs
       - run: node tests/sw.test.cjs
       - run: node tests/event_discussions.cjs
       - run: node tests/achievement_wall.cjs
