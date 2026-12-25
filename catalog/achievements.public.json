@@ -245,12 +245,12 @@
       "enabled": false
     },
     {
-      "id": "ach_171",
-      "category": "Каталог",
+      "id": "ach_volume_total",
+      "category": "Учёт",
       "tone": "serious",
-      "name": "Точное название",
-      "description": "Зафиксировать подтверждённое действие «Точное название»; код события: catalog.name_verified.",
-      "icon_key": "badge_171",
+      "name": "Первый литр в журнале",
+      "description": "Отметить суммарно один литр по записям с указанным объёмом",
+      "icon_key": "badge_volume",
       "progress": "binary",
       "secret": false,
       "enabled": false
@@ -674,12 +674,12 @@
       "enabled": false
     },
     {
-      "id": "ach_172",
-      "category": "Каталог",
+      "id": "ach_portions_total",
+      "category": "Учёт",
       "tone": "humorous",
-      "name": "Двойник найден",
-      "description": "Зафиксировать подтверждённое действие «Двойник найден»; код события: catalog.duplicate_reported.",
-      "icon_key": "badge_172",
+      "name": "Бухгалтер бокалов",
+      "description": "Отметить в дневнике десять порций",
+      "icon_key": "badge_portions",
       "progress": "binary",
       "secret": false,
       "enabled": false
