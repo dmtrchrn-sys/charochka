@@ -199,7 +199,7 @@ function PersonalExport({id}:{id:string}){
  }catch{Message('Не удалось подготовить файл. Проверьте подключение и повторите попытку.')}finally{Busy(false)}}
  return <div className="personal-export"><button type="button" disabled={busy} onClick={download}>{busy?'Готовим файл…':'Скачать мои данные'}</button><p>Обзоры, отметки, оценки, комментарии, фотографии и личный список сохранятся в JSON-файл.</p>{message&&<p role="status">{message}</p>}</div>
 }
-function ProfileSummary({rows,open}:{rows:Item[],open:(name:string,type?:string|null)=>void}){
+function ProfileSummary({rows}:{rows:Item[]}){
  const reviews=rows.filter(r=>r.kind==='review')
  const ratedMap=new Map<string,Item>()
  for(const r of rows)if((r.kind==='review'||r.kind==='rating')&&r.rating!=null&&r.beer){const key=beerKey(r.beer,r.beer_type),previous=ratedMap.get(key);if(!previous||Date.parse(r.created_at)>Date.parse(previous.created_at))ratedMap.set(key,r)}
@@ -210,7 +210,7 @@ function ProfileSummary({rows,open}:{rows:Item[],open:(name:string,type?:string|
  const mean=rated.length?(rated.reduce((a,r)=>a+Number(r.rating),0)/rated.length).toLocaleString('ru-RU',{maximumFractionDigits:1}):'—'
  return <div className="profile-summary"><div className="stats"><div><strong>{unique.size}</strong><span>Напитков</span></div><div><strong>{reviews.length}</strong><span>Обзоров</span></div><div><strong>{mean}</strong><span>Средняя оценка</span></div></div>
 
- <h2>Коллекция</h2><p className="collection-note">Напитки из отметок, оценок и обзоров</p><div className="collection">{[...unique.entries()].map(([key,item])=><button className="collection-item" key={key} onClick={()=>open(item.beer!,item.beer_type)}>🍺 {item.beer}{item.beer_type==='nonalcoholic'?' · Б/А':''}</button>)}{!unique.size&&<p>Пока здесь пусто</p>}</div><h2 className="activity-title">Активность</h2></div>
+ <h2 className="activity-title">Активность</h2></div>
 }
 function Rankings({list,members,open,openBeer}:{list:Item[],members:Member[],open:(id:string)=>void,openBeer:(name:string,type?:string|null)=>void}){
  const [kind,setKind]=state<'alcoholic'|'nonalcoholic'|'unknown'>('alcoholic')
@@ -351,7 +351,7 @@ function Statistics({list,members,id,catalog,catalogError}:{list:Item[],members:
  return <section className="statistics">
  <div className="filters stat-filters" role="group" aria-label="Период">{([['day','День'],['week','Неделя'],['month','Месяц'],['year','Год'],['custom','Период']] as const).map(([key,label])=><button key={key} aria-pressed={period===key} onClick={()=>{P(key);O(0)}}>{label}</button>)}</div>
  {period==='custom'?<div className="fields"><label>С<input type="date" value={from} onChange={e=>F(e.target.value)}/></label><label>По<input type="date" min={from||undefined} value={to} onChange={e=>U(e.target.value)}/></label></div>:<div className="filters"><button onClick={()=>O(offset-1)} aria-label="Предыдущий период">←</button><button onClick={()=>O(0)}>Текущий период</button><button onClick={()=>O(offset+1)} aria-label="Следующий период">→</button></div>}
- <label>Участник<select value={scope} onChange={e=>S(e.target.value)}><option value="me">Я</option><option value="club">Весь клуб</option>{members.filter(m=>m.id!==id).map(m=><option key={m.id} value={m.id}>{m.nickname}</option>)}</select></label>
+ <label className="stat-member">Участник<select value={scope} onChange={e=>S(e.target.value)}><option value="me">Я</option><option value="club">Весь клуб</option>{members.filter(m=>m.id!==id).map(m=><option key={m.id} value={m.id}>{m.nickname}</option>)}</select></label>
  <div className="filters stat-filters" role="group" aria-label="Тип пива">{([['all','Всё'],['alcoholic','Алкогольное'],['nonalcoholic','Б/А']] as const).map(([key,label])=><button key={key} aria-pressed={type===key} onClick={()=>T(key)}>{label}</button>)}</div>
  <p>{dateLabel}{period==='week'?' · понедельник — воскресенье':''}</p>
  <div className="stats stat-totals"><div><strong>{uniqueBeers.size}</strong><span>Уникальных сортов</span></div><div><strong>{periodItems.filter(x=>x.kind==='review').length}</strong><span>Обзоров</span></div><div><strong>{periodItems.filter(x=>x.kind==='rating').length}</strong><span>Оценок</span></div><div><strong>{average===null?'—':average.toLocaleString('ru-RU',{maximumFractionDigits:1})}</strong><span>Средняя оценка</span></div></div>
@@ -484,7 +484,8 @@ function Club({id}:{id:string}){
  async function toggleWish(name:string,type:string|null){if(wishBusy||!wishLoaded)return;setWishBusy(true);setWishError('');try{const existing=wishes.find(x=>beerKey(x.name,x.beer_type)===beerKey(name,type));const result=existing?await db.from('beer_wishlist').delete().eq('id',existing.id).select('id').maybeSingle():await db.from('beer_wishlist').insert({name:name.trim().replace(/\s+/g,' ').normalize('NFC'),beer_type:type}).select('id').maybeSingle();if(result.error||!result.data)throw result.error||Error();await loadWishes()}catch{setWishError('Не удалось изменить список. Попробуйте ещё раз.')}finally{setWishBusy(false)}}
  const catalogSeq=React.useRef(0)
  async function loadCatalog(){const stamp=++catalogSeq.current;try{const all:CatalogBeer[]=[];for(let start=0;;start+=500){const {data,error}=await db.from('beer_catalog').select('id,name,brewery,country,style,abv,beer_type,barcode,created_at,updated_at,created_by').order('created_at',{ascending:false}).order('id').range(start,start+499);if(error||!data)throw error||Error();all.push(...data);if(data.length<500)break}if(stamp===catalogSeq.current){setCatalog(all);setCatalogError(false)}}catch{if(stamp===catalogSeq.current)setCatalogError(true)}finally{if(stamp===catalogSeq.current)setCatalogLoaded(true)}}
- const [filter,setFilter]=state(0),[loading,setLoading]=state(true),[failed,setFailed]=state(false)
+ const eventTypes=[['review','Обзоры'],['rating','Оценки'],['checkin','Отметки'],['comment','Комментарии']] as const
+ const [eventFilter,setEventFilter]=state<Item['kind'][]>(['review','rating','checkin','comment']),[loading,setLoading]=state(true),[failed,setFailed]=state(false)
  const [editing,setEditing]=state<Item|null>(null)
  const [selectedBeer,setBeer]=state(''),[selectedType,setSelectedType]=state<string|null>(null)
  const [beerInput,setBeerInput]=state(''),[beerType,setBeerType]=state(''),[prefilled,setPrefilled]=state('')
@@ -581,12 +582,12 @@ function Club({id}:{id:string}){
  :await db.from('club_events').insert(thread?{kind:'comment',...(list.find(x=>x.id===thread)?.kind==='review'?{review_id:thread}:{parent_event_id:thread}),note}:mode==='rating'?{kind:mode,beer,rating,beer_type:value('beer_type')}:{kind:mode,beer,beer_type:value('beer_type'),consumed_volume_ml:number('consumed_volume_ml'),quantity:number('quantity'),consumed_at:value('consumed_at')?new Date(value('consumed_at')!).toISOString():null})
  if(error)throw error
  if(thread){form.reset();await load()}
- else{setFilter(0);R(7);setBeerInput('');setBeerType('');setPrefilled('');go(0)}
+ else{R(7);setBeerInput('');setBeerType('');setPrefilled('');go(0)}
  }catch{M('Не удалось опубликовать. Проверьте подключение и повторите попытку.')}
  finally{B(false)}
  }
  const person=(x:string)=>members.find(m=>m.id===x),user=person(who)
- const rows=page===3?list.filter(r=>r.author===who):filter===0?list:list.filter(r=>r.kind===(['','review','rating','checkin','comment'][filter]))
+ const rows=page===3?list.filter(r=>r.author===who):list.filter(r=>eventFilter.includes(r.kind))
  const reviews=new Map(list.map(r=>[r.id,r]))
  const comments=new Map<string,Item[]>()
  for(const r of list){const parent=r.review_id||r.parent_event_id;if(parent){
@@ -610,12 +611,12 @@ function Club({id}:{id:string}){
  </>:<>
  <div className={'heading'+(page===0?' feed-heading':'')}>{page===0&&<button type="button" className="refresh" onClick={()=>add('checkin')} aria-label="Добавить событие"><Plus size={20}/></button>}<h1>{page===3?user?.nickname||'Профиль':page===2?'Добавить':page===0?'Лента':page===4?'Каталог пива':page===5?'Пивомер':page===6?'Хочу попробовать':labels[page]}</h1>
  {page===0&&<button className="refresh" onClick={()=>{M('');void load()}} disabled={loading} aria-label="Обновить ленту"><RefreshCw size={18}/></button>}</div>
- {page===0&&<div className="filters" role="group" aria-label="События">{['Все события','Обзоры','Оценки','Отметки','Комментарии'].map((name,i)=><button key={i} aria-pressed={filter===i} onClick={()=>setFilter(i)}>{name}</button>)}</div>}
+ {page===0&&<details className="event-filter"><summary>{eventFilter.length===eventTypes.length?'Все события':`События · ${eventFilter.length} из ${eventTypes.length}`} <span aria-hidden="true">⌄</span></summary><div className="event-filter-menu" role="group" aria-label="Фильтр событий"><label><input type="checkbox" aria-label="Все события" checked={eventFilter.length===eventTypes.length} onChange={e=>setEventFilter(e.target.checked?eventTypes.map(([kind])=>kind):[])}/>Все события</label>{eventTypes.map(([kind,name])=><label key={kind}><input type="checkbox" aria-label={name} checked={eventFilter.includes(kind)} onChange={e=>setEventFilter(current=>e.target.checked?[...current,kind]:current.filter(x=>x!==kind))}/>{name}</label>)}</div></details>}
  {page===3&&user&&<Pivatar key={'pivatar:'+user.id} user={user} own={who===id} onSaved={load}/>}
  {page===3&&<p>{user?.admin?'Администратор':'Участник'} · Обзоров {rows.filter(r=>r.kind==='review').length}</p>}
  {page===3&&who===id&&<button className="wishlist-link" onClick={()=>go(6)}>♡ Хочу попробовать <ArrowRight size={17}/></button>}
  {page===3&&<ProfileHonors key={'honors:'+who} rows={rows} catalog={catalog} profileId={who} own={who===id}/>}
- {page===3&&<ProfileSummary rows={rows} open={openBeer}/>}
+ {page===3&&<ProfileSummary rows={rows}/>}
  {msg&&page!==2&&<p role="status">{msg}</p>}
  {page===5&&<Statistics list={list} members={members} id={id} catalog={catalog} catalogError={catalogError}/>}
  {page===6&&<section><p>Личный список напитков, которые хочется попробовать.</p>{wishError&&<p role="status">{wishError}</p>}{!wishLoaded?<p>Загружаем список…</p>:wishes.length?wishes.map(x=><button key={x.id} className="rank-row" onClick={()=>openBeer(x.name,x.beer_type)}><span>♡</span><div className="rank-main"><b>{x.name}</b><small>{x.beer_type==='nonalcoholic'?'Б/А':x.beer_type==='alcoholic'?'Алкогольное':'Тип не указан'}</small></div><ArrowRight size={18}/></button>):<p className="rank-empty">Здесь пока пусто. Откройте напиток в каталоге и нажмите «Хочу попробовать».</p>}</section>}
@@ -638,9 +639,9 @@ function Club({id}:{id:string}){
  <button className="cta" disabled={busy}>{mode==='checkin'?'Отметиться':mode==='rating'?'Поставить оценку':'Опубликовать обзор'}</button></form></div>{addingCard&&<CreateBeerCard initialName={beerInput} initialType={beerType} catalog={catalog} list={list} onCancel={()=>setAddingCard(false)} onChooseExisting={(name,type)=>{setBeerInput(name);setBeerType(type||'');setPrefilled('');fillCatalogFields({beer:name,beer_type:type} as Item);setAddingCard(false)}} onCreated={product=>{setBeerInput(product.name);setBeerType(product.beer_type||'');setPrefilled('');fillProductFields(product);setAddingCard(false);void loadCatalog()}}/>}</>:page!==1&&page!==5&&page!==6&&<>
  {rows.map(card)}
  {!rows.length&&(loading?<p className="my-8 text-center">Загружаем события…</p>:!failed&&<div className="empty"><ToastArt/>
- <h2>{page===3||filter>1?'Событий пока нет':filter===1?'За первый обзор!':'Что в бокале?'}</h2>
- {(page===0||who===id)&&<><p>{filter===1&&page===0?'Поделись впечатлениями о пиве.':'Отметь пиво, поставь оценку или напиши обзор.'}</p>
- <button className="cta" onClick={()=>add(page===0&&filter===1?'review':'checkin')}><Plus size={20}/>{page===0&&filter===1?'Написать обзор':'Добавить событие'}</button></>}</div>)}</>}</>}
+ <h2>{page===0&&eventFilter.length<eventTypes.length?'Нет событий по выбранным фильтрам':page===3?'Событий пока нет':'Что в бокале?'}</h2>
+ {page===0&&eventFilter.length<eventTypes.length?<p>Измените выбор в фильтре событий.</p>:(page===0||who===id)&&<><p>Отметь пиво, поставь оценку или напиши обзор.</p>
+ <button className="cta" onClick={()=>add('checkin')}><Plus size={20}/>Добавить событие</button></>}</div>)}</>}</>}
  {page===3&&who===id&&!thread&&!selectedBeer&&<div className="profile-footer"><PersonalExport id={id}/><button onClick={()=>db.auth.signOut({scope:'local'})}><LogOut size={16}/> Выйти</button></div>}
  <nav aria-label="Разделы">{([{Icon:House,index:0,label:'Лента'},{Icon:Users,index:1,label:'Клуб'},{Icon:Plus,index:2,label:'Добавить'},{Icon:ChartColumn,index:5,label:'Пивомер'},{Icon:UserRound,index:3,label:'Профиль'}]).map(({Icon,index,label})=><button key={index} aria-current={page===index?'page':undefined} onClick={()=>index===2?page!==2&&add('checkin'):go(index)}><span><Icon size={22}/></span>{label}</button>)}</nav>
  </main>
@@ -652,5 +653,4 @@ function App(){
 }
 createRoot(document.getElementById('root')!).render(<App/>)
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js')
-
 
