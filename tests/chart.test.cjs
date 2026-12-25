@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict'),{buildSync}=require('esbuild'),Module=require('node:module'),path=require('node:path');
+const source=buildSync({entryPoints:[path.join(__dirname,'../chart.ts')],bundle:true,platform:'node',format:'cjs',write:false}).outputFiles[0].text;
+const mod=new Module('chart-test');mod._compile(source,'chart-test.cjs');const {consumptionChart}=mod.exports;
+process.env.TZ='America/New_York';
+const d=(y,m,day,h=0)=>new Date(y,m-1,day,h),range=(start,end)=>({start,end,valid:true});
+const logs=[{created_at:d(2026,3,8,1).toISOString(),quantity:2},{created_at:d(2026,3,8,4).toISOString(),consumed_at:d(2026,3,8,3).toISOString(),quantity:3}];
+let c=consumptionChart('day',range(d(2026,3,8),d(2026,3,9)),logs);assert.equal(c.unit,'hour');assert.equal(c.buckets.length,23);assert.equal(c.buckets.reduce((a,b)=>a+b.value,0),5);assert.equal(c.buckets.find(x=>x.start.getHours()===3).value,3);
+c=consumptionChart('day',range(d(2026,11,1),d(2026,11,2)),[]);assert.equal(c.buckets.length,25);
+c=consumptionChart('week',range(d(2026,3,2),d(2026,3,9)),logs);assert.equal(c.unit,'day');assert.equal(c.buckets.length,7);assert.equal(c.buckets[6].value,5);
+c=consumptionChart('month',range(d(2026,2,1),d(2026,3,1)),[]);assert.equal(c.buckets.length,28);
+c=consumptionChart('year',range(d(2026,1,1),d(2027,1,1)),[]);assert.equal(c.unit,'month');assert.equal(c.buckets.length,12);
+assert.equal(consumptionChart('custom',range(d(2026,3,8),d(2026,3,9)),[]).unit,'hour');
+assert.equal(consumptionChart('custom',range(d(2026,1,1),d(2026,2,1)),[]).unit,'day');
+assert.equal(consumptionChart('custom',range(d(2026,1,1),d(2027,2,1)),[]).unit,'month');
+assert.equal(consumptionChart('custom',range(d(2020,1,1),d(2026,1,1)),[]).unit,'year');
+assert.equal(consumptionChart('custom',{start:null,end:null,valid:false},[]),null);
+assert.equal(consumptionChart('custom',{start:null,end:null,valid:true},[],d(2026,3,8)).buckets.length,23);
+console.log('Chart aggregation, custom ranges and daylight-saving transitions: OK');

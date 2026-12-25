@@ -1,14 +1,14 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const handlers={},stored=new Map(),deleted=[];let offline=false,claimed=false,skipped=false;
 const cache={addAll:async xs=>{for(const x of xs)stored.set(x,new Response('shell '+x))},put:async(req,res)=>stored.set(req.url,res)};
-const caches={open:async()=>cache,keys:async()=>['charochka-060','charochka-061','unrelated'],delete:async key=>deleted.push(key),match:async req=>stored.get(typeof req==='string'?req:req.url)};
+const caches={open:async()=>cache,keys:async()=>['charochka-061','charochka-062','unrelated'],delete:async key=>deleted.push(key),match:async req=>stored.get(typeof req==='string'?req:req.url)};
 const self={registration:{scope:'https://example.test/club/'},clients:{claim:async()=>{claimed=true}},skipWaiting:async()=>{skipped=true},addEventListener:(name,fn)=>{handlers[name]=fn}};
 const fetch=async()=>{if(offline)throw Error('offline');return new Response('fresh',{status:200})};
 vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../sw.js'),'utf8'),{self,caches,fetch,Request,Response,Promise});
 (async()=>{
  let pending;handlers.install({waitUntil:p=>pending=p});await pending;assert(skipped);
- handlers.activate({waitUntil:p=>pending=p});await pending;assert(claimed);assert.deepEqual(deleted,['charochka-060']);
- const request=new Request('https://example.test/club/app.js?v=club061');let reply;
+ handlers.activate({waitUntil:p=>pending=p});await pending;assert(claimed);assert.deepEqual(deleted,['charochka-061']);
+ const request=new Request('https://example.test/club/app.js?v=club062');let reply;
  handlers.fetch({request,respondWith:p=>reply=p});assert.equal(await (await reply).text(),'fresh');
  offline=true;handlers.fetch({request,respondWith:p=>reply=p});assert.equal(await (await reply).text(),'fresh');
  let intercepted=false;handlers.fetch({request:new Request('https://other.test/club/app.js'),respondWith:()=>intercepted=true});assert.equal(intercepted,false);
