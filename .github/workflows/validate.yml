@@ -30,3 +30,6 @@ jobs:
       - run: node tests/achievement_rating_relations.cjs
       - run: node tests/achievement_discussions.cjs
       - run: node tests/achievement_consumption.cjs
+      - run: node tests/achievement_release50.cjs
+      - run: node tests/release50.integration.cjs
+      - run: node scripts/generate_release50.cjs && git diff --exit-code -- catalog/release50.public.json
