@@ -178,3 +178,12 @@ nav button:nth-child(3) span{background:#ffb744;color:#241709}
 .beer-hero-facts>div{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #ffffff16;padding:9px 0;font-size:14px}
 .beer-hero-facts{margin-top:12px}.beer-hero-facts dt{color:#bdb5a7}.beer-hero-facts dd{text-align:right}
 @media(max-width:440px){.beer-row{gap:7px;padding:10px}.beer-row .rank-number{width:16px}.beer-row .beer-thumb{width:32px;height:42px}.beer-row strong{font-size:13px}.beer-row b{font-size:14px}}
+.feed-heading .event-filter{margin:0;justify-self:start}
+.feed-heading{grid-template-columns:42px minmax(0,1fr) 42px}
+.member-menu{position:relative;margin:18px 0;font-size:14px}
+.member-menu>button{border:1px solid #ffffff22;border-radius:22px;padding:10px 14px;background:#211f1b;color:#fff3dc;min-width:145px;justify-content:space-between}
+.member-menu .event-filter-menu{left:0;max-width:100%;max-height:240px;overflow:auto}
+.member-menu .event-filter-menu button{width:100%;padding:10px;color:#eee6d8;border-radius:10px}
+.member-menu .event-filter-menu button[aria-pressed=true]{color:#ffc564;background:#ffb74419}
+.drink-types{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:5px;padding-top:12px}
+.club .drink-types button{padding:5px;font-size:13px;line-height:1.25;min-height:44px}
