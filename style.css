@@ -187,3 +187,5 @@ nav button:nth-child(3) span{background:#ffb744;color:#241709}
 .member-menu .event-filter-menu button[aria-pressed=true]{color:#ffc564;background:#ffb74419}
 .drink-types{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:5px;padding-top:12px}
 .club .drink-types button{padding:5px;font-size:13px;line-height:1.25;min-height:44px}
+
+.honor-results{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;flex-wrap:wrap}.honor-results button{color:#ffbd52;min-height:44px}.statistics input[type=search]{width:100%;min-width:0}

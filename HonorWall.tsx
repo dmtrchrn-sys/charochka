@@ -30,6 +30,7 @@ function WallCard({item,own,onVisible,onFavorite,selected,busy}:{item:WallItem,o
 
 export function HonorWall({db,profileId,own}:Props){
  const [wall,Wall]=useState(false),[items,Items]=useState<WallItem[]>([]),[favorites,Favorites]=useState<Favorite[]>([]),[filter,Filter]=useState<'all'|'earned'|'locked'>('all'),[tone,Tone]=useState<'all'|'serious'|'humorous'>('all'),[error,ErrorMessage]=useState(''),[busy,Busy]=useState(false)
+ const [search,Search]=useState('')
  const [notice,Notice]=useState('')
  const displayed=useRef(new Set<string>()),pending=useRef(new Set<string>()),flushing=useRef(false),mounted=useRef(true),initialized=useRef(false),previous=useRef(new Set<string>())
  const storageKey='charochka.honors.seen.'+profileId
@@ -56,7 +57,7 @@ export function HonorWall({db,profileId,own}:Props){
   return ()=>{queueDisplayed();void flush();mounted.current=false;clearInterval(timer);window.removeEventListener('online',retry);window.removeEventListener('pagehide',onPageHide)}
  },[profileId,own])
  const onVisible=React.useCallback((id:string)=>{if(own)displayed.current.add(id)},[own])
- function toggleWall(){if(wall){queueDisplayed();void flush()}else Filter('all');Wall(!wall)}
+ function toggleWall(){if(wall){queueDisplayed();void flush()}else {Filter('all');Tone('all');Search('')}Wall(!wall)}
  async function favorite(id:string){
   if(!own||busy)return;const existing=favorites.find(x=>x.honor_id===id),slot=existing?.slot||[1,2,3].find(n=>!favorites.some(x=>x.slot===n))
   if(!slot){ErrorMessage('Можно выбрать не больше трёх достижений.');return}
@@ -64,11 +65,15 @@ export function HonorWall({db,profileId,own}:Props){
  }
  const selected=new Set(favorites.map(x=>x.honor_id)),chosen=favorites.map(x=>items.find(y=>y.achievement_id===x.honor_id)).filter((x):x is WallItem=>!!x&&!!x.earned_at)
  const active=items.filter(x=>x.enabled),earnedActive=active.filter(x=>x.earned_at).length,newCount=own?items.filter(x=>x.earned_at&&!x.seen_at).length:0
- const visible=items.filter(x=>(filter==='all'||(filter==='earned'?!!x.earned_at:!x.earned_at))&&(tone==='all'||x.tone===tone)).sort((a,b)=>{const rank=(x:WallItem)=>own&&x.earned_at&&!x.seen_at?0:x.earned_at?1:2;return rank(a)-rank(b)||(a.earned_at&&b.earned_at?Date.parse(b.earned_at)-Date.parse(a.earned_at):0)||a.achievement_id.localeCompare(b.achievement_id)})
+ const normalize=(text:string)=>text.toLowerCase().replaceAll('ё','е')
+ const query=normalize(search.trim())
+ const visible=items.filter(x=>normalize([x.name,x.description,x.category].join(' ')).includes(query)&&(filter==='all'||(filter==='earned'?!!x.earned_at:!x.earned_at))&&(tone==='all'||x.tone===tone)).sort((a,b)=>{const rank=(x:WallItem)=>own&&x.earned_at&&!x.seen_at?0:x.earned_at?1:2;return rank(a)-rank(b)||(a.earned_at&&b.earned_at?Date.parse(b.earned_at)-Date.parse(a.earned_at):0)||a.achievement_id.localeCompare(b.achievement_id)})
  return <section className="statistics">
   {chosen.length>0&&<div className="favorite-honors" aria-label="Любимые достижения">{chosen.map(x=><span className="card" key={x.achievement_id}><HonorIcon item={x}/> {x.name}</span>)}</div>}
   <button type="button" className="rank-row" aria-expanded={wall} onClick={toggleWall}><b>Стена почёта</b><span>{earnedActive} / {active.length}{newCount?' · Новых: '+newCount:''} {wall?'−':'+'}</span></button>
   {notice&&<p role="status">{notice}</p>}{error&&<p role="status">{error} <button type="button" onClick={()=>void load()}>Повторить</button></p>}
-  {wall&&<><p>{own?'Выберите до трёх полученных достижений для профиля.':'Достижения участника.'}</p><div className="filters" role="group" aria-label="Достижения">{([['all','Все'],['earned','Полученные'],['locked','Закрытые']] as const).map(([value,label])=><button key={value} aria-pressed={filter===value} onClick={()=>Filter(value)}>{label}</button>)}</div><label className="stat-member">Тип<select value={tone} onChange={e=>Tone(e.target.value as typeof tone)}><option value="all">Все</option><option value="serious">Серьёзные</option><option value="humorous">Шуточные</option></select></label><div className="honor-grid">{visible.map(item=><WallCard key={item.achievement_id} item={item} own={own} selected={selected.has(item.achievement_id)} busy={busy} onVisible={onVisible} onFavorite={favorite}/>)}</div>{!visible.length&&<p>Здесь пока нет достижений.</p>}</>}
+  {wall&&<><p>{own?`В избранном ${chosen.length} из 3. Выбирайте из полученных достижений.`:'Достижения участника.'}</p><div className="filters" role="group" aria-label="Достижения">{([['all','Все'],['earned','Полученные'],['locked','Закрытые']] as const).map(([value,label])=><button key={value} aria-pressed={filter===value} onClick={()=>Filter(value)}>{label}</button>)}</div><div className="filters" role="group" aria-label="Тип достижения">{([['all','Все типы'],['serious','Серьёзные'],['humorous','Шуточные']] as const).map(([value,label])=><button type="button" key={value} aria-pressed={tone===value} onClick={()=>Tone(value)}>{label}</button>)}</div>
+  <input type="search" aria-label="Поиск достижений" placeholder="Название, условие или категория" value={search} onChange={e=>Search(e.target.value)}/>
+  <div className="honor-results"><small role="status">Найдено {visible.length}</small>{(search||tone!=='all'||filter!=='all')&&<button type="button" onClick={()=>{Search('');Tone('all');Filter('all')}}>Сбросить фильтры</button>}</div><div className="honor-grid">{visible.map(item=><WallCard key={item.achievement_id} item={item} own={own} selected={selected.has(item.achievement_id)} busy={busy} onVisible={onVisible} onFavorite={favorite}/>)}</div>{!visible.length&&<p>Нет достижений по этим условиям.</p>}</>}
  </section>
 }
