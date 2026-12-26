@@ -65,7 +65,7 @@ export function HonorWall({db,profileId,own}:Props){
  }
  const selected=new Set(favorites.map(x=>x.honor_id)),chosen=favorites.map(x=>items.find(y=>y.achievement_id===x.honor_id)).filter((x):x is WallItem=>!!x&&!!x.earned_at)
  const active=items.filter(x=>x.enabled),earnedActive=active.filter(x=>x.earned_at).length,newCount=own?items.filter(x=>x.earned_at&&!x.seen_at).length:0
- const normalize=(text:string)=>text.toLowerCase().replaceAll('ё','е')
+ const normalize=(text:string)=>text.toLowerCase().replace(/ё/g,'е')
  const query=normalize(search.trim())
  const visible=items.filter(x=>normalize([x.name,x.description,x.category].join(' ')).includes(query)&&(filter==='all'||(filter==='earned'?!!x.earned_at:!x.earned_at))&&(tone==='all'||x.tone===tone)).sort((a,b)=>{const rank=(x:WallItem)=>own&&x.earned_at&&!x.seen_at?0:x.earned_at?1:2;return rank(a)-rank(b)||(a.earned_at&&b.earned_at?Date.parse(b.earned_at)-Date.parse(a.earned_at):0)||a.achievement_id.localeCompare(b.achievement_id)})
  return <section className="statistics">
