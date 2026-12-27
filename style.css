@@ -218,3 +218,47 @@ nav,.event-filter-menu{background-color:#201e1bbb;-webkit-backdrop-filter:blur(2
 }
 @media(prefers-reduced-transparency:reduce){nav,.event-filter-menu,form,.card,.rank-row,.member,.honor-card{background:#25221e;-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media(prefers-reduced-motion:no-preference){button{transition:transform .16s ease,background-color .2s ease}button:active:not(:disabled){transform:scale(.975)}}
+
+/* Shared mobile surfaces and touch targets */
+.review,.empty,.pivatar,.stats div,.beer-hero,.consumption-chart,.catalog-options,.rank-empty{
+ background:var(--glass);border:1px solid #fff9e622;box-shadow:var(--rim),0 8px 22px #0002;border-radius:22px}
+.stats div{border-radius:17px}
+.club :is(.filters button,.entry-action-buttons button,.reaction-box button,.beer-title-link,.beer-actions button,.honor-card button,.personal-export button,button.my-5,.external-search button,.recent-drinks button,summary,.pick){min-height:44px}
+.club :is(.filters button,.refresh,.beer-actions button,.recent-drinks button,.entry-action-buttons button,.reaction-box button,.pick,.external-search button){border-radius:24px}
+.club .refresh{height:44px;width:44px}
+.club .feed-heading{grid-template-columns:44px minmax(0,1fr) 44px}
+.club :is(.club-filters,.modes,.rank-types,section>.drink-types,.stat-filters:not(.period-filters)){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.club .rank-types{grid-template-columns:1.2fr 1.42fr .85fr}
+.club .stat-filters:not(.period-filters){grid-template-columns:1fr 1.55fr 1fr}
+.club :is(.club-filters,.rank-types,.modes,section>.drink-types,.stat-filters).filters button{padding:4px 2px;font-size:clamp(12px,3.4vw,14px);line-height:1.2;text-align:center}
+.club .modes{grid-template-columns:1.45fr 1fr 1fr}
+.club .period-filters.filters button{font-size:12px}
+.entry-action-buttons{gap:8px}
+.entry-actions{margin:-6px 0 16px}
+.entry-action-buttons button,.reaction-box>button,.honor-card button,.external-search>button,.catalog-options+.filters+button,.pick,.personal-export button,button.my-5{
+ padding:8px 14px;background:linear-gradient(140deg,#ffffff0f,#ffffff04);border:1px solid #ffffff20;border-radius:22px;box-shadow:var(--rim);font-size:14px;justify-content:center}
+.catalog-options+.filters+button,.external-search>button,.personal-export button{width:100%;min-height:46px;margin:12px 0}
+.catalog-options{margin:12px 0;padding:0 15px}
+.catalog-options+.filters{margin-bottom:12px}
+.catalog-options+.filters button{width:100%}
+.club :is(.catalog-options,.composer details)>summary{display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:600;color:#ffdb98;list-style:none;cursor:pointer}
+.club summary::-webkit-details-marker{display:none}
+.club :is(.catalog-options,.composer details)>summary:after{content:'';width:8px;height:8px;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg);margin:0 5px 4px 10px}
+.club :is(.catalog-options,.composer details)[open]>summary:after{transform:rotate(225deg);margin-top:6px}
+.rank-row[aria-expanded]{justify-content:space-between}
+.rank-row[aria-expanded]>span{color:#ffcf76;font-size:15px}
+.club .catalog-options select{font-size:16px}
+.catalog-range label{font-size:13px;line-height:1.3}
+.statistics-date{text-wrap:balance;line-height:1.45}
+.beer-actions button{justify-content:center;flex:1 1 42%;box-shadow:var(--rim)}
+.club nav button{font-size:clamp(11px,2.9vw,12px);letter-spacing:-.02em}
+.club :is(input,select,textarea){scroll-margin-block:85px 145px}
+@media(max-width:390px){.club .rank-types.filters button{font-size:12px}.club .drink-types button{font-size:12px}.club .modes.filters button{padding-inline:1px}}
+@media(prefers-reduced-transparency:reduce){.review,.empty,.pivatar,.stats div,.beer-hero,.consumption-chart,.catalog-options,.rank-empty{background:#25221e}}
+.profile-footer>button,.composer details button,.catalog-options>button{min-height:44px;padding:9px 14px;border:1px solid #ffffff24;background:#ffffff09;border-radius:22px;justify-content:center;box-shadow:var(--rim);font-size:14px;margin-block:8px}
+.profile-footer>button{width:100%;color:#ffb8a4}
+.club .rank-types.filters{grid-template-columns:1.23fr 1.46fr .8fr}
+.club .rank-types.filters button{font-size:clamp(12px,3.3vw,13px)}
+.club .catalog-range{gap:10px}
+.club .catalog-range label{font-size:12px}
+main button.mt-5{min-height:44px;padding:8px 16px;justify-content:center;border-radius:24px;box-shadow:var(--rim);border:1px solid #ffffff20;background:#ffffff0a;margin-inline:auto}
