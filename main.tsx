@@ -322,15 +322,15 @@ function Statistics({list,members,id,catalog,catalogError}:{list:Item[],members:
  {preferences.size>0&&<><h2>Предпочтения по стилям</h2><p className="stat-note">Средняя оценка по последним оценкам участников за период.</p>{[...preferences.values()].sort((a,b)=>b.total/b.count-a.total/a.count||a.name.localeCompare(b.name,'ru')).map(x=><div className="rank-row" key={x.name}><div className="rank-main"><b>{x.name}</b><small>Оценок: {x.count}</small></div><strong>{(x.total/x.count).toLocaleString('ru-RU',{maximumFractionDigits:1})} / 10</strong></div>)}</>}
  </section>
 }
-function ProfileHonors({rows,catalog,profileId,own}:{rows:Item[],catalog:CatalogBeer[],profileId:string,own:boolean}){
+function ProfileHonors({rows,catalog,profileId,own,header}:{header:(status:React.ReactNode)=>React.ReactNode,rows:Item[],catalog:CatalogBeer[],profileId:string,own:boolean}){
  const reviews=rows.filter(x=>x.kind==='review'),rated=rows.filter(x=>(x.kind==='rating'||x.kind==='review')&&x.rating!=null)
  const distinct=new Map(rated.filter(x=>x.beer).map(x=>[beerKey(x.beer!,x.beer_type),x]))
  const styles=new Set([...distinct.values()].map(x=>catalog.find(c=>beerKey(c.name,c.beer_type)===beerKey(x.beer!,x.beer_type))?.style||x.style).filter(Boolean))
  const sour=[...distinct.values()].filter(x=>/саур|sour|gose|гозе/i.test(catalog.find(c=>beerKey(c.name,c.beer_type)===beerKey(x.beer!,x.beer_type))?.style||x.style||'')).length
  const statuses=[sour>=3?'Саурный дегустатор':'',reviews.length>=10?'Пивной корреспондент':'',styles.size>=5?'Исследователь стилей':'',rows.filter(x=>x.kind==='comment').length>=10?'Душа дискуссии':''].filter(Boolean).slice(0,3)
- return <>{statuses.length>0&&<div className="filters">{statuses.map(x=><span key={x} className="card">{x}</span>)}</div>}<HonorWall db={db} profileId={profileId} own={own}/></>
+ return <HonorWall db={db} profileId={profileId} own={own} header={status=><>{header(status)}{statuses.length>0&&<div className="filters">{statuses.map(x=><span key={x} className="card">{x}</span>)}</div>}</>}/>
 }
-function Pivatar({user,own,onSaved}:{user:Member,own:boolean,onSaved:()=>Promise<void>}){
+function Pivatar({user,own,onSaved,status}:{status:React.ReactNode,user:Member,own:boolean,onSaved:()=>Promise<void>}){
  const [preview,setPreview]=state(''),[busy,setBusy]=state(false),[message,setMessage]=state('')
  async function choose(e:React.ChangeEvent<HTMLInputElement>){
  const file=e.target.files?.[0];e.target.value=''
@@ -365,7 +365,7 @@ function Pivatar({user,own,onSaved}:{user:Member,own:boolean,onSaved:()=>Promise
  {own&&<div className="pivatar-actions"><label className="pivatar-upload">{busy?'Подождите…':user.avatar_photo?'Выбрать другое фото':'Добавить фото'}<input type="file" accept="image/*" disabled={busy} onChange={choose}/></label>
  {preview&&<><button disabled={busy} onClick={()=>save(preview)}>Сохранить</button><button disabled={busy} onClick={()=>setPreview('')}>Отмена</button></>}
  {!preview&&user.avatar_photo&&<button disabled={busy} onClick={()=>save(null)}>Удалить фото</button>}</div>}</div>
- {preview&&<p>Предпросмотр. Фото будет обрезано до квадрата.</p>}{message&&<p role="status">{message}</p>}</section>
+ {status}{preview&&<p>Предпросмотр. Фото будет обрезано до квадрата.</p>}{message&&<p role="status">{message}</p>}</section>
 }
 function EditEntry({item,onCancel,onSaved}:{item:Item,onCancel:()=>void,onSaved:(deleted?:boolean)=>Promise<void>}){
  const [busy,B]=state(false),[error,E]=state(''),[photo,P]=state<string|null|undefined>(undefined)
@@ -617,10 +617,10 @@ function Club({id}:{id:string}){
  {page===0&&<button className="refresh" onClick={()=>{M('');void load()}} disabled={loading} aria-label="Обновить ленту"><RefreshCw size={18}/></button>}</div>
 
  {page===3&&who===id&&user?.admin&&<DotPanel db={db}/> }
- {page===3&&user&&<Pivatar key={'pivatar:'+user.id} user={user} own={who===id} onSaved={load}/>}
+ {page===3&&<ProfileHonors header={status=><>{page===3&&user&&<Pivatar status={status} key={'pivatar:'+user.id} user={user} own={who===id} onSaved={load}/>}
  {page===3&&<p>{user?.admin?'Администратор':'Участник'} · Обзоров {rows.filter(r=>r.kind==='review').length}</p>}
  {page===3&&who===id&&<button className="wishlist-link" onClick={()=>go(6)}>♡ Хочу попробовать <ArrowRight size={17}/></button>}
- {page===3&&<ProfileHonors key={'honors:'+who} rows={rows.filter(x=>x.beer_type!=='other')} catalog={catalog.filter(p=>p.beer_type!=='other')} profileId={who} own={who===id}/>}
+ </>} key={'honors:'+who} rows={rows.filter(x=>x.beer_type!=='other')} catalog={catalog.filter(p=>p.beer_type!=='other')} profileId={who} own={who===id}/>}
  {page===3&&<ProfileSummary rows={rows}/>}
  {msg&&page!==2&&<p role="status">{msg}</p>}
  {page===5&&<Statistics list={list} members={members} id={id} catalog={catalog} catalogError={catalogError}/>}

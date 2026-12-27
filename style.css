@@ -301,3 +301,19 @@ progress{accent-color:#ffbf4b;width:100%;height:9px}
 }
 
 .draft-fields{display:contents}.draft{display:grid;gap:10px;overflow-wrap:anywhere}.draft button{min-height:44px}.dot-prices input[type=search]{width:100%;font-size:16px;margin:10px 0}
+
+.club .statistics .filters.period-filters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(3px,1vw,8px);width:100%;padding:0}
+.club .statistics .filters.period-filters button{width:100%;min-width:0;padding:0;min-height:44px;justify-content:center;font-size:clamp(11px,3.25vw,15px);letter-spacing:-.02em;white-space:nowrap}
+.club .wall-title{display:flex;align-items:center;gap:8px}
+.club .rank-row.wall-title>.wall-count{display:inline-flex;align-items:center;justify-content:center;min-width:28px;padding:3px 8px;border-radius:20px;background:linear-gradient(135deg,#ffe599,#ffb136);color:#321c06;font-size:14px;font-weight:800}
+.wall-title .wall-total{margin-left:auto;display:flex;align-items:center;gap:12px;color:#e0d5c4}
+.wall-total i{width:8px;height:8px;transform:rotate(45deg);border:solid currentColor;border-width:0 1.5px 1.5px 0;margin:0 4px 4px 0}
+.wall-title[aria-expanded=true] i{transform:rotate(225deg);margin-bottom:-4px}
+.pivatar-status{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+.pivatar-status>span{display:inline-flex;gap:7px;align-items:center;background:#ffbc3710;border:1px solid #ffcb6c3b;border-radius:22px;padding:4px 11px 4px 5px;color:#ffdda1;font-weight:600;font-size:13px;overflow-wrap:anywhere}
+.pivatar-status .badge-art{width:30px;height:30px;flex-shrink:0}
+.pivatar-status .badge-art svg{width:18px;height:18px}
+.wall-section .honor-card{overflow-wrap:anywhere}
+.wall-section .honor-card button{width:100%;padding:6px 2px;font-size:13px}
+.wall-section .honor-card button[aria-pressed=true]{color:#ffda84;background:#ffc24818;border-color:#f4b34788}
+.wall-help{font-size:14px;line-height:1.5;margin:14px 0}
