@@ -347,3 +347,18 @@ progress{accent-color:#ffbf4b;width:100%;height:9px}
 .club .market110[open] summary{border-bottom:1px solid #fff2;margin-bottom:8px}
 .club .compare110 p{font-size:14px;margin-top:6px}
 .club .beer-hero-photo img{object-fit:contain;max-height:210px}
+
+html.feed-active,html.feed-active body{overscroll-behavior-y:contain}
+.club .heading.feed-heading{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;margin:22px 0 16px}
+.club .feed-heading h1{text-align:center;margin:0}
+.club .feed-heading .event-filter{justify-self:end}
+.club .feed-heading .refresh,.club .feed-heading summary{width:44px;height:44px;padding:0;display:grid;place-items:center;border:1px solid #fff3;border-radius:50%;background:linear-gradient(145deg,#ffffff16,#ffffff04);color:#ffda86;box-shadow:var(--rim)}
+.club .feed-heading .event-filter[open] summary,.club .feed-heading summary.filtered{background:#ffbe402b;border-color:#ffca65aa}
+.club .feed-heading summary.filtered:after{content:'';position:absolute;top:1px;right:1px;width:9px;height:9px;border-radius:50%;background:#ffcb56}
+.club .feed-heading .event-filter-menu{right:0;left:auto;z-index:12;width:min(235px,calc(100vw - 48px))}
+.club .feed-heading .event-filter-menu label{min-height:44px}
+.pull111{display:flex;align-items:center;justify-content:center;gap:9px;overflow:hidden;color:#ffda86;font-size:14px;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){.turn111{animation:turn111 .85s linear infinite}}
+@keyframes turn111{to{transform:rotate(360deg)}}
+
+.club .vol110{grid-template-columns:repeat(3,minmax(0,1fr))}

@@ -1,6 +1,6 @@
 import {flushSync} from 'react-dom'
 import {formatAbv} from './abv'
-import {searchProduct} from './search'
+import {searchProduct,searchRank} from './search'
 import {db,beerKey,beerScores,scoreText,type Member,type Review,type Item,type CatalogBeer,type Wish,type Details,type BeerKind} from './club'
 import {DrinkType,BeerThumb,compressPhoto,autoPhoto} from './BeerControls'
 import {Catalog} from './Catalog'
@@ -14,7 +14,7 @@ import {createClient} from '@supabase/supabase-js'
 import {HonorWall} from './HonorWall'
 import {periodRange,includesDate} from './period'
 import {consumptionChart} from './chart'
-import {ChevronDown,Camera,Star,Beer,MessageCircle,NotebookPen,RefreshCw,House,Users,Plus,UserRound,ArrowRight,LockKeyhole,LogOut,ChartColumn} from 'lucide-react'
+import {ChevronDown,Camera,Star,Beer,MessageCircle,NotebookPen,SlidersHorizontal,RefreshCw,House,Users,Plus,UserRound,ArrowRight,LockKeyhole,LogOut,ChartColumn} from 'lucide-react'
 const ratingDescriptions=["В раковину. Немедленно.","Даже врагу не пожелаю","Оскорбление солода","Зачем я это купил?","Деньги на ветер","Вода из-под пивного крана","Маркетинг победил пивоварение","Допью из принципа","Второго шанса не будет","Больше не поведусь","Пивовар присутствовал, но не участвовал","Без претензий. Как и без вкуса","Не шедевр, но и не уголовное дело","Сойдёт, чё уж там","Крепкий середнячок","А пивовар-то молодец","Когда вкусно — тогда вкусно","Рекомендасьён!","Благословенный нектар","Пивовара — к государственной награде","Жидкое золото"]
 function ratingDescription(value:number|null|undefined){return value!=null&&Number.isInteger(value*2)?ratingDescriptions[value*2]||'':''}
 const ticket=new URLSearchParams(location.hash.slice(1)).get('invite')
@@ -465,6 +465,53 @@ function EntryActions({item,onEdit,onRemoved}:{item:Item,onEdit:()=>void,onRemov
  async function remove(){Busy(true);SetError('');try{const table=item.kind==='review'?'reviews':'club_events';const {data,error}=await db.from(table).delete().eq('id',item.id).select('id').maybeSingle();if(error||!data)throw error||new Error();await onRemoved()}catch{SetError('Не удалось удалить запись. Проверьте соединение и повторите попытку.')}finally{Busy(false)}}
  return <div className="entry-actions"><div className="entry-action-buttons"><button type="button" onClick={onEdit}>Изменить</button><button type="button" className="danger" onClick={()=>{SetError('');Confirm(true)}}>Удалить</button></div>{confirm&&<div className="delete-confirm" role="alert"><p>Удалить {title}?{item.kind==='review'?' Комментарии и реакции к обзору также будут удалены.':''}</p><div className="edit-buttons"><button type="button" disabled={busy} onClick={()=>Confirm(false)}>Отмена</button><button type="button" className="danger" disabled={busy} onClick={remove}>{busy?'Удаляем…':'Да, удалить'}</button></div></div>}{error&&<p role="status">{error}</p>}</div>
 }
+function FeedPull({refresh,busy}:{refresh:()=>Promise<void>,busy:boolean}){
+ const [distance,move]=state(0),[pending,setPending]=state(false)
+ const latest=React.useRef({refresh,busy})
+ latest.current={refresh,busy}
+ useEffect(()=>{
+  const root=document.documentElement
+  root.classList.add('feed-active')
+  function outside(e:Event){const menu=document.querySelector<HTMLDetailsElement>('.feed-heading details[open]');if(menu&&!menu.contains(e.target as Node))menu.open=false}
+  document.addEventListener('pointerdown',outside)
+  document.addEventListener('focusin',outside)
+  let origin:Touch|null=null,delta=0,running=false,active=true
+  function cancel(){origin=null;delta=0;move(0)}
+  function start(e:TouchEvent){
+   cancel()
+   if(running||latest.current.busy||window.scrollY>0||e.touches.length!==1||document.querySelector('.feed-heading details[open]')||
+    (e.target instanceof Element&&e.target.closest('nav,input,textarea,select,summary,button,a,[contenteditable]')))return
+   origin=e.touches[0]
+  }
+  function drag(e:TouchEvent){
+   if(!origin)return
+   if(e.touches.length!==1||window.scrollY>0)return cancel()
+   const t=e.touches[0],dy=t.clientY-origin.clientY,dx=Math.abs(t.clientX-origin.clientX)
+   if(dx<4&&Math.abs(dy)<4&&!delta)return
+   if(dy<=0||dx>dy||!e.cancelable)return cancel()
+   e.preventDefault()
+   delta=Math.min(120,dy)
+   move(delta)
+  }
+  async function finish(){
+   const trigger=origin&&delta>=76&&!running&&!latest.current.busy
+   cancel()
+   if(!trigger)return
+   running=true;setPending(true)
+   try{await latest.current.refresh()}finally{running=false;if(active)setPending(false)}
+  }
+  document.addEventListener('touchstart',start,{passive:true})
+  document.addEventListener('touchmove',drag,{passive:false})
+  document.addEventListener('touchend',finish)
+  document.addEventListener('touchcancel',cancel)
+  return ()=>{active=false;root.classList.remove('feed-active');document.removeEventListener('pointerdown',outside);document.removeEventListener('focusin',outside)
+   document.removeEventListener('touchstart',start)
+   document.removeEventListener('touchmove',drag)
+   document.removeEventListener('touchend',finish)
+   document.removeEventListener('touchcancel',cancel)}
+ },[])
+ return <div className="pull111" role="status" style={{height:pending?44:distance/2}}>{(pending||distance>0)&&<><RefreshCw size={16} className={pending?'turn111':''} style={{transform:'rotate('+distance*3+'deg)'}}/>{pending?'Обновляем…':distance>=76?'Отпустите для обновления':'Потяните вниз'}</>}</div>
+}
 function Club({id}:{id:string}){
  const catalogMemory=React.useRef<any>(null)
  const [limit,Limit]=state(20),[signals,Signals]=state(new Map<string,ReactionRow[]>()),[signalError,SignalError]=state(false)
@@ -529,12 +576,14 @@ function Club({id}:{id:string}){
  const [pickedBeer,pickBeer]=state('')
  const queryBeer=beerInput.trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU')
  const showSuggestions=queryBeer.length>=1&&pickedBeer!==beerKey(beerInput,beerType)
+ const [moreQuery,moreSuggestions]=state('')
+ const showMoreKey=beerType+'|'+queryBeer
  const suggestions=new Map<string,Item>()
 
  if(showSuggestions)for(const item of list)if(item.beer_type===beerType&&item.beer&&item.kind!=='comment'){
  const name=item.beer.trim().replace(/\s+/g,' '),norm=name.toLocaleLowerCase('ru-RU')
  const key=norm+'|'+(item.beer_type||'')
- if(norm.includes(queryBeer)&&!suggestions.has(key))suggestions.set(key,item)
+ if(searchProduct(item.beer!,[],queryBeer)&&!suggestions.has(key))suggestions.set(key,item)
  }
  if(showSuggestions)for(const product of catalog){if(product.beer_type!==beerType)continue;const norm=product.name.trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU'),key=norm+'|'+(product.beer_type||'');if(searchProduct(product.name,product.aliases||[],queryBeer)&&!suggestions.has(key))suggestions.set(key,{beer:product.name,beer_type:product.beer_type} as Item)}
  const filledVolume=React.useRef('')
@@ -680,8 +729,8 @@ function Club({id}:{id:string}){
  {msg&&<p role="status">{msg}</p>}
  {comments.get(thread)?.map(card)}
  </>:<>
- {page===0&&<div className="heading"><h1>Лента</h1></div>}<div className={'heading'+(page===0?' feed-heading':'')}>{page===0&&<button type="button" className="refresh" onClick={()=>add('checkin')} aria-label="Добавить событие"><Plus size={20}/></button>}{page===0&&<details className="event-filter"><summary>{eventFilter.length===eventTypes.length?'Все события':`События · ${eventFilter.length} из ${eventTypes.length}`} <span aria-hidden="true"><ChevronDown size={16}/></span></summary><div className="event-filter-menu" role="group" aria-label="Фильтр событий"><label><input type="checkbox" aria-label="Все события" checked={eventFilter.length===eventTypes.length} onChange={e=>setEventFilter(e.target.checked?eventTypes.map(([kind])=>kind):[])}/>Все события</label>{eventTypes.map(([kind,name])=><label key={kind}><input type="checkbox" aria-label={name} checked={eventFilter.includes(kind)} onChange={e=>setEventFilter(current=>e.target.checked?[...current,kind]:current.filter(x=>x!==kind))}/>{name}</label>)}</div></details>}{page!==0&&<h1>{page===3?user?.nickname||'Профиль':page===2?'Добавить':page===0?'Лента':page===4?'Каталог пива':page===5?'Пивомер':page===6?'Хочу попробовать':labels[page]}</h1>}
- {page===0&&<button className="refresh" onClick={()=>{M('');void load()}} disabled={loading} aria-label="Обновить ленту"><RefreshCw size={18}/></button>}</div>
+ <div className={'heading'+(page===0?' feed-heading':'')}>{page===0&&<button type="button" className="refresh" onClick={()=>add('checkin')} aria-label="Добавить событие"><Plus size={20}/></button>}{page===0&&<><h1>Лента</h1><details className="event-filter" onKeyDown={e=>{if(e.key==='Escape'){e.currentTarget.open=false;e.currentTarget.querySelector('summary')?.focus()}}}><summary aria-label={'Фильтр событий · '+eventFilter.length+' из '+eventTypes.length} className={eventFilter.length===eventTypes.length?'':'filtered'}><SlidersHorizontal size={20}/></summary><div className="event-filter-menu" role="group" aria-label="Фильтр событий"><label><input type="checkbox" aria-label="Все события" checked={eventFilter.length===eventTypes.length} onChange={e=>setEventFilter(e.target.checked?eventTypes.map(([kind])=>kind):[])}/>Все события</label>{eventTypes.map(([kind,name])=><label key={kind}><input type="checkbox" aria-label={name} checked={eventFilter.includes(kind)} onChange={e=>setEventFilter(current=>e.target.checked?[...current,kind]:current.filter(x=>x!==kind))}/>{name}</label>)}</div></details></>}{page!==0&&<h1>{page===3?user?.nickname||'Профиль':page===2?'Добавить':page===0?'Лента':page===4?'Каталог пива':page===5?'Пивомер':page===6?'Хочу попробовать':labels[page]}</h1>}
+ </div>{page===0&&<FeedPull busy={loading} refresh={()=>{M('');return load()}}/>}
  {page===0&&notices.length>0&&<details className="market110" onToggle={e=>{if(e.currentTarget.open){const keys=notices.map(n=>n.key);Seen(keys);try{localStorage.setItem(seenKey,JSON.stringify(keys))}catch{}}}}><summary>Ответы и реакции <b>{unseen?'+'+unseen:''}</b></summary>{notices.map(n=><button key={n.key} onClick={()=>{T(n.parent);M('');window.scrollTo(0,0)}}>{n.text}</button>)}</details>}
 
  {page===3&&who===id&&user?.admin&&<DotPanel db={db}/> }
@@ -698,11 +747,11 @@ function Club({id}:{id:string}){
  {page===2?<><div hidden={addingCard}><div hidden={!!pendingDraft}><div className="filters modes" role="group" aria-label="Тип события">{(['checkin','rating','review'] as const).map((k,i)=><button key={k} disabled={busy} aria-pressed={mode===k} onClick={()=>{M('');modeTo(k);if(k==='review'&&prior){R(Number(prior.rating));setBeerType(prior.beer_type||'');setPrefilled(beerInput)}}}>{React.createElement([Beer,Star,NotebookPen][i],{size:18,'aria-hidden':true})}{['Отметка','Оценка','Обзор'][i]}</button>)}</div>
  </div>{pendingDraft&&<section className="card draft"><b>Черновик · {pendingDraft.fields.beer||"Без названия"}</b><button className="cta" onClick={()=>resume(pendingDraft)}>Продолжить</button><button onClick={clearDraft}>Удалить черновик и начать новую запись</button></section>}{draftWarning&&<p role="alert">{draftWarning}</p>}<form style={pendingDraft?{display:"none"}:undefined} key={seed?.token||"new"} ref={formRef} className="composer" onInput={()=>queueMicrotask(remember)} onSubmit={post}><fieldset className="draft-fields" disabled={busy||!!pendingDraft}><DrinkType value={beerType} initial={drink} change={type=>{if(type===beerType)return;clearRememberedVolume();clearAutoFields();pickBeer('');setPrefilled('');Drink('');setBeerType(type)}}/><label>{beerType==='other'?'Название напитка':mode==='review'?'Название пива':'Какое пиво?'}<input required name="beer" maxLength={90} value={beerInput} onChange={e=>{pickBeer('');clearRememberedVolume();clearAutoFields();setBeerInput(e.target.value);setPrefilled('');}} placeholder={beerType==='other'?'Название напитка':mode==='review'?'Название пива':'Название пива и страна'}/></label>
 
- {showSuggestions&&<div className="beer-suggestions"><p>{!catalogLoaded?'Ищем в каталоге…':catalogError?'Не удалось загрузить каталог. Можно повторить поиск или ввести название вручную.':suggestions.size?'Выберите напиток из клуба':'В клубе пока нет такого напитка'}</p>{[...suggestions.entries()].slice(0,6).map(([key,item])=>{const product=catalog.find(p=>beerKey(p.name,p.beer_type)===beerKey(item.beer!,item.beer_type));return <button className="suggestion-card" key={key} type="button" onClick={()=>{pickBeer(key);clearRememberedVolume();setBeerInput(item.beer!);setBeerType(item.beer_type||'');setPrefilled('');if(mode==='checkin')chooseRecent(item);fillCatalogFields(item)}}><BeerThumb product={product}/><span className="suggestion-info"><b>{item.beer}</b><small>{[product?.brewery,product?.style,product?.abv!=null?formatAbv(product):null,item.beer_type==='other'?'Другое':item.beer_type==='nonalcoholic'?'Б/А':item.beer_type==='alcoholic'?'Алкогольное':'Тип не указан'].filter(Boolean).join(' · ')}</small></span><ArrowRight size={16}/></button>})}{catalogError&&<button type="button" onClick={()=>void loadCatalog()}>Повторить загрузку</button>}{catalogLoaded&&!catalogError&&<button type="button" className="create-card-link" onClick={()=>{setAddingCard(true);window.scrollTo(0,0)}}>＋ Не нашли? Создать карточку</button>}</div>}
+ {showSuggestions&&<div className="beer-suggestions"><p>{!catalogLoaded?'Ищем в каталоге…':catalogError?'Не удалось загрузить каталог. Можно повторить поиск или ввести название вручную.':suggestions.size?'Выберите напиток из клуба':'В клубе пока нет такого напитка'}</p>{[...suggestions.entries()].sort(([,a],[,b])=>searchRank(a.beer!,queryBeer)-searchRank(b.beer!,queryBeer)).slice(0,moreQuery===showMoreKey?undefined:6).map(([key,item])=>{const product=catalog.find(p=>beerKey(p.name,p.beer_type)===beerKey(item.beer!,item.beer_type));return <button className="suggestion-card" key={key} type="button" onClick={()=>{pickBeer(key);clearRememberedVolume();setBeerInput(item.beer!);setBeerType(item.beer_type||'');setPrefilled('');if(mode==='checkin')chooseRecent(item);fillCatalogFields(item)}}><BeerThumb product={product}/><span className="suggestion-info"><b>{item.beer}</b><small>{[product?.brewery,product?.style,product?.abv!=null?formatAbv(product):null,item.beer_type==='other'?'Другое':item.beer_type==='nonalcoholic'?'Б/А':item.beer_type==='alcoholic'?'Алкогольное':'Тип не указан'].filter(Boolean).join(' · ')}</small></span><ArrowRight size={16}/></button>})}{suggestions.size>6&&moreQuery!==showMoreKey&&<button type="button" className="create-card-link" onClick={()=>moreSuggestions(showMoreKey)}>Все результаты · {suggestions.size}</button>}{catalogError&&<button type="button" onClick={()=>void loadCatalog()}>Повторить загрузку</button>}{catalogLoaded&&!catalogError&&<button type="button" className="create-card-link" onClick={()=>{setAddingCard(true);window.scrollTo(0,0)}}>＋ Не нашли? Создать карточку</button>}</div>}
  {mode==='review'&&prior&&<div className="previous-rating"><p>Ваша последняя оценка: {prior.rating} / 10</p>{prefilled!==beerInput&&<button type="button" onClick={usePrevious}>Подставить оценку</button>}{prefilled===beerInput&&<small>Оценка подставлена, её можно изменить.</small>}</div>}
  {!queryBeer&&mode==='checkin'&&repeatItem&&!seed&&(beerType!=='other'||repeatItem.drink_type)&&<button className="repeat110" type="button" disabled={busy} onClick={()=>repeat(repeatItem)}>Бахнул снова · {repeatItem.beer} · {repeatItem.quantity||1} порц.{repeatItem.consumed_volume_ml?' × '+repeatItem.consumed_volume_ml+' мл':''}</button>}
  {!queryBeer&&recentCheckins.size>0&&<div className="recent-drinks"><p>Недавние напитки</p><div>{[...recentCheckins.entries()].slice(0,6).map(([key,item])=><button type="button" key={key} onClick={()=>chooseRecent(item)}>{item.beer}{item.beer_type==='nonalcoholic'?' · Б/А':''}</button>)}</div></div>}
- {mode==='checkin'&&<div className="fields consumption-fields"><label>Объём одной порции, мл<input type="number" name="consumed_volume_ml" min="1" max="100000" inputMode="numeric" onChange={()=>{filledVolume.current=''}} placeholder="500"/></label><label>Количество порций<input type="number" name="quantity" min="1" max="1000" defaultValue="1" inputMode="numeric"/></label><div className="vol110">{[330,450,500,1000].map(n=><button type="button" key={n} onClick={()=>setVolume(n)}>{n===1000?'1 л':n+' мл'}</button>)}</div><label className="consumption-date">Дата и время<input type="datetime-local" name="consumed_at" defaultValue={localDateTime(new Date())}/></label><p>Объём необязателен. Укажи его, чтобы учитывать литры.</p></div>}
+ {mode==='checkin'&&<div className="fields consumption-fields"><label>Объём одной порции, мл<input type="number" name="consumed_volume_ml" min="1" max="100000" inputMode="numeric" onChange={()=>{filledVolume.current=''}} placeholder="500"/></label><label>Количество порций<input type="number" name="quantity" min="1" max="1000" defaultValue="1" inputMode="numeric"/></label><div className="vol110">{[330,500,1000].map(n=><button type="button" key={n} onClick={()=>setVolume(n)}>{n===1000?'1 л':n+' мл'}</button>)}</div><label className="consumption-date">Дата и время<input type="datetime-local" name="consumed_at" defaultValue={localDateTime(new Date())}/></label><p>Объём необязателен. Укажи его, чтобы учитывать литры.</p></div>}
  <ReviewFields initial={seed?.fields.photo||""} changed={remember} other={beerType==="other"} active={mode==='review'}/>
  <label hidden={mode!=='review'} style={{display:mode==='review'?'block':'none'}}>Особенность<textarea required={mode==='review'} name="note" rows={4} maxLength={800} placeholder="Чем запомнилось?"/></label>
  {mode!=='checkin'&&<label>Оценка <strong className="float-right">{rating.toFixed(1).replace('.',',')} / 10</strong>
