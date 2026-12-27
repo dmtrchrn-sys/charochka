@@ -6,7 +6,7 @@ type WallItem={owners?:number,total?:number,done?:number,goal?:number,achievemen
 type Favorite={slot:number,honor_id:string}
 type Props={header:(status:React.ReactNode)=>React.ReactNode,db:any,profileId:string,own:boolean}
 
-function HonorIcon({item}:{item:WallItem}){return <Badge code={item.achievement_id} earned={!!item.earned_at}/>}
+function HonorIcon({item}:{item:WallItem}){return <Badge code={item.achievement_id}/>}
 
 function WallCard({item,own,onVisible,onFavorite,selected,busy}:{item:WallItem,own:boolean,onVisible:(id:string)=>void,onFavorite:(id:string)=>void,selected:boolean,busy:boolean}){
  const ref=useRef<HTMLDivElement>(null)
@@ -23,10 +23,10 @@ function WallCard({item,own,onVisible,onFavorite,selected,busy}:{item:WallItem,o
  },[isNew,item.achievement_id,onVisible])
  return <article className={'honor-card'+(isNew?' honor-new':'')} ref={ref}>
   <HonorIcon item={item}/>
-  {isNew&&<small>Новое</small>}<b>{item.name}</b><small>{item.description}</small>
-  {!!item.total&&item.owners!=null&&<small className="rarity">{item.owners===0?'Пока ни у кого':item.owners/item.total<=.1?'Очень редкое':item.owners/item.total<=.3?'Редкое':'Участники'} · {Math.round(item.owners*100/item.total)}%</small>}
-  <small>Получено {new Date(item.earned_at!).toLocaleDateString('ru-RU')}</small>
-  {own&&<button type="button" disabled={busy} aria-pressed={selected} onClick={()=>onFavorite(item.achievement_id)}>{selected?'★ В статусе':'☆ В статус'}</button>}
+  <div className="award-copy"><b>{item.name}{isNew&&<em>Новое</em>}</b><small>{item.description}</small>
+  <div className="award-meta">{!!item.total&&item.owners!=null&&<small className="rarity">{item.owners===0?'Пока ни у кого':item.owners/item.total<=.1?'Очень редкое':item.owners/item.total<=.3?'Редкое':'Участники'} · {Math.round(item.owners*100/item.total)}%</small>}
+  <small>{new Date(item.earned_at!).toLocaleDateString('ru-RU')}</small></div></div>
+  {own&&<button type="button" disabled={busy} aria-label={(selected?"Убрать из статуса: ":"В статус: ")+item.name} aria-pressed={selected} onClick={()=>onFavorite(item.achievement_id)}>{selected?'★':'☆'}</button>}
  </article>
 }
 

@@ -273,7 +273,7 @@ main button.mt-5{min-height:44px;padding:8px 16px;justify-content:center;border-
 .dot-prices summary span+span{text-align:right}
 .dot-prices summary:after{content:'';width:7px;height:7px;border:solid #ffc460;border-width:0 2px 2px 0;transform:rotate(45deg);margin-right:3px}
 .dot-prices details[open] summary:after{transform:rotate(225deg)}
-.badge-art{flex:none;display:inline-grid;place-items:center;width:52px;height:52px;border-radius:38%;color:#fff5d2;background:linear-gradient(140deg,hsl(var(--hue) 80% 58%),hsl(var(--hue) 64% 22%));border:1px solid #fff8;box-shadow:inset 0 2px 6px #fffd,0 4px 14px #0004}
+.badge-art{flex:none;display:inline-grid;place-items:center;width:58px;height:58px;border-radius:16px;background:#100e0d99;box-shadow:inset 0 1px 2px #0003}.badge-art img{width:80%;height:80%;object-fit:contain}
 .badge-art[aria-label="Не получено"]{filter:saturate(.25);opacity:.7}
 .favorite-honors .badge-art{width:34px;height:34px}
 .favorite-honors .badge-art svg{width:20px}
@@ -317,3 +317,19 @@ progress{accent-color:#ffbf4b;width:100%;height:9px}
 .wall-section .honor-card button{width:100%;padding:6px 2px;font-size:13px}
 .wall-section .honor-card button[aria-pressed=true]{color:#ffda84;background:#ffc24818;border-color:#f4b34788}
 .wall-help{font-size:14px;line-height:1.5;margin:14px 0}
+
+.wall-section .honor-grid{grid-template-columns:minmax(0,1fr);gap:0}
+.club .wall-section .honor-card{display:flex;flex-direction:row;align-items:center;padding:14px 0;gap:12px;background:none;border:0;border-radius:0;box-shadow:none}
+.club .wall-section .honor-card+.honor-card{border-top:1px solid #ffffff14}
+.award-copy{flex:1;min-width:0;display:grid;gap:4px;line-height:1.3}
+.award-copy b{font-size:16px;color:#fff7ea}
+.award-copy em{display:inline-block;vertical-align:middle;margin-left:6px;color:#ffd785;font:600 11px system-ui}
+.award-copy small{font-size:14px;color:#d4c9bc}
+.award-meta{display:flex;flex-wrap:wrap;gap:2px 9px}
+.award-meta small,.award-meta small.rarity{font-size:11px;color:#b4a895}
+.club .wall-section .honor-card button{flex:none;width:44px;height:44px;margin:0;padding:0;font:24px/1 system-ui;display:grid;place-items:center;color:#eadfcf}
+.club .wall-section .honor-card button[aria-pressed=true]{color:#ffcc63}
+.club .wall-section .honor-card button:disabled:not([aria-pressed=true]){opacity:.4}
+.pivatar-status .badge-art{background:none;box-shadow:none}
+.pivatar-status .badge-art img{width:94%;height:94%}
+@media(max-width:360px){.club .wall-section .honor-card{gap:8px}.honor-card .badge-art{width:46px;height:46px;border-radius:12px}.award-copy b{font-size:14px}.award-copy small{font-size:13px}.award-meta small{font-size:11px}}

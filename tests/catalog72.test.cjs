@@ -4,5 +4,6 @@ for(const s of ['baltika7','балтика 7','балтика №7','балткa
 assert(searchProduct('Guinness Draught',[],'гиннесс'))
 assert(!searchProduct('Bud',[],'IPA'))
 const badges=fs.readFileSync('Badges.tsx','utf8')
-const icons=require('../catalog/release50.public.json').items.map(x=>badges.match(new RegExp(x.id+':(\\w+)'))[1])
+assert(badges.includes('honor-art/')&&badges.includes('encodeURIComponent(code)'))
+const icons=require('../catalog/release50.public.json').items.map(x=>fs.readFileSync('honor-art/'+x.id+'.svg','utf8'))
 assert.equal(new Set(icons).size,50)
