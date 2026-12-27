@@ -13,5 +13,5 @@ export function matchesText(raw:string,q:string){
 export const alias:Record<string,string>={bud:'бад',heineken:'хайнекен',guinness:'гиннесс',spaten:'шпатен',kozel:'козел',hoegaarden:'хугарден',stella:'стелла',paulaner:'пауланер',tuborg:'туборг',krusovice:'крушовице',carlsberg:'карлсберг'}
 export function searchProduct(name:string,fields:(string|null|undefined)[],q:string){
  const word=q.trim()
- return !word||[name,...fields].some(x=>x&&matchesText(x,word))||Object.entries(alias).some(([en,ru])=>name.toLowerCase().includes(en)&&matchesText(ru,word))
+ return !word||word.length>=5&&name.split(/[^а-яёa-z0-9]+/i).some(token=>matchesText(token,word))||[name,...fields].some(x=>x&&matchesText(x,word))||Object.entries(alias).some(([en,ru])=>name.toLowerCase().includes(en)&&matchesText(ru,word))
 }

@@ -1,8 +1,8 @@
 export type Offer={store_name:string,source:string,region:string,package:string,terms:string,ml:number,rub:number,observed:string}
-export function priceGroups(rows:Offer[],moscow:boolean){
+export function priceGroups(rows:Offer[],moscow?:boolean){
  const groups=new Map<string,Map<string,Offer>>()
  for(const row of rows){
-  if(!(moscow?row.region==='Москва':row.region.startsWith('Московская область, '))||!(row.rub>0))continue
+  if(!(moscow===undefined?(row.region==='Москва'||row.region.startsWith('Московская область, ')):moscow?row.region==='Москва':row.region.startsWith('Московская область, '))||!(row.rub>0))continue
   const key=JSON.stringify([row.ml,row.package.trim().toLowerCase(),row.terms.trim().toLowerCase()])
   const stores=groups.get(key)||new Map<string,Offer>()
   const store=row.region+'|'+row.store_name.trim().toLowerCase()

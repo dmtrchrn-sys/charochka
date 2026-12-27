@@ -10,32 +10,37 @@ function Addresses({offers,children}:{offers:Offer[],children:(o:Offer)=>React.R
  return <>{offers.length>=6&&<input type="search" aria-label="Поиск по адресу или магазину" placeholder="Город, улица или магазин" value={q} onChange={e=>set(e.target.value)}/>}{matches.map(children)}{!matches.length&&<button type="button" onClick={()=>set('')}>Ничего не найдено · Сбросить</button>}</>
 }
 export function DotPrices({db,id}:{db:any,id:string}){
- const [limited,partial]=useState(false)
- const [rows,setRows]=useState<Offer[]|null>(null),[failed,fail]=useState(false),[retry,again]=useState(0)
- useEffect(()=>{let active=true
- async function fetchPrices(){
-  try{const [{data,error},extra]=await Promise.all([db.rpc('dot_offers',{p_product:id}),db.rpc('dot_estimates',{p_product:id})])
-   if(error)throw error
-   if(active){setRows([...(data||[]),...(extra.data||[])]);partial(!!extra.error)}
-  }catch{if(active)fail(true)}
- }
- void fetchPrices()
- return ()=>{active=false}
- },[id,retry])
- return <section className="dot-prices" aria-label="Цены в магазинах"><h2>Цены в магазинах</h2>
- {failed?<button onClick={()=>{fail(false);again(retry+1)}}>Не удалось загрузить цены · Повторить</button>:!rows?<p>Загружаем цены…</p>:<>
- <p>Последние 30 дней · за одну упаковку</p>
- {['Москва','Московская область'].map((area,i)=>{
- const groups=priceGroups(rows.filter(o=>o.terms!=='ориентир сети'),i===0)
- const estimates=priceGroups(rows.filter(o=>o.terms==='ориентир сети'),i===0)
- return <div key={area}><h3>{area}</h3>
- {!groups.length&&<small>Пока нет подтверждённых цен</small>}
- {groups.map(({key,offers,median,first})=><details key={key}><summary>
- <span>{first.ml} мл · {first.package}<small>{first.terms} · {offers.length===1?'1 магазин':'магазинов: '+offers.length}</small></span>
- <span><strong>{money(median)}</strong><small>{offers.length>1?'Медиана':'Цена'}</small></span></summary>
- <Addresses offers={offers}>{o=><div className="dot-offer" key={o.region+o.store_name}><span>{store(o.store_name)}<small>{i&&!o.store_name.includes('Московская область,')?o.region.replace('Московская область, ','')+' · ':''}{o.ml} мл · {date(o.observed)}</small></span><span><b>{money(Number(o.rub))}</b>{(o.source.startsWith("https://amwine.ru/catalog/pivo/")||o.source.startsWith("https://mestopivo.ru/assortment/"))&&<small><a href={o.source} target="_blank" rel="noreferrer">Источник</a></small>}</span></div>}</Addresses>
- </details>)}
- {limited&&<small>Данные о наличии сети временно недоступны</small>}
- {estimates.map(({key,offers,first})=><details key={key}><summary><span>{first.ml} мл · {first.package}<small>Пробки &amp; Бутылки</small></span><span><strong>от {money(Number(first.rub))}</strong><small>Ориентир сети</small></span></summary><p>На сайте указана общая цена. В этих магазинах товар отмечен в наличии. Уточните цену на месте.</p><Addresses offers={offers}>{o=><div className="dot-offer" key={o.region+o.store_name}><span>{o.region}<small>{o.store_name} · {date(o.observed)}</small></span>{o.source.startsWith("https://probkibutylki.ru/shop/pivo/")&&<a href={o.source} target="_blank" rel="noreferrer">Источник</a>}</div>}</Addresses></details>)}
- </div>})}</>}</section>
+ const [rows,setRows]=useState<Offer[]>([])
+ const [stock,setStock]=useState<Map<string,string>|null>(null)
+ const [failed,fail]=useState(false)
+ const [opened,open]=useState(false)
+ useEffect(()=>{
+  let active=true
+  db.rpc('dot_offers',{p_product:id}).then(({data,error}:any)=>{if(active&&!error)setRows(data||[])})
+  return ()=>{active=false}
+ },[id])
+ useEffect(()=>{
+  if(!opened)return
+  let active=true
+  setStock(null);fail(false)
+  db.rpc('in_stock110',{p_product:id}).then(({data,error}:any)=>{
+   if(!active)return
+   if(error)fail(true)
+   else setStock(new Map((data||[]).map((r:any)=>[r.source+'|'+r.store_name+'|'+r.observed,r.checked])))
+  })
+  return ()=>{active=false}
+ },[opened,id])
+ const groups=priceGroups(rows.filter(o=>o.terms!=='ориентир сети'))
+ const primary=groups.find(g=>g.first.terms==='обычная')||groups[0]
+ if(!primary)return null
+ const lookup=(o:Offer)=>stock?.get(o.source+'|'+o.store_name+'|'+o.observed)
+ const available=groups.flatMap(g=>g.offers).filter(lookup).sort((a,b)=>a.rub-b.rub)
+ return <details className="market110" onToggle={e=>open(e.currentTarget.open)}>
+ <summary><span><b>≈ {money(primary.median)}</b> · {primary.first.ml} мл{primary.first.terms!=='обычная'?' · '+primary.first.terms:''}</span><strong>Где купить</strong></summary>
+ {opened&&<div><small>Медиана за 30 дней · {primary.first.package}. Наличие по данным магазинов за последние сутки.</small>
+ {failed?<p>Не удалось проверить наличие. Откройте список повторно.</p>:!stock?<p>Проверяем наличие…</p>:!available.length?<p>Свежих подтверждений наличия пока нет.</p>:
+ <Addresses offers={available}>{o=><a className="dot-offer" key={[o.source,o.store_name,o.ml,o.package].join('|')} href={o.source} target="_blank" rel="noreferrer">
+ <span>{store(o.store_name).replace('Московская область, ','')}<small>{o.ml} мл · {o.package} · цена на {date(o.observed)}</small>
+ <small>Проверено {new Date(lookup(o)!).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</small></span><b>{money(Number(o.rub))}</b></a>}</Addresses>}
+ </div>}</details>
 }

@@ -7,3 +7,6 @@ assert.equal(priceGroups(a,true)[0].median,95)
 assert.equal(priceGroups(a.concat(make('Г',900)),true)[0].median,101)
 assert.equal(priceGroups(a,false)[0].median,90)
 assert.equal(priceGroups([],false).length,0)
+
+assert.equal(priceGroups(a)[0].median,90)
+assert.equal(priceGroups(a)[0].offers.length,3)
