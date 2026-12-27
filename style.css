@@ -191,3 +191,30 @@ nav button:nth-child(3) span{background:#ffb744;color:#241709}
 .honor-results{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;flex-wrap:wrap}.honor-results button{color:#ffbd52;min-height:44px}.statistics input[type=search]{width:100%;min-width:0}
 
 .catalog-options select{display:block;width:100%;min-height:44px;background:#24211d;color:#f8edd9;border:1px solid #594938;border-radius:16px;padding:9px;color-scheme:dark}.catalog-range{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;align-items:end}.catalog-range input{width:100%;min-width:0}.catalog-options button{min-height:44px;color:#ffbd52}
+
+/* Amber glass */
+:root{--rim:inset 0 1px 0 #fff7df30,inset 0 -1px 0 #ffffff08;--glass:linear-gradient(145deg,#fff5d810,transparent 52%,#ffc46508),#201e1bbb}
+body{background:#141412;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;isolation:isolate}
+body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 430px 520px at calc(50% + 215px) 0%,#a866205c,transparent 85%),radial-gradient(ellipse 390px 430px at calc(50% - 240px) 44%,#60342466,transparent 83%),radial-gradient(ellipse 360px 240px at 55% 105%,#ae671737,transparent)}
+.club header{padding-bottom:15px;border-color:#fff5df20}
+.brand{gap:12px;font-size:29px;letter-spacing:-1.2px;min-height:48px}
+.brand img,.club-logo{transform:none;border-radius:28%;box-shadow:0 4px 16px #ffad182b,0 1px 3px #0005}
+form,.card,.rank-row,.member,.honor-card{background:var(--glass);border:1px solid #ffffff1c;box-shadow:var(--rim),0 8px 24px #0002}
+.rank-row,.member{border-radius:20px}
+p,small{color:#d1c9bc}
+.filters button,.refresh,.event-filter summary{box-shadow:var(--rim);background-color:#ffffff09;border-color:#ffffff24}
+.filters [aria-pressed=true],.event-filter summary{color:#ffda86;background:linear-gradient(140deg,#ffce6338,#f19a1217);border-color:#ffd17369}
+input:not([type=checkbox],[type=radio],[type=range]),textarea{background:#0d0c0b80;box-shadow:inset 0 2px 5px #0002;border-color:#fff3d326}
+nav,.event-filter-menu{background:linear-gradient(135deg,#fff9df14,transparent 46%,#ffce7910),#201e1bf5;box-shadow:var(--rim),0 10px 32px #0006;border:1px solid #fff6e22e}
+nav{bottom:max(12px,env(safe-area-inset-bottom));width:calc(100% - 24px);padding:7px 5px;border-radius:36px;z-index:5}
+nav button{border-radius:28px;justify-content:center;min-height:57px;gap:1px;color:#e3dcd0;font-weight:500;font-size:clamp(10px,2.7vw,12px)}
+nav [aria-current]{background:linear-gradient(145deg,#fff6db24,#ffffff0d);box-shadow:var(--rim);color:#ffd377}
+nav [aria-current] span{background:none}
+nav button:nth-child(3) span,.cta{background:linear-gradient(160deg,#ffe98b,#ffbd32 55%,#ffa318);color:#351e05;box-shadow:inset 0 1px 2px #fffacc,0 3px 14px #ec921831}
+nav button:nth-child(3) span{border-radius:20px}
+.cta{border-radius:24px}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+nav,.event-filter-menu{background-color:#201e1bbb;-webkit-backdrop-filter:blur(26px) saturate(155%);backdrop-filter:blur(26px) saturate(155%)}
+}
+@media(prefers-reduced-transparency:reduce){nav,.event-filter-menu,form,.card,.rank-row,.member,.honor-card{background:#25221e;-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media(prefers-reduced-motion:no-preference){button{transition:transform .16s ease,background-color .2s ease}button:active:not(:disabled){transform:scale(.975)}}

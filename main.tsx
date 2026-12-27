@@ -31,7 +31,7 @@ function Login(){
  }catch{M('Нет связи с клубом. Повторите попытку.')}finally{B(false)}
  }
  return <main className="min-h-[100svh] grid content-center text-center max-w-md">
- <img className="mx-auto w-20 -rotate-6" src="icon.svg" alt=""/>
+ <img className="mx-auto w-20 club-logo" src="mug-192.png" alt=""/>
  <h1 className="text-5xl mt-5">Чарочка</h1><p className="tracking-[.24em] text-xs mt-3 uppercase">Закрытый пивной клуб</p>
  <form onSubmit={submit} className="text-left mt-8">
  <h2>{join?'Вступить в клуб':'Вход в клуб'}</h2>
@@ -647,7 +647,7 @@ function Club({id}:{id:string}){
  {r.author===id&&<EntryActions item={r} onEdit={()=>setEditing(r)} onRemoved={async()=>{await load();if(thread===r.id)T('')}}/>}</>}</div>}
  const me=person(id)?.nickname||'Я'
  return <main className="club">
- <header><button className="brand" onClick={()=>go(0)}><img width="34" src="icon.svg" alt=""/>Чарочка</button>
+ <header><button className="brand" onClick={()=>go(0)}><img width="42" height="42" src="mug-180.png" alt=""/>Чарочка</button>
  <button aria-label="Мой профиль" onClick={()=>go(3)}><Avatar name={me} avatar={person(id)?.avatar} photo={person(id)?.avatar_photo}/></button></header>
  {failed&&<button className="my-4" onClick={load}>Не удалось обновить ленту. Повторить</button>}
  {selectedBeer?<BeerDetail catalog={catalog} backLabel={thread?'Обсуждение':page===0?'Лента':page===3?'Профиль':page===6?'Хочу попробовать':page===1&&clubTab===1?'Рейтинг':page===1&&clubTab===4?'Рекомендации':'Каталог'} wish={wishes.some(x=>beerKey(x.name,x.beer_type)===beerKey(selectedBeer,selectedType))} wishBusy={wishBusy||!wishLoaded} wishError={wishError} toggleWish={toggleWish} userId={id} refresh={loadCatalog} key={selectedBeer} name={selectedBeer} beerType={selectedType} list={list} members={members} card={card} back={()=>setBeer('')} add={add}/>:thread?<><button className="my-5" onClick={()=>{T('');M('')}}>← Назад</button>
