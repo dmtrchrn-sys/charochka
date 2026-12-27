@@ -262,3 +262,14 @@ nav,.event-filter-menu{background-color:#201e1bbb;-webkit-backdrop-filter:blur(2
 .club .catalog-range{gap:10px}
 .club .catalog-range label{font-size:12px}
 main button.mt-5{min-height:44px;padding:8px 16px;justify-content:center;border-radius:24px;box-shadow:var(--rim);border:1px solid #ffffff20;background:#ffffff0a;margin-inline:auto}
+.dot-prices{margin:16px 0;padding:17px;background:var(--glass);border:1px solid #ffffff24;border-radius:22px;box-shadow:var(--rim)}
+.dot-prices p,.dot-prices small{font-size:13px;letter-spacing:0;display:block;line-height:1.45;margin-top:3px}
+.dot-prices h3{margin:16px 0 5px;font-weight:600}
+.dot-prices summary,.dot-offer{display:flex;align-items:center;gap:10px;font-size:14px;padding:12px 0;border-top:1px solid #ffffff1c}
+.dot-prices summary{list-style:none;cursor:pointer}
+.dot-prices span:first-child{flex:1;min-width:0}
+.dot-prices strong,.dot-offer b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.dot-prices strong{font-size:19px}
+.dot-prices summary span+span{text-align:right}
+.dot-prices summary:after{content:'';width:7px;height:7px;border:solid #ffc460;border-width:0 2px 2px 0;transform:rotate(45deg);margin-right:3px}
+.dot-prices details[open] summary:after{transform:rotate(225deg)}
