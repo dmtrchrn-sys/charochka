@@ -1,0 +1,8 @@
+import React from 'react'
+import {Award,NotebookPen,ScrollText,Star,CircleOff,StarHalf,ThumbsUp,Laugh,Flame,Drama,ThumbsDown,CloudRain,Equal,Scale,Reply,UserRound,Wheat,Landmark,Droplets,Castle,Church,Moon,Crown,Gem,Wine,Speech,Sun,Hop,Snowflake,Split,MessagesSquare,Camera,Mountain,MapPin,GlassWater,Shield,Trees,Coffee,Clover,Pyramid,Pizza,Anchor,Ship,Citrus,Compass,TrendingUp,TrendingDown,ClipboardCheck,Trophy,Library,Beer} from 'lucide-react'
+const designs:Record<string,typeof Award>={ach_001:NotebookPen,ach_002:ScrollText,ach_017:Star,ach_018:CircleOff,ach_024:StarHalf,ach_025:ThumbsUp,ach_026:Laugh,ach_027:Flame,ach_028:Drama,ach_029:ThumbsDown,ach_030:CloudRain,ach_019:Equal,ach_023:Scale,ach_031:Reply,ach_049:UserRound,ach_051:Wheat,ach_101:Landmark,ach_volume_total:Droplets,ach_053:Castle,ach_103:Church,ach_055:Moon,ach_105:Crown,ach_057:Gem,ach_107:Wine,ach_059:Speech,ach_109:Sun,ach_061:Hop,ach_111:Snowflake,ach_020:Split,ach_032:MessagesSquare,ach_050:Camera,ach_052:Mountain,ach_102:MapPin,ach_portions_total:GlassWater,ach_054:Shield,ach_104:Trees,ach_056:Coffee,ach_106:Clover,ach_058:Pyramid,ach_108:Pizza,ach_060:Anchor,ach_110:Ship,ach_062:Citrus,ach_112:Compass,ach_expect_above:TrendingUp,ach_expect_below:TrendingDown,ach_review_details:ClipboardCheck,ach_rating_ten:Trophy,ach_catalog_first:Library,ach_checkin_first:Beer}
+export function Badge({code,earned}:{code:string,earned:boolean}){
+ const Icon=designs[code]||Award
+ const hue=(Object.keys(designs).indexOf(code)*47+36)%360
+ return <span role="img" aria-label={earned?'Получено':'Не получено'} className="badge-art" style={{'--hue':hue} as React.CSSProperties}><Icon size={27} strokeWidth={1.8}/></span>
+}

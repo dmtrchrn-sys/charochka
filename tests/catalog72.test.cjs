@@ -1,0 +1,8 @@
+const assert=require('node:assert/strict'),fs=require('fs')
+const {searchProduct}=require('../search.ts')
+for(const s of ['baltika7','балтика 7','балтика №7','балткa 7'])assert(searchProduct('Балтика №7',[],s),s)
+assert(searchProduct('Guinness Draught',[],'гиннесс'))
+assert(!searchProduct('Bud',[],'IPA'))
+const badges=fs.readFileSync('Badges.tsx','utf8')
+const icons=require('../catalog/release50.public.json').items.map(x=>badges.match(new RegExp(x.id+':(\\w+)'))[1])
+assert.equal(new Set(icons).size,50)
