@@ -3,7 +3,7 @@ export const db=createClient('https://ijfflhydkqxjjbdzbrfs.supabase.co','sb_publ
 export type Member={id:string,nickname:string,admin:boolean,avatar?:string,avatar_photo?:string|null}
 export type Review={id:string,beer:string,note:string,rating:number,author:string,created_at:string}
 export type Item={beer_id?:string|null}&Details&Pick<Review,'id'|'author'|'created_at'>&{kind:'review'|'rating'|'comment'|'checkin',beer:string|null,rating:number|null,note:string|null,review_id?:string,parent_event_id?:string,drink_type?:string}
-export type CatalogBeer={aliases?:string[],id:string,name:string,brewery:string|null,country:string|null,style:string|null,abv:number|null,beer_type:string|null,barcode:string|null,photo?:string|null,created_at:string,updated_at:string,created_by:string|null}
+export type CatalogBeer={abv_ceiling?:boolean,aliases?:string[],id:string,name:string,brewery:string|null,country:string|null,style:string|null,abv:number|null,beer_type:string|null,barcode:string|null,photo?:string|null,created_at:string,updated_at:string,created_by:string|null}
 export type Wish={id:string,name:string,beer_type:string|null,created_at:string}
 export const beerKey=(name:string,type?:string|null)=>name.trim().replace(/\s+/g,' ').normalize('NFC').toLocaleLowerCase('ru-RU')+'|'+(type||'')
 export type Details={consumed_volume_ml?:number|null,quantity?:number|null,consumed_at?:string|null,beer_type?:'other'|'alcoholic'|'nonalcoholic'|null,country?:string,brewery?:string,style?:string,price?:number,abv?:number,volume_ml?:number,expectation?:'below'|'met'|'above',has_photo?:boolean}

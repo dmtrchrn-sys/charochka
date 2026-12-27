@@ -1,0 +1,6 @@
+const assert=require('node:assert/strict')
+const {formatAbv}=require('../abv.ts')
+assert.equal(formatAbv({abv:0}),'0%')
+assert.equal(formatAbv({abv:0.5,abv_ceiling:true}),'до 0,5%')
+assert.equal(formatAbv({abv:0.45}),'0,45%')
+assert.equal(formatAbv({abv:null}),'Не указана')

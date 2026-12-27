@@ -285,3 +285,17 @@ progress{accent-color:#ffbf4b;width:100%;height:9px}
 .product-tools button[aria-pressed=true]{background:#ffbf4329;border-color:#ffd56580}
 .product-tools button:disabled{opacity:.55}
 .product-tools small{letter-spacing:0;margin-right:auto}
+.club nav .add-tab{background:none;box-shadow:none;min-width:0;gap:3px;padding:0}
+.club nav .add-tab span{width:36px;height:36px;border-radius:50%;background:linear-gradient(155deg,#ffeb98,#ffb432 72%);color:#341e04;box-shadow:inset 0 1px 1px #fff9,0 2px 9px #ffad2529}
+.club nav .add-tab[aria-current] span{box-shadow:0 0 0 2px #302514,0 0 0 3px #ffcc64,inset 0 1px 2px #fff9}
+.club nav .add-tab:active span{transform:scale(.95)}
+.club .filters.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:22px;background:#1816139c;box-shadow:var(--rim)}
+.club .filters.modes button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;border-radius:18px;min-height:60px;font-weight:600;border:0;box-shadow:none;background:none}
+.club .filters.modes button[aria-pressed=true]{background:linear-gradient(145deg,#ffe298,#ffb739);box-shadow:inset 0 1px 1px #fff8;color:#2e1d09}
+.club nav button:focus-visible{outline:2px solid #ffda84;outline-offset:-2px;border-radius:20px}
+.club nav .add-tab:focus-visible{outline:none}
+.club nav .add-tab:focus-visible span{outline:2px solid #fff;outline-offset:2px}
+@media(max-width:360px){
+ .club nav{width:calc(100% - 12px);padding-inline:3px}
+ .club nav button{font-size:10px;letter-spacing:-.03em}
+}
