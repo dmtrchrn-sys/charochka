@@ -299,3 +299,5 @@ progress{accent-color:#ffbf4b;width:100%;height:9px}
  .club nav{width:calc(100% - 12px);padding-inline:3px}
  .club nav button{font-size:10px;letter-spacing:-.03em}
 }
+
+.draft-fields{display:contents}.draft{display:grid;gap:10px;overflow-wrap:anywhere}.draft button{min-height:44px}.dot-prices input[type=search]{width:100%;font-size:16px;margin:10px 0}

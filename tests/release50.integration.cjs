@@ -17,8 +17,22 @@ const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),path=require('pa
  alter table public.reactions enable row level security;create policy insert_reactions on public.reactions for insert to authenticated with check(author=auth.uid() and club_private.member());create policy update_reactions on public.reactions for update to authenticated using(author=auth.uid()) with check(author=auth.uid());
  grant select,insert on public.reviews,public.club_events to authenticated;grant select,insert,update,delete on public.reactions to authenticated;
  insert into public.members select ('00000000-0000-0000-0000-'||lpad(n::text,12,'0'))::uuid,'Тест '||n,null from generate_series(1,4)n;`);
- const migrations=['event_discussions.sql','favorite_honors.sql','achievement_wall.sql','achievement_review_catalog.sql','achievement_profile.sql','achievement_median.sql','achievement_rating_relations.sql','achievement_discussions.sql','achievement_consumption.sql','achievement_release50.sql','other_drinks.sql'];
+ const migrations=['event_discussions.sql','favorite_honors.sql','achievement_wall.sql','achievement_review_catalog.sql','achievement_profile.sql','achievement_median.sql','achievement_rating_relations.sql','achievement_discussions.sql','achievement_consumption.sql','achievement_release50.sql','other_drinks.sql','release_1_retry.sql'];
  for(const file of migrations)await db.exec(fs.readFileSync(path.join(__dirname,'../migrations',file),'utf8'));
+ await db.exec(`begin;
+ set local request.jwt.claim.sub='00000000-0000-0000-0000-000000000001';
+ set local role authenticated;
+ insert into public.club_events(kind,beer,beer_type,rating,client_request) values ('rating','Тест','alcoholic',8,'11111111-1111-4111-8111-111111111111');
+ insert into public.reviews(beer,beer_type,note,rating,client_request) values ('Тест','alcoholic','Тест',8,'11111111-1111-4111-8111-111111111111');
+ do $$begin begin
+ insert into public.club_events(kind,beer,beer_type,rating,client_request) values ('rating','Тест','alcoholic',8,'11111111-1111-4111-8111-111111111111');
+ raise exception 'duplicate accepted';
+ exception when unique_violation then null;end;end$$;`);
+ const visible=async()=> (await db.query("select submission_saved('11111111-1111-4111-8111-111111111111',true) r,submission_saved('11111111-1111-4111-8111-111111111111',false) e")).rows[0];
+ assert.deepEqual(await visible(),{r:true,e:true});
+ await db.exec("set local request.jwt.claim.sub='00000000-0000-0000-0000-000000000002'");
+ assert.deepEqual(await visible(),{r:false,e:false});
+ await db.exec("rollback");
  await db.exec(`begin;
  set local request.jwt.claim.sub='00000000-0000-0000-0000-000000000001';
  insert into public.beer_catalog(beer_type,style) values ('other','Сок');
