@@ -30,5 +30,12 @@ const {PGlite}=require('@electric-sql/pglite'),fs=require('node:fs'),assert=requ
  assert.equal((await rows("delete from reviews returning id")).length,1)
  assert.equal((await rows('delete from club_events returning id')).length,2)
  assert.deepEqual(await rows('select kind from club_events'),[{kind:'checkin'}])
+ await db.exec("reset role")
+ await db.exec(fs.readFileSync(require.resolve('../migrations/moderate_checkins.sql'),'utf8'))
+ await db.exec("set role authenticated;set request.jwt.claim.sub='00000000-0000-0000-0000-000000000002'")
+ assert.equal((await rows("delete from club_events returning id")).length,0)
+ await db.exec("set request.jwt.claim.sub='00000000-0000-0000-0000-000000000001'")
+ assert.equal((await rows("update club_events set note='проверка' returning id")).length,1)
+ assert.equal((await rows("delete from club_events returning id")).length,1)
  }finally{await db.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

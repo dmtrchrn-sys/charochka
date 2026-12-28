@@ -116,7 +116,7 @@ function ReviewFields({active}:{active:boolean}){
  </div></fieldset>
 }
 
-const actions={review:'Опубликовал обзор',rating:'Оценил пиво',checkin:'Бахнул пивка',comment:'Оставил комментарий'}
+const actions={review:'Выложил обзор',rating:'Оценил пиво',checkin:'Бахнул пивка',comment:'Оставил комментарий'}
 const reactionIcons:Record<string,string>={'разъеб':'🔥','угар':'😂','согласен':'🤝','не согласен':'👎','клоун':'🤡','провал':'💩'}
 type ReactionRow={author:string,reaction:string,review_id?:string,event_id?:string}
 const ReactionsContext=React.createContext({viewer:'',rows:new Map<string,ReactionRow[]>(),reload:async()=>{},error:false})
@@ -734,7 +734,7 @@ function Club({id}:{id:string}){
  if(!comments.has(parent))comments.set(parent,[])
  comments.get(parent)!.push(r)
  }}
- function card(r:Item){return <div key={r.id}>{editing?.id===r.id?<EditEntry linked={!!r.beer&&productsByKey.has(beerKey(r.beer,r.beer_type))} approveScore={approveScore} item={r} onCancel={()=>setEditing(null)} onSaved={async deleted=>{await load();if(deleted&&thread===r.id)T('')}}/>:<><EventCard controls={(r.author===id||person(id)?.admin&&r.kind!=='checkin')?<EntryActions item={r} onEdit={()=>setEditing(r)} onRemoved={async()=>{await load();if(thread===r.id)T('')}}/>:null} key={r.id} r={r} name={person(r.author)?.nickname||'Участник'} avatar={person(r.author)?.avatar} photo={person(r.author)?.avatar_photo} product={r.beer?productsByKey.get(beerKey(r.beer,r.beer_type)):undefined} open={()=>go(3,r.author)} openProduct={()=>r.beer&&openBeer(r.beer,r.beer_type)} thread={!!thread} ownEvent={r.author===id}
+ function card(r:Item){return <div key={r.id}>{editing?.id===r.id?<EditEntry linked={!!r.beer&&productsByKey.has(beerKey(r.beer,r.beer_type))} approveScore={approveScore} item={r} onCancel={()=>setEditing(null)} onSaved={async deleted=>{await load();if(deleted&&thread===r.id)T('')}}/>:<><EventCard controls={(r.author===id||person(id)?.admin)?<EntryActions item={r} onEdit={()=>setEditing(r)} onRemoved={async()=>{await load();if(thread===r.id)T('')}}/>:null} key={r.id} r={r} name={person(r.author)?.nickname||'Участник'} avatar={person(r.author)?.avatar} photo={person(r.author)?.avatar_photo} product={r.beer?productsByKey.get(beerKey(r.beer,r.beer_type)):undefined} open={()=>go(3,r.author)} openProduct={()=>r.beer&&openBeer(r.beer,r.beer_type)} thread={!!thread} ownEvent={r.author===id}
  discuss={()=>{setBeer('');T(r.id);M('');window.scrollTo(0,0)}} parent={reviews.get(r.review_id||r.parent_event_id||'')} count={comments.get(r.id)?.length||0}/>
 </>}</div>}
  const repeatItem=list.find(r=>r.author===id&&r.kind==='checkin'&&r.beer&&r.beer_type===beerType)

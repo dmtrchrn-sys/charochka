@@ -596,7 +596,7 @@ main.club{padding-top:calc(12px + env(safe-area-inset-top))}
 .club .entry-more summary{display:grid;place-items:center;list-style:none;color:#ffcd7e;cursor:pointer;width:32px;min-height:40px}
 .entry-more summary::-webkit-details-marker{display:none}
 .entry-pop{position:absolute;right:0;top:100%;z-index:25;min-width:155px;width:max-content;max-width:min(260px,73vw);background:#27211d;border:1px solid #ffffff27;border-radius:16px;padding:6px;box-shadow:0 8px 30px #0008}
-.club .entry-pop .entry-action-buttons{display:grid;margin:0;gap:4px}
+.club .entry-pop .entry-action-buttons{display:grid;grid-template-columns:minmax(0,1fr);justify-content:stretch;margin:0;gap:4px}
 .club .entry-pop .entry-action-buttons button{width:100%;border-radius:12px}
 .club .entry-pop:has(.delete-confirm) .entry-action-buttons{display:none}
 .club .entry-pop .delete-confirm{margin:0;padding:8px}
@@ -673,7 +673,9 @@ main.club{padding-top:calc(12px + env(safe-area-inset-top))}
  .club .heading .presence170,.club .heading .last-seen170{font-size:11px}
 }
 
-.club .event-actions button:last-child{margin-left:auto}
+.club .event-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.club .event-actions button{width:100%;padding-inline:4px;min-height:44px;font-size:clamp(13px,3.6vw,14px)}
+.club .event-actions button:last-child{grid-column:2}
 .club .review.event160 .byline:has(.action){grid-template-columns:minmax(0,1fr) minmax(0,1.68fr) auto;gap:5px}
 .club .review.event160 .byline .event-end time{width:auto;white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums}
 .club .review.event160 .byline .event-end{gap:6px}
@@ -690,3 +692,7 @@ main.club{padding-top:calc(12px + env(safe-area-inset-top))}
  .club .review.event160 .byline .action svg{width:13px}
  .club .review.event160 .byline .event-end time{font-size:10px}
 }
+
+.club .review-event.event160 .byline .action{white-space:nowrap;font-size:clamp(12px,3.45vw,16px)}
+.club .review-event.event160 .byline:has(.action){grid-template-columns:minmax(0,1fr) max-content minmax(max-content,1fr)}
+.club .review-event.event160 .byline .event-end{justify-self:end}
