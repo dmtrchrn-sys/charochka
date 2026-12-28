@@ -1,3 +1,4 @@
+import {minimumPrices,primaryId,offerIds} from './duplicates'
 import {personalScores} from './personalScores'
 import {formatAbv} from './abv'
 import {db,beerKey,beerScores,scoreText,type Member,type Review,type Item,type CatalogBeer,type Wish,type Details,type BeerKind} from './club'
@@ -23,17 +24,17 @@ export function Catalog({cache,id,wishes,category,Category,list,members,select,c
  const [prices,Prices]=state<{product:string,price:number}[]>(saved?.prices??[])
  const [compare,Compare]=state<string[]>(saved?.compare??[])
  useEffect(()=>{let live=true
- db.from('beer_stars').select('product').eq('owner',id).then(({data,error})=>{if(live){Stars((data||[]).map(x=>x.product));if(error)Issue('Не удалось загрузить избранное')}})
+ db.from('beer_stars').select('product').eq('owner',id).then(({data,error})=>{if(live){Stars((data||[]).map(x=>primaryId(x.product)));if(error)Issue('Не удалось загрузить избранное')}})
  db.rpc('market_prices').then(({data,error})=>{if(live){Prices(data||[]);if(error)Issue('Цены недоступны')}})
  return ()=>{live=false}},[id])
  async function star(product:string){
  if(pending)return
  Pending(true);Issue('')
  try{const saved=stars.includes(product)
- const r=saved?await db.from('beer_stars').delete().eq('owner',id).eq('product',product):await db.from('beer_stars').insert({product})
+ const r=saved?await db.from('beer_stars').delete().eq('owner',id).in('product',offerIds(product)):await db.from('beer_stars').insert({product})
  if(r.error)throw r.error
  Stars(old=>saved?old.filter(x=>x!==product):[...old,product])}catch{Issue('Не удалось изменить избранное')}finally{Pending(false)}}
- const cost=new Map(prices.map(x=>[x.product,Number(x.price)]))
+ const cost=minimumPrices(prices)
  const mine=personalScores(list,id,beerKey)
  const tried=new Set(list.filter(x=>x.author===id&&x.beer&&x.kind!=='comment').map(x=>beerKey(x.beer!,x.beer_type)))
  const wanted=new Set(wishes.map(x=>beerKey(x.name,x.beer_type)))

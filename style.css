@@ -371,3 +371,10 @@ html.feed-active,html.feed-active body{overscroll-behavior-y:contain}
 .friends115[open] summary svg:last-child{transform:rotate(180deg)}
 .friends115 .member span{min-width:0;overflow-wrap:anywhere;text-align:left}
 .friends115 .member svg{flex-shrink:0}
+
+.beer-hero-facts>div{gap:5px;align-items:baseline}
+.beer-hero-facts dt{flex-shrink:0}
+.beer-hero-facts dd{min-width:0;margin:0;text-wrap:balance;overflow-wrap:anywhere}
+.beer-hero-facts>div:nth-child(3){font-size:clamp(12px,3.3vw,14px);letter-spacing:-.02em}
+.beer-hero-facts .price116 strong{color:#ffcc65;font-size:16px}
+.price116 small{display:block;font-size:11px;color:#cec5b8}
