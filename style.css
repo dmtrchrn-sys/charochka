@@ -362,3 +362,12 @@ html.feed-active,html.feed-active body{overscroll-behavior-y:contain}
 @keyframes turn111{to{transform:rotate(360deg)}}
 
 .club .vol110{grid-template-columns:repeat(3,minmax(0,1fr))}
+
+.club .filters.club-filters{grid-template-columns:repeat(3,minmax(0,1fr))}
+.friends115{width:100%;margin:12px 0}
+.friends115 summary{display:flex;align-items:center;gap:10px;min-height:48px;padding:10px 14px;list-style:none;border:1px solid #ffb74445;border-radius:16px;color:#f7c77d;background:#ffb74412;cursor:pointer;font-weight:600}
+.friends115 summary::-webkit-details-marker{display:none}
+.friends115 summary svg:last-child{margin-left:auto}
+.friends115[open] summary svg:last-child{transform:rotate(180deg)}
+.friends115 .member span{min-width:0;overflow-wrap:anywhere;text-align:left}
+.friends115 .member svg{flex-shrink:0}
