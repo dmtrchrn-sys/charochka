@@ -467,3 +467,12 @@ main.club{padding-top:calc(12px + env(safe-area-inset-top))}
 .club .friends115[open] summary>svg:first-child{transform:none}
 
 .club .profile-footer .release-label{display:block;text-align:center;font-size:12px;line-height:1.5;color:#bcafa2;padding:5px 0;letter-spacing:normal}
+
+.club .review .beer-title{gap:10px;align-items:flex-start;flex-wrap:wrap}
+.club .review .beer-title-link{display:flex;align-items:center;gap:10px;text-align:left;flex:1 1 230px;min-width:0;max-width:100%}
+.club .review .beer-title-link>span:last-child{min-width:0;overflow-wrap:anywhere}
+.club .review .beer-title-link h2{font:700 clamp(16px,4vw,18px)/1.22 system-ui,sans-serif;letter-spacing:normal;text-align:left;margin:0}
+.club .review .beer-title-link small,.club .review .event-rating small{display:block;font:400 12px/1.35 system-ui,sans-serif;letter-spacing:normal;color:#cfc4b5;margin:3px 0 0}
+.club .review .event-rating{max-width:154px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.club .review .event-rating .score{white-space:nowrap;font-size:17px}
+@media(max-width:480px){.club .review .event-rating{flex-basis:100%;max-width:none;align-items:flex-start;text-align:left}.club .review .beer-title-link{flex-basis:100%}.club .review .beer-title-link .beer-thumb{width:36px;height:46px}}
