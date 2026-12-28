@@ -31,7 +31,7 @@ export function DrinkType({value,change,initial}:{initial?:string,value:string,c
  {value==='other'&&<label>Тип напитка<input name="drink_type" defaultValue={initial} required pattern=".*\S.*" maxLength={60} placeholder="Например, лимонад"/></label>}</>
 }
 export async function autoPhoto(p:CatalogBeer){
- if(bestPhoto(p.id))return bestPhoto(p.id)
+ if(bestPhoto(p.id))return choosePhoto([bestPhoto(p.id),...offerIds(p.id).map(id=>photos[id])])
  if(!p.barcode||!/^\d{8,14}$/.test(p.barcode))return ''
  try{const res=await fetch('https://world.openfoodfacts.org/api/v2/product/'+p.barcode+'.json?fields=image_front_small_url',{referrerPolicy:'no-referrer'})
  const url=(await res.json()).product?.image_front_small_url
@@ -39,6 +39,6 @@ export async function autoPhoto(p:CatalogBeer){
 }
 export function BeerThumb({product}:{product?:CatalogBeer}){
  const [src,Src]=state(''),box=React.useRef<HTMLSpanElement>(null)
- useEffect(()=>{Src('');if(!product||!box.current)return;let active=true;const load=()=>product.created_by===null&&bestPhoto(product.id)?(Src(bestPhoto(product.id)),void choosePhoto(offerIds(product.id).map(id=>photos[id])).then(url=>{if(active&&url)Src(url)})):db.from('beer_catalog').select('photo').eq('id',product.id).maybeSingle().then(({data})=>{if(active&&data?.photo?.startsWith('data:image/jpeg;base64,/9j/'))Src(data.photo);else if(active)void autoPhoto(product).then(u=>{if(active)Src(u)})});if(!('IntersectionObserver' in window)){void load();return ()=>{active=false}}const observer=new IntersectionObserver(([entry])=>{if(entry.isIntersecting){observer.disconnect();void load()}},{rootMargin:'120px'});observer.observe(box.current);return ()=>{active=false;observer.disconnect()}},[product?.id])
+ useEffect(()=>{Src('');if(!product||!box.current)return;let active=true;const load=()=>product.created_by===null&&bestPhoto(product.id)?(Src(bestPhoto(product.id)),void autoPhoto(product).then(url=>{if(active&&url)Src(url)})):db.from('beer_catalog').select('photo').eq('id',product.id).maybeSingle().then(({data})=>{if(active&&data?.photo?.startsWith('data:image/jpeg;base64,/9j/'))Src(data.photo);else if(active)void autoPhoto(product).then(u=>{if(active)Src(u)})});if(!('IntersectionObserver' in window)){void load();return ()=>{active=false}}const observer=new IntersectionObserver(([entry])=>{if(entry.isIntersecting){observer.disconnect();void load()}},{rootMargin:'120px'});observer.observe(box.current);return ()=>{active=false;observer.disconnect()}},[product?.id])
  return <span className="beer-thumb" ref={box} aria-hidden>{src?<img src={src} alt="" referrerPolicy="no-referrer" onError={()=>Src('')} loading="lazy"/>:'🍺'}</span>
 }

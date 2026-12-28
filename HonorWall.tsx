@@ -1,3 +1,4 @@
+import {Trophy,ChevronDown} from 'lucide-react'
 import React,{useEffect,useRef,useState} from 'react'
 import {newestEarned} from './honors'
 import {Badge} from './Badges'
@@ -74,8 +75,8 @@ export function HonorWall({header,db,profileId,own}:Props){
  const status=chosen.length>0?<div className="pivatar-status" aria-label="Статус пиватара">{chosen.map(x=><span key={x.achievement_id}><HonorIcon item={x}/>{x.name}</span>)}</div>:null
  return <>{header(status)}<section className="statistics wall-section">
   <button type="button" className="rank-row wall-title" aria-expanded={wall} onClick={toggleWall}>
-   <b>Стена почёта</b>{newCount>0&&<span role="status" aria-label={'Новых достижений: '+newCount} className="wall-count">+{newCount}</span>}
-   <span className="wall-total">{ready?items.length:'…'}<i aria-hidden="true"/></span>
+   <Trophy size={19}/><span>Стена почёта</span>{newCount>0&&<span role="status" aria-label={'Новых достижений: '+newCount} className="wall-count">+{newCount}</span>}
+   <span className="wall-total">{ready?items.length:'…'}<ChevronDown size={18}/></span>
   </button>
   {error&&<p role="status">{error} <button type="button" onClick={()=>void load()}>Повторить</button></p>}
   {wall&&ready&&(visible.length?<>{own&&<p className="wall-help">В статусе пиватара · {chosen.length} из 3<br/> {chosen.length===3?'Чтобы выбрать другое достижение, снимите одну звезду.':'Отметьте звездой достижения, которые увидят в вашем профиле.'}</p>}
