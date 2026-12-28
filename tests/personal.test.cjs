@@ -10,3 +10,6 @@ for(const items of [list,[...list].reverse()]){
  assert.equal(m.get('Лагер|alcoholic'),9)
  assert.equal(m.get('Лагер|nonalcoholic'),4)
 }
+
+const edited={...a,rating:6.5,score_changed_at:'2026-03-01'}
+assert.equal(personalScores([b,edited],'a',key).get('Лагер|alcoholic'),6.5)

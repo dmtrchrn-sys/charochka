@@ -1,8 +1,8 @@
 import {createClient} from '@supabase/supabase-js'
 export const db=createClient('https://ijfflhydkqxjjbdzbrfs.supabase.co','sb_publishable_izS3IquM5LHdoKStr9YfIw_nWFgY5-h',{auth:{detectSessionInUrl:false}})
-export type Member={id:string,nickname:string,admin:boolean,avatar?:string,avatar_photo?:string|null}
+export type Member={last_seen_at?:string|null,id:string,nickname:string,admin:boolean,avatar?:string,avatar_photo?:string|null}
 export type Review={id:string,beer:string,note:string,rating:number,author:string,created_at:string}
-export type Item={beer_id?:string|null}&Details&Pick<Review,'id'|'author'|'created_at'>&{kind:'review'|'rating'|'comment'|'checkin',beer:string|null,rating:number|null,note:string|null,review_id?:string,parent_event_id?:string,drink_type?:string}
+export type Item={score_changed_at?:string|null,beer_id?:string|null}&Details&Pick<Review,'id'|'author'|'created_at'>&{kind:'review'|'rating'|'comment'|'checkin',beer:string|null,rating:number|null,note:string|null,review_id?:string,parent_event_id?:string,drink_type?:string}
 export type CatalogBeer={abv_ceiling?:boolean,aliases?:string[],id:string,name:string,brewery:string|null,country:string|null,style:string|null,abv:number|null,beer_type:string|null,barcode:string|null,photo?:string|null,created_at:string,updated_at:string,created_by:string|null}
 export type Wish={id:string,name:string,beer_type:string|null,created_at:string}
 export const beerKey=(name:string,type?:string|null)=>name.trim().replace(/\s+/g,' ').normalize('NFC').toLocaleLowerCase('ru-RU')+'|'+(type||'')
@@ -16,7 +16,7 @@ export function beerScores(list:Item[]){
   const key=beerKey(x.beer,x.beer_type)
   if(!groups.has(key))groups.set(key,new Map())
   const people=groups.get(key)!,prev=people.get(x.author)
-  if(!prev||Date.parse(x.created_at)>Date.parse(prev.created_at))people.set(x.author,x)
+  if(!prev||Date.parse(x.score_changed_at||x.created_at)>Date.parse(prev.score_changed_at||prev.created_at))people.set(x.author,x)
  }
  return new Map([...groups].map(([key,people])=>{
   const rows=[...people.values()]

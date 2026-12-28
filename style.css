@@ -575,3 +575,103 @@ main.club{padding-top:calc(12px + env(safe-area-inset-top))}
 .club .event160 .beer-title-link small{font-size:12px}
 .club .event160 .beer-title-link .specs160{font-size:12px}
 }
+
+.club .member-password{position:relative;min-width:0}
+.club .password-trigger,.club .member-password button{min-height:38px;border:1px solid #ffc46555;border-radius:20px;background:#ffbd4412;color:#ffd18a;padding:7px 11px;font-size:12px}
+.club .member-password input{max-width:100%;width:180px}
+.club .member-password p{font-size:12px}
+.club .reaction-area{margin-top:12px}
+.club .reaction-area>.reaction-list{margin-bottom:10px}
+.club .event-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid #ffffff19;padding-top:10px}
+.club .event-actions button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:7px 12px;border:1px solid #ffffff28;border-radius:22px;background:#ffffff08;color:#ffca78;font-size:14px}
+.club .reaction-area .reaction-list{max-width:330px}
+.club .reaction-area .reaction-list button{flex:1}
+
+/* 1.7 */
+.club .heading.feed-heading{grid-template-columns:44px minmax(0,1fr) 44px}
+.club .heading.feed-heading h1{padding:0}
+.club .heading.feed-heading .event-filter{margin:0;justify-self:start}
+.club .heading.feed-heading .event-filter-menu{left:0;right:auto}
+.club .review .byline:has(.entry-more){grid-template-columns:minmax(0,1fr) auto 82px}
+.club .review .byline .event-end{display:flex;align-items:center;justify-content:flex-end;gap:4px;min-width:0}
+.club .event-end time{white-space:normal;line-height:1.3}
+.entry-more{position:relative;flex:none}
+.club .entry-more summary{display:grid;place-items:center;list-style:none;color:#ffcd7e;cursor:pointer;width:32px;min-height:40px}
+.entry-more summary::-webkit-details-marker{display:none}
+.entry-pop{position:absolute;right:0;top:100%;z-index:25;min-width:155px;width:max-content;max-width:min(260px,73vw);background:#27211d;border:1px solid #ffffff27;border-radius:16px;padding:6px;box-shadow:0 8px 30px #0008}
+.club .entry-pop .entry-action-buttons{display:grid;margin:0;gap:4px}
+.club .entry-pop .entry-action-buttons button{width:100%;border-radius:12px}
+.club .entry-pop:has(.delete-confirm) .entry-action-buttons{display:none}
+.club .entry-pop .delete-confirm{margin:0;padding:8px}
+.club .entry-pop button{white-space:normal}
+.club .review:has(.entry-more[open]){overflow:visible;position:relative;z-index:10}
+.club .activity170,.club .product-heading,.new-product-name{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.club .activity170{margin:14px 0}
+.club .activity170>button{flex:1;min-height:48px;display:flex;justify-content:space-between;align-items:center;padding:0 14px;border-radius:16px;color:#ffca75;background:#ffbf4410;border:1px solid #ffbd4445}
+.activity170 button[aria-expanded=true] svg{transform:rotate(180deg)}
+.club .activity170 .event-filter{margin:0}
+.club .activity170 summary{height:44px;width:44px;padding:0}
+.club .activity170 .event-filter-menu{right:0;left:auto}
+.club .activity170 .event-filter-menu label{min-height:44px}
+
+.club .product-heading h1{margin:0;overflow-wrap:anywhere;min-width:0}
+.club .product-heading .wish-heart{flex:0 0 88px;display:grid;justify-items:center;gap:4px;font-size:11px;line-height:1.15;color:#ffca76;padding:4px 0;text-wrap:balance}
+.club .beer-tabs{display:grid;grid-template-columns:1fr 1fr}
+.club .matched-drink>span:nth-child(2){flex:1;min-width:0}
+.club .clear-product{width:40px;height:40px;display:grid;place-items:center;flex:none;border-radius:50%;background:#ffffff09;color:#ffcd7e}
+.club .drink-types button:disabled[aria-pressed=true]{opacity:1}
+.club .drink-types button:disabled[aria-pressed=false]{opacity:.48}
+.club .new-product-name{align-items:end;margin:12px 0}
+.club .new-product-name>label:first-child{min-width:0;flex:1;margin:0}
+.club .new-product-name .mini-photo{display:grid;place-items:center;position:relative;overflow:hidden;border:1px dashed #ffca7866;border-radius:13px;flex:none;width:52px;height:52px;margin:0;color:#ffca78}
+.mini-photo input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.mini-photo img{width:50px;height:50px;object-fit:contain}
+.score-dialog{background:#26211c;color:#fff3df;border:1px solid #ffcb7040;border-radius:22px;margin:auto;padding:20px;width:min(380px,90vw)}
+.score-dialog::backdrop{background:#000a}
+.score-dialog button{width:100%;min-height:44px;margin-top:12px}
+.club .beer-thumb canvas,.club .beer-hero-photo canvas{width:100%;height:100%;object-fit:contain;max-height:210px}
+@media(max-width:480px){.club .review .byline:has(.entry-more){grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) 73px}.club .review .byline:has(.entry-more) .action{white-space:normal;font-size:13px}.club .byline:has(.entry-more) .action svg{display:none}.club .entry-more summary{width:26px}.club .byline .event-end{gap:1px}}
+
+.club .review .byline .event-end time{min-width:0;line-height:1.25}
+.club .review .byline .entry-pop button{justify-content:center}
+.club .review .byline .entry-pop .danger{color:#ff9787}
+.club .review .byline .entry-pop .delete-confirm{white-space:normal;text-align:left}
+.club .profile-trio{grid-template-columns:33% 67%}
+.club .profile-trio .avatar{width:clamp(64px,19vw,94px);height:clamp(64px,19vw,94px)}
+.club .profile-trio .top-awards :is(.award-add,.badge-art){width:min(90%,62px)}
+.club .profile-trio .top-awards{margin-top:4px}
+.club .composer .draft-fields>fieldset:not([hidden]){margin-bottom:14px}
+@media(max-width:480px){
+ .club .review .byline .action{white-space:normal}
+ .club .review .byline .event-end time{width:44px;flex:none}
+ .club .review .byline:has(.action):has(.entry-more){grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) 74px}
+}
+
+.club .heading.feed-heading{margin:6px 0 12px}
+.club .event-filter .event-filter-menu{background:#28231e;box-shadow:0 8px 25px #0007}
+.club .heading .member-password{margin:0}
+.club .heading:has(.profile-role){row-gap:5px}
+.club .heading:has(.profile-role) h1{margin:0}
+
+
+.club .pull111[role=status]{padding:0}
+
+.club .heading .member-password:has(>button:only-child){display:flex;align-items:center;padding:0}
+
+.club .heading:has(.profile-role){display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 9px;align-items:center}
+.club .heading:has(.profile-role) h1{grid-area:1/2;min-width:0;font-size:clamp(21px,7.4vw,34px);line-height:1.16}
+.club .heading .profile-role{grid-area:1/3;margin:0;white-space:nowrap;text-align:center}
+.club .heading .presence170{grid-area:1/1;display:inline-flex;align-items:center;gap:5px;font-size:12px;line-height:1.25;white-space:nowrap;color:#ad9f8e}
+.club .presence170::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
+.club .presence170.online{color:#9bd9ac}
+.club .presence170.online::before{box-shadow:0 0 7px #7ed59855}
+.club .heading .last-seen170{grid-area:2/1/3/-1;color:#cbbca7;font-size:12px;letter-spacing:normal;line-height:1.4}
+.club .heading .member-password{grid-column:1/-1;justify-self:end}
+.club .heading .member-password:has(>button:only-child){grid-column:3;grid-row:2}
+.club .heading:has(.member-password>button:only-child) .last-seen170{grid-column:1/3}
+.club .heading .password-trigger{padding:5px 8px;min-height:34px;font-size:11px}
+@media(max-width:365px){
+ .club .heading:has(.profile-role){column-gap:6px}
+ .club .heading .profile-role{font-size:11px;padding:5px 7px}
+ .club .heading .presence170,.club .heading .last-seen170{font-size:11px}
+}

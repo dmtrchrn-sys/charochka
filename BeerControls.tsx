@@ -1,3 +1,4 @@
+import {ProductImage} from './ProductImage'
 import {choosePhoto} from './photoQuality'
 import {db,beerKey,beerScores,scoreText,type Member,type Review,type Item,type CatalogBeer,type Wish,type Details,type BeerKind} from './club'
 import React,{useEffect,useState as state} from 'react'
@@ -25,10 +26,10 @@ export async function compressPhoto(file:File){
  throw Error('Не удалось сжать фото. Выберите другое.')
  }finally{bitmap.close()}
 }
-export function DrinkType({value,change,initial}:{initial?:string,value:string,change:(v:string)=>void}){
- return <><div className="filters drink-types">{[['alcoholic','Алкогольное пиво'],['nonalcoholic','Б/А пиво'],['other','Другое']].map(([id,label])=><button key={id} type="button" aria-pressed={value===id} onClick={()=>change(id)}>{label}</button>)}</div>
+export function DrinkType({value,change,initial,locked,searchOnly}:{locked?:boolean,searchOnly?:boolean,initial?:string,value:string,change:(v:string)=>void}){
+ return <><div className="filters drink-types">{[['alcoholic','Алкогольное пиво'],['nonalcoholic','Б/А пиво'],['other','Другое']].map(([id,label])=><button key={id} type="button" disabled={locked} aria-pressed={value===id} onClick={()=>change(id)}>{label}</button>)}</div>
  <input type="hidden" name="beer_type" value={value}/>
- {value==='other'&&<label>Тип напитка<input name="drink_type" defaultValue={initial} required pattern=".*\S.*" maxLength={60} placeholder="Например, лимонад"/></label>}</>
+ {!searchOnly&&value==='other'&&<label>Тип напитка<input name="drink_type" defaultValue={initial} required pattern=".*\S.*" maxLength={60} placeholder="Например, лимонад"/></label>}</>
 }
 export async function autoPhoto(p:CatalogBeer){
  if(bestPhoto(p.id))return choosePhoto([bestPhoto(p.id),...offerIds(p.id).map(id=>photos[id])])
@@ -40,5 +41,5 @@ export async function autoPhoto(p:CatalogBeer){
 export function BeerThumb({product}:{product?:CatalogBeer}){
  const [src,Src]=state(''),box=React.useRef<HTMLSpanElement>(null)
  useEffect(()=>{Src('');if(!product||!box.current)return;let active=true;const load=()=>product.created_by===null&&bestPhoto(product.id)?(Src(bestPhoto(product.id)),void autoPhoto(product).then(url=>{if(active&&url)Src(url)})):db.from('beer_catalog').select('photo').eq('id',product.id).maybeSingle().then(({data})=>{if(active&&data?.photo?.startsWith('data:image/jpeg;base64,/9j/'))Src(data.photo);else if(active)void autoPhoto(product).then(u=>{if(active)Src(u)})});if(!('IntersectionObserver' in window)){void load();return ()=>{active=false}}const observer=new IntersectionObserver(([entry])=>{if(entry.isIntersecting){observer.disconnect();void load()}},{rootMargin:'120px'});observer.observe(box.current);return ()=>{active=false;observer.disconnect()}},[product?.id])
- return <span className="beer-thumb" ref={box} aria-hidden>{src?<img src={src} alt="" referrerPolicy="no-referrer" onError={()=>Src('')} loading="lazy"/>:'🍺'}</span>
+ return <span className="beer-thumb" ref={box} aria-hidden>{src?<ProductImage key={src} src={src} alt="" onError={()=>Src('')}/>:'🍺'}</span>
 }
