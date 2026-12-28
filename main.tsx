@@ -178,7 +178,7 @@ function Reactions({id,kind,ownEvent}:{id:string,kind:Item['kind'],ownEvent:bool
  if(result.error)E('Не удалось сохранить реакцию');else await load()
  B(false);Q(false)
  }
- return <div className="reaction-box"><button type="button" disabled={unavailable} onClick={()=>Q(!menu)} aria-expanded={menu}>☺ Реакции</button><div className="reaction-list">{options.filter(x=>items.some(y=>y.reaction===x)).map(x=><button disabled={busy} key={x} onClick={()=>choose(x)}>{labels[x]} · {items.filter(y=>y.reaction===x).length}</button>)}</div>{menu&&<div className="reaction-list">{options.map(x=><button disabled={busy||ownEvent} key={x} onClick={()=>choose(x)}>{labels[x]}</button>)}</div>}{error&&<p role="alert">{error}</p>}</div>
+ return <div className="reaction-box"><button type="button" disabled={unavailable} onClick={()=>Q(!menu)} aria-expanded={menu}>Реакции</button><div className="reaction-list">{options.filter(x=>items.some(y=>y.reaction===x)).map(x=><button disabled={busy} key={x} onClick={()=>choose(x)}>{labels[x]} · {items.filter(y=>y.reaction===x).length}</button>)}</div>{menu&&<div className="reaction-list">{options.map(x=><button disabled={busy||ownEvent} key={x} onClick={()=>choose(x)}>{labels[x]}</button>)}</div>}{error&&<p role="alert">{error}</p>}</div>
 }
 function EventCard({r,name,photo,avatar,open,openProduct,product,discuss,parent,count,thread,ownEvent}:{r:Item,name:string,photo?:string|null,avatar?:string,open:()=>void,openProduct:()=>void,product?:CatalogBeer,discuss:()=>void,parent?:Item,count:number,thread:boolean,ownEvent:boolean}){
  const [expanded,toggle]=state(false)
