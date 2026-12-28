@@ -460,3 +460,8 @@ main.club{padding-top:calc(12px + env(safe-area-inset-top))}
 .club .award-picker button{margin:6px 0 0;min-height:44px}
 .club .award-picker button:not(.rank-row){padding:0 12px;border:1px solid #ffc46545;border-radius:22px;margin-right:6px}
 .club .award-picker .rank-row{gap:10px;overflow-wrap:anywhere}
+
+.club .friends115[open]>summary+*{margin-top:10px}
+.club .friends115 .rank-empty{padding:13px 15px;font-size:14px;line-height:1.45;border-radius:16px;text-wrap:pretty}
+.club .friends115 .member+.member{margin-top:8px}
+.club .friends115[open] summary>svg:first-child{transform:none}

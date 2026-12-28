@@ -1,4 +1,5 @@
 export const photos:Record<string,string>={
+ "f0c4b9e6-065b-46c5-abfa-6be6883d769d": "https://static.tildacdn.com/tild6533-6137-4536-b662-303638363666/_-5_0000_Khadigensko.jpg",
  "010fc94e-5535-4c96-8b36-e23383a3ccc5": "https://cdn.amwine.ru/upload/iblock/347/34751d7fb52b802daa0f6dc586e64495.png",
  "01565eb8-12b5-4d24-9f3d-6a925b1e197c": "https://cdn.amwine.ru/upload/iblock/5cf/5cf83c1859f4bc223628e0c6615dee84.png",
  "01f55152-014f-42a8-a563-64999ab90c86": "https://cdn.amwine.ru/upload/iblock/341/3413e3118afd0498105857cffc322a83.png",
