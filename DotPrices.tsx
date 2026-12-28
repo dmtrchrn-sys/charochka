@@ -34,13 +34,15 @@ export function DotPrices({db,id}:{db:any,id:string}){
  const primary=groups.find(g=>g.first.terms==='обычная')||groups[0]
  if(!primary)return null
  const lookup=(o:Offer)=>stock?.get(o.source+'|'+o.store_name+'|'+o.observed)
- const available=groups.flatMap(g=>g.offers).filter(lookup).sort((a,b)=>a.rub-b.rub)
+ const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow'}).format(new Date())
+ const rusbir=(o:Offer)=>o.observed===today&&o.source.startsWith('https://rusbeershop.ru/catalog/beer-')&&o.store_name.startsWith('Русбир Варшавка')
+ const available=groups.flatMap(g=>g.offers).filter(o=>lookup(o)||rusbir(o)).sort((a,b)=>a.rub-b.rub)
  return <details className="market110" onToggle={e=>open(e.currentTarget.open)}>
  <summary><span><b>≈ {money(primary.median)}</b> · {primary.first.ml} мл{primary.first.terms!=='обычная'?' · '+primary.first.terms:''}</span><strong>Где купить</strong></summary>
  {opened&&<div><small>Медиана за 30 дней · {primary.first.package}. Наличие по данным магазинов за последние сутки.</small>
  {failed?<p>Не удалось проверить наличие. Откройте список повторно.</p>:!stock?<p>Проверяем наличие…</p>:!available.length?<p>Свежих подтверждений наличия пока нет.</p>:
  <Addresses offers={available}>{o=><a className="dot-offer" key={[o.source,o.store_name,o.ml,o.package].join('|')} href={o.source} target="_blank" rel="noreferrer">
  <span>{store(o.store_name).replace('Московская область, ','')}<small>{o.ml} мл · {o.package} · цена на {date(o.observed)}</small>
- <small>Проверено {new Date(lookup(o)!).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</small></span><b>{money(Number(o.rub))}</b></a>}</Addresses>}
+ {rusbir(o)?<small>{o.terms} · в наличии при проверке сегодня</small>:<small>Проверено {new Date(lookup(o)!).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</small>}</span><b>{money(Number(o.rub))}</b></a>}</Addresses>}
  </div>}</details>
 }

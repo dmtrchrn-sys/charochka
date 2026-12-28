@@ -14,15 +14,23 @@ export const alias:Record<string,string>={kozel:'козел',bochkarev:'бочк
 export function searchProduct(name:string,fields:(string|null|undefined)[],q:string){
  const word=normalizeQuery(q)
  if(/^ovi$/i.test(fold(word)))return /^ovi(?:\s|$)/i.test(name)||fields.some(x=>x&&fold(x)==='ovi')
+ if(word==='нулевка')return fields.includes('нулевка')||/б\/а|безалкогольн/i.test(name)
  const numbered=fold(word).match(/^([a-z]+)(\d+)(.*)$/)
  if(numbered&&matchesText('baltika',numbered[1])&&numbered[1].length>=6)return fold(name).match(/^baltika(\d+)/)?.[1]===numbered[2]&&fold(name).includes(numbered[3])
+ if(word.includes(' ')){
+  const hay=[name,...fields].map(x=>fold(x||''))
+  if(word.split(/\s+/).every(t=>{const k=fold(t);return k&&!/\d/.test(k)&&hay.some(h=>h.includes(k)||Object.entries(alias).some(([en,ru])=>k===fold(ru)&&h.includes(en)))}))return true
+ }
  return !word||word.length>=5&&name.split(/[^а-яёa-z0-9]+/i).some(token=>matchesText(token,word))||[name,...fields].some(x=>x&&matchesText(x,word))||Object.entries(alias).some(([en,ru])=>name.toLowerCase().includes(en)&&matchesText(ru,word))
 }
 
+const numbers:Record<string,string>={'нулевка':'0','ноль':'0','единица':'1','единичка':'1','двойка':'2','тройка':'3','четверка':'4','пятерка':'5','шестерка':'6','семерка':'7','восьмерка':'8','девятка':'9','десятка':'10'}
 function normalizeQuery(q:string){
- return q.trim().toLowerCase().replace(/^пиво\s+/,'').replace(/^балтик[иу]/,'балтика').replace(/^маршан/,'моршан').replace(/^(балтика|baltika)\s*(?:номер|no\.?|n|#|№)\s*(?=\d)/,'$1')
+ return q.trim().toLowerCase().replace(/ё/g,'е').replace(/(^|\s)жигул[ьи](?=\s|$)/g,'$1жигулевское').replace(/^пиво\s+/,'').replace(/^балтик[иу]/,'балтика').replace(/^(балтика|baltika)\s+([а-я]+)(?=\s|$)/,(_,brand,n)=>brand+' '+(numbers[n]??n)).replace(/^маршан/,'моршан').replace(/^(балтика|baltika)\s*(?:номер|no\.?|n|#|№)\s*(?=\d)/,'$1')
 }
 export function searchRank(name:string,q:string){
  const a=fold(name),b=fold(normalizeQuery(q))
+ if(b.includes('zhigul')&&a==='zhigulevskoesvetloeryazan')return 0
+ if(b&&Object.entries(alias).some(([en,ru])=>fold(ru)===b&&a.startsWith(en)))return 1
  return a===b?0:a.startsWith(b)?1:a.includes(b)?2:3
 }
