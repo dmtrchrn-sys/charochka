@@ -1,4 +1,4 @@
-import {Trophy,ChevronDown} from 'lucide-react'
+import {Trophy,ChevronDown,Plus} from 'lucide-react'
 import React,{useEffect,useRef,useState} from 'react'
 import {newestEarned} from './honors'
 import {Badge} from './Badges'
@@ -27,12 +27,13 @@ function WallCard({item,own,onVisible,onFavorite,selected,busy}:{item:WallItem,o
   <div className="award-copy"><b>{item.name}{isNew&&<em>Новое</em>}</b><small>{item.description}</small>
   <div className="award-meta">{!!item.total&&item.owners!=null&&<small className="rarity">{item.owners===0?'Пока ни у кого':item.owners/item.total<=.1?'Очень редкое':item.owners/item.total<=.3?'Редкое':'Участники'} · {Math.round(item.owners*100/item.total)}%</small>}
   <small>{new Date(item.earned_at!).toLocaleDateString('ru-RU')}</small></div></div>
-  {own&&<button type="button" disabled={busy} aria-label={(selected?"Убрать из статуса: ":"В статус: ")+item.name} aria-pressed={selected} onClick={()=>onFavorite(item.achievement_id)}>{selected?'★':'☆'}</button>}
+  {own&&<button type="button" disabled={busy} aria-label={(selected?"Убрать из топа: ":"В топ: ")+item.name} aria-pressed={selected} onClick={()=>onFavorite(item.achievement_id)}>{selected?'★':'☆'}</button>}
  </article>
 }
 
 export function HonorWall({header,db,profileId,own}:Props){
  const [wall,Wall]=useState(false),[items,Items]=useState<WallItem[]>([]),[favorites,Favorites]=useState<Favorite[]>([]),[error,ErrorMessage]=useState(''),[busy,Busy]=useState(false)
+ const [slotPicker,setSlotPicker]=useState<number|null>(null)
  const [ready,Ready]=useState(false)
  const displayed=useRef(new Set<string>()),pending=useRef(new Set<string>()),flushing=useRef(false),mounted=useRef(true)
  const storageKey='charochka.honors.seen.'+profileId
@@ -64,22 +65,35 @@ export function HonorWall({header,db,profileId,own}:Props){
   if(wall){queueDisplayed();void flush()}
   Wall(!wall)
  }
- async function favorite(id:string){
-  if(!own||busy)return;const existing=favorites.find(x=>x.honor_id===id),slot=existing?.slot||[1,2,3].find(n=>!favorites.some(x=>x.slot===n))
+ async function favorite(id:string,target?:number){
+  if(!own||busy)return;const existing=favorites.find(x=>x.honor_id===id),slot=target||existing?.slot||[1,2,3].find(n=>!favorites.some(x=>x.slot===n))
   if(!slot){ErrorMessage('Можно выбрать не больше трёх достижений.');return}
-  Busy(true);try{const {error}=await db.rpc('set_favorite_honor',{p_slot:slot,p_achievement_id:existing?null:id});if(error)throw error;await load()}catch{ErrorMessage('Не удалось обновить статус.')}finally{if(mounted.current)Busy(false)}
+  Busy(true);try{const {error}=await db.rpc('set_favorite_honor',{p_slot:slot,p_achievement_id:existing?null:id});if(error)throw error;await load();setSlotPicker(null)}catch{ErrorMessage('Не удалось обновить достижения.')}finally{if(mounted.current)Busy(false)}
  }
  const selected=new Set(favorites.map(x=>x.honor_id)),chosen=favorites.map(x=>items.find(y=>y.achievement_id===x.honor_id)).filter((x):x is WallItem=>!!x&&!!x.earned_at)
  const newCount=own?items.filter(x=>!x.seen_at).length:0
  const visible=items
- const status=chosen.length>0?<div className="pivatar-status" aria-label="Статус пиватара">{chosen.map(x=><span key={x.achievement_id}><HonorIcon item={x}/>{x.name}</span>)}</div>:null
- return <>{header(status)}<section className="statistics wall-section">
+ const status=<div className="top-awards">
+ {[1,2,3].map(slot=>{
+ const item=chosen.find(x=>x.achievement_id===favorites.find(f=>f.slot===slot)?.honor_id)
+ const icon=item?<HonorIcon item={item}/>:own?<Plus size={18}/>:null
+ return own?<button type="button" key={slot} disabled={busy} aria-expanded={slotPicker===slot}
+ aria-label={item?'Изменить достижение «'+item.name+'»':'Добавить достижение '+slot}
+ onClick={()=>setSlotPicker(slotPicker===slot?null:slot)}>{icon}</button>:<span key={slot} title={item?.name} aria-label={item?.name}>{icon}</span>
+ })}
+ </div>
+ return <>{header(status)}{own&&slotPicker!==null&&<section className="card award-picker">
+ <h3>Выберите достижение</h3>
+ {!ready?<p>Загружаем…</p>:!items.length?<p>Здесь появятся ваши первые достижения.</p>:items.filter(x=>!selected.has(x.achievement_id)).map(x=><button key={x.achievement_id} className="rank-row" disabled={busy} onClick={()=>favorite(x.achievement_id,slotPicker)}><HonorIcon item={x}/>{x.name}</button>)}
+ {favorites.some(x=>x.slot===slotPicker)&&<button disabled={busy} onClick={()=>favorite(favorites.find(x=>x.slot===slotPicker)!.honor_id)}>Убрать из топа</button>}
+ <button onClick={()=>setSlotPicker(null)}>Закрыть</button>
+ </section>}<section className="statistics wall-section">
   <button type="button" className="rank-row wall-title" aria-expanded={wall} onClick={toggleWall}>
    <Trophy size={19}/><span>Стена почёта</span>{newCount>0&&<span role="status" aria-label={'Новых достижений: '+newCount} className="wall-count">+{newCount}</span>}
    <span className="wall-total">{ready?items.length:'…'}<ChevronDown size={18}/></span>
   </button>
   {error&&<p role="status">{error} <button type="button" onClick={()=>void load()}>Повторить</button></p>}
-  {wall&&ready&&(visible.length?<>{own&&<p className="wall-help">В статусе пиватара · {chosen.length} из 3<br/> {chosen.length===3?'Чтобы выбрать другое достижение, снимите одну звезду.':'Отметьте звездой достижения, которые увидят в вашем профиле.'}</p>}
+  {wall&&ready&&(visible.length?<>{own&&<p className="wall-help">В топе · {chosen.length} из 3<br/> {chosen.length===3?'Чтобы выбрать другое достижение, снимите одну звезду.':'Отметьте звездой достижения, которые увидят в вашем профиле.'}</p>}
   <div className="honor-grid">{visible.map(item=><WallCard key={item.achievement_id} item={item} own={own} selected={selected.has(item.achievement_id)} busy={busy||chosen.length>=3&&!selected.has(item.achievement_id)} onVisible={onVisible} onFavorite={favorite}/>)}</div></>:<p>{own?'Здесь появятся ваши первые достижения.':'Пока нет достижений.'}</p>)}
  </section></>
 }
