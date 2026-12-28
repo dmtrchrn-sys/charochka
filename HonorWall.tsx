@@ -76,7 +76,7 @@ export function HonorWall({header,db,profileId,own}:Props){
  const status=<div className="top-awards">
  {[1,2,3].map(slot=>{
  const item=chosen.find(x=>x.achievement_id===favorites.find(f=>f.slot===slot)?.honor_id)
- const icon=item?<HonorIcon item={item}/>:own?<Plus size={18}/>:null
+ const icon=item?<><HonorIcon item={item}/><small>{item.name}</small></>:own?<Plus size={18}/>:null
  return own?<button type="button" key={slot} disabled={busy} aria-expanded={slotPicker===slot}
  aria-label={item?'Изменить достижение «'+item.name+'»':'Добавить достижение '+slot}
  onClick={()=>{if(wall)toggleWall();setSlotPicker(slotPicker===slot?null:slot)}}>{icon}</button>:<span key={slot} title={item?.name} aria-label={item?.name}>{icon}</span>
