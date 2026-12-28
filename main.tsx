@@ -15,7 +15,7 @@ import {createClient} from '@supabase/supabase-js'
 import {HonorWall} from './HonorWall'
 import {periodRange,includesDate} from './period'
 import {consumptionChart} from './chart'
-import {ChevronDown,Camera,Star,Beer,MessageCircle,NotebookPen,SlidersHorizontal,RefreshCw,House,Search,Users,Plus,UserRound,ArrowRight,LockKeyhole,LogOut,ChartColumn} from 'lucide-react'
+import {Heart,ChevronDown,Camera,Star,Beer,MessageCircle,NotebookPen,SlidersHorizontal,RefreshCw,House,Search,Users,Plus,UserRound,ArrowRight,LockKeyhole,LogOut,ChartColumn} from 'lucide-react'
 const ratingDescriptions=["В раковину. Немедленно.","Даже врагу не пожелаю","Оскорбление солода","Зачем я это купил?","Деньги на ветер","Вода из-под пивного крана","Маркетинг победил пивоварение","Допью из принципа","Второго шанса не будет","Больше не поведусь","Пивовар присутствовал, но не участвовал","Без претензий. Как и без вкуса","Не шедевр, но и не уголовное дело","Сойдёт, чё уж там","Крепкий середнячок","А пивовар-то молодец","Когда вкусно — тогда вкусно","Рекомендасьён!","Благословенный нектар","Пивовара — к государственной награде","Жидкое золото"]
 function ratingDescription(value:number|null|undefined){return value!=null&&Number.isInteger(value*2)?ratingDescriptions[value*2]||'':''}
 const ticket=new URLSearchParams(location.hash.slice(1)).get('invite')
@@ -692,6 +692,9 @@ function Club({id}:{id:string}){
  }catch{M('Не удалось опубликовать. Проверьте подключение и повторите попытку.')}
  finally{sending.current=false;B(false)}
  }
+ const [wishOpen,setWishOpen]=state(false)
+ const wishItems=[...new Map(wishes.map(x=>[beerKey(x.name,x.beer_type),x])).values()]
+ const others=members.filter(m=>m.id!==id).sort((a,b)=>a.nickname.localeCompare(b.nickname,'ru'))
  const person=(x:string)=>members.find(m=>m.id===x),user=person(who)
  const rows=page===3?list.filter(r=>r.author===who):list.filter(r=>eventFilter.includes(r.kind))
  const reviews=new Map(list.map(r=>[r.id,r]))
@@ -731,31 +734,35 @@ function Club({id}:{id:string}){
  return <ReactionsContext.Provider value={{rows:signals,reload:refreshReactions,error:signalError}}><main className="club">
 
  {failed&&<button className="my-4" onClick={load}>Не удалось обновить ленту. Повторить</button>}
- {selectedBeer?<BeerDetail openBeer={openBeer} catalog={catalog} backLabel={thread?'Обсуждение':page===0?'Лента':page===3?'Профиль':page===6?'Хочу попробовать':page===1&&clubTab===1?'Рейтинг':'Каталог'} wish={wishes.some(x=>beerKey(x.name,x.beer_type)===beerKey(selectedBeer,selectedType))} wishBusy={wishBusy||!wishLoaded} wishError={wishError} toggleWish={toggleWish} userId={id} refresh={loadCatalog} key={selectedBeer} name={selectedBeer} beerType={selectedType} list={list} members={members} card={card} back={()=>setBeer('')} add={add}/>:thread?<><button className="my-5" onClick={()=>{T('');M('')}}>← Назад</button>
+ {selectedBeer?<BeerDetail openBeer={openBeer} catalog={catalog} backLabel={thread?'Обсуждение':page===0?'Лента':page===3?'Профиль':page===1&&clubTab===1?'Рейтинг':'Каталог'} wish={wishes.some(x=>beerKey(x.name,x.beer_type)===beerKey(selectedBeer,selectedType))} wishBusy={wishBusy||!wishLoaded} wishError={wishError} toggleWish={toggleWish} userId={id} refresh={loadCatalog} key={selectedBeer} name={selectedBeer} beerType={selectedType} list={list} members={members} card={card} back={()=>setBeer('')} add={add}/>:thread?<><button className="my-5" onClick={()=>{T('');M('')}}>← Назад</button>
  {reviews.has(thread)&&card(reviews.get(thread)!)}
  <h2 className="mt-6">Комментарии</h2>
  <form className="reply" onSubmit={post}><textarea name="note" aria-label="Комментарий" placeholder="Ваш комментарий" maxLength={800} required rows={2}/><button disabled={busy}>Отправить</button></form>
  {msg&&<p role="status">{msg}</p>}
  {comments.get(thread)?.map(card)}
  </>:<>
- <div className={'heading'+(page===0?' feed-heading':'')}>{page===0&&<button type="button" className="refresh" onClick={()=>add('checkin')} aria-label="Добавить событие"><Plus size={20}/></button>}{page===0&&<><h1>Лента</h1><details className="event-filter" onKeyDown={e=>{if(e.key==='Escape'){e.currentTarget.open=false;e.currentTarget.querySelector('summary')?.focus()}}}><summary aria-label={'Фильтр событий · '+eventFilter.length+' из '+eventTypes.length} className={eventFilter.length===eventTypes.length?'':'filtered'}><SlidersHorizontal size={20}/></summary><div className="event-filter-menu" role="group" aria-label="Фильтр событий"><label><input type="checkbox" aria-label="Все события" checked={eventFilter.length===eventTypes.length} onChange={e=>setEventFilter(e.target.checked?eventTypes.map(([kind])=>kind):[])}/>Все события</label>{eventTypes.map(([kind,name])=><label key={kind}><input type="checkbox" aria-label={name} checked={eventFilter.includes(kind)} onChange={e=>setEventFilter(current=>e.target.checked?[...current,kind]:current.filter(x=>x!==kind))}/>{name}</label>)}</div></details></>}{page!==0&&<h1>{page===3?user?.nickname||'Профиль':page===2?'Добавить':page===0?'Лента':page===4?'Каталог пива':page===5?'Пивомер':page===6?'Хочу попробовать':labels[page]}</h1>}
+ <div className={'heading'+(page===0?' feed-heading':'')}>{page===0&&<button type="button" className="refresh" onClick={()=>add('checkin')} aria-label="Добавить событие"><Plus size={20}/></button>}{page===0&&<><h1>Лента</h1><details className="event-filter" onKeyDown={e=>{if(e.key==='Escape'){e.currentTarget.open=false;e.currentTarget.querySelector('summary')?.focus()}}}><summary aria-label={'Фильтр событий · '+eventFilter.length+' из '+eventTypes.length} className={eventFilter.length===eventTypes.length?'':'filtered'}><SlidersHorizontal size={20}/></summary><div className="event-filter-menu" role="group" aria-label="Фильтр событий"><label><input type="checkbox" aria-label="Все события" checked={eventFilter.length===eventTypes.length} onChange={e=>setEventFilter(e.target.checked?eventTypes.map(([kind])=>kind):[])}/>Все события</label>{eventTypes.map(([kind,name])=><label key={kind}><input type="checkbox" aria-label={name} checked={eventFilter.includes(kind)} onChange={e=>setEventFilter(current=>e.target.checked?[...current,kind]:current.filter(x=>x!==kind))}/>{name}</label>)}</div></details></>}{page!==0&&<h1>{page===3?user?.nickname||'Профиль':page===2?'Добавить':page===0?'Лента':page===4?'Каталог пива':page===5?'Пивомер':labels[page]}</h1>}
  </div>{page===0&&<FeedPull busy={loading} refresh={()=>{M('');return load()}}/>}
  {page===0&&notices.length>0&&<details className="market110" onToggle={e=>{if(e.currentTarget.open){const keys=notices.map(n=>n.key);Seen(keys);try{localStorage.setItem(seenKey,JSON.stringify(keys))}catch{}}}}><summary>Ответы и реакции <b>{unseen?'+'+unseen:''}</b></summary>{notices.map(n=><button key={n.key} onClick={()=>{T(n.parent);M('');window.scrollTo(0,0)}}>{n.text}</button>)}</details>}
 
 
  {page===3&&<ProfileHonors header={status=><>{page===3&&user&&<Pivatar status={status} key={'pivatar:'+user.id} user={user} own={who===id} onSaved={load}/>}
  {page===3&&<p>{user?.admin?'Администратор':'Участник'} · Обзоров {rows.filter(r=>r.kind==='review').length}</p>}
- {page===3&&who===id&&<button className="wishlist-link" onClick={()=>go(6)}>♡ Хочу попробовать <ArrowRight size={17}/></button>}
+ {page===3&&who===id&&<details className="friends115" open={wishOpen} onToggle={e=>setWishOpen(e.currentTarget.open)}>
+ <summary><Heart size={19}/>Хочу попробовать<span className="wall-total">{wishLoaded&&!wishError?wishItems.length:'…'}<ChevronDown size={18}/></span></summary>
+ <section>{wishError&&<p role="status">{wishError}</p>}{!wishLoaded?<p>Загружаем список…</p>:wishes.length?wishItems.map(x=><button key={x.id} className="rank-row" onClick={()=>openBeer(x.name,x.beer_type)}><span>♡</span><div className="rank-main"><b>{x.name}</b><small>{x.beer_type==='other'?'Другое':x.beer_type==='nonalcoholic'?'Б/А':x.beer_type==='alcoholic'?'Алкогольное':'Тип не указан'}</small></div><ArrowRight size={18}/></button>):<p className="rank-empty">Здесь пока пусто. Откройте напиток в каталоге и нажмите «Хочу попробовать».</p>}</section>
+ </details>}
  </>} key={'honors:'+who} rows={rows.filter(x=>x.beer_type!=='other')} catalog={catalog.filter(p=>p.beer_type!=='other')} profileId={who} own={who===id}/>}
  {page===3&&who===id&&<details className="friends115">
- <summary><Users size={19}/>Собутыльники<ChevronDown size={18}/></summary>
- {[...members].sort((a,b)=>a.nickname.localeCompare(b.nickname,'ru')).map(m=><button type="button" className="card w-full member" key={m.id} onClick={()=>go(3,m.id)}><Avatar name={m.nickname} avatar={m.avatar} photo={m.avatar_photo}/><span>{m.nickname}</span><ArrowRight size={18} className="ml-auto"/></button>)}
+ <summary><Users size={19}/>Собутыльники<span className="wall-total">{others.length}<ChevronDown size={18}/></span></summary>
+ {others.map(m=><button type="button" className="card w-full member" key={m.id} onClick={()=>go(3,m.id)}><Avatar name={m.nickname} avatar={m.avatar} photo={m.avatar_photo}/><span>{m.nickname}</span><ArrowRight size={18} className="ml-auto"/></button>)}
+ {!others.length&&<p className="rank-empty">Других участников пока нет.</p>}
  </details>}
  {page===3&&person(id)?.admin&&user&&!user.admin&&who!==id&&<MemberPassword key={who} member={user}/>}
  {page===3&&<ProfileSummary rows={rows} who={who}/>}
  {msg&&page!==2&&<p role="status">{msg}</p>}
  {page===5&&<Statistics list={list} members={members} id={id} catalog={catalog} catalogError={catalogError}/>}
- {page===6&&<section><p>Личный список напитков, которые хочется попробовать.</p>{wishError&&<p role="status">{wishError}</p>}{!wishLoaded?<p>Загружаем список…</p>:wishes.length?[...new Map(wishes.map(x=>[beerKey(x.name,x.beer_type),x])).values()].map(x=><button key={x.id} className="rank-row" onClick={()=>openBeer(x.name,x.beer_type)}><span>♡</span><div className="rank-main"><b>{x.name}</b><small>{x.beer_type==='other'?'Другое':x.beer_type==='nonalcoholic'?'Б/А':x.beer_type==='alcoholic'?'Алкогольное':'Тип не указан'}</small></div><ArrowRight size={18}/></button>):<p className="rank-empty">Здесь пока пусто. Откройте напиток в каталоге и нажмите «Хочу попробовать».</p>}</section>}
+
  {page===1&&<><div className="filters club-filters" role="group" aria-label="Разделы подборки">{['Рейтинг','Каталог','Для тебя'].map((x,i)=><button key={x} aria-pressed={clubTab===i+1} onClick={()=>setClubTab(i+1)}>{x}</button>)}</div>
  {clubTab===3?<p className="card rank-empty">В разработке</p>:clubTab===2?<><Catalog cache={catalogMemory} id={id} wishes={wishes} category={category} Category={Category} query={query} Q={Q} recent={recent} Recent={Recent} list={list} members={members} select={openBeer} catalog={catalog} refresh={loadCatalog}/>{catalogError&&<p role="status">Не удалось загрузить карточки каталога.</p>}</>:loading&&list.length===0?<p>Загружаем рейтинг…</p>:!failed&&<Rankings list={list} catalog={catalog} kind={kind} setKind={setKind} openBeer={openBeer}/>}</>}
  {page===2?<><div hidden={addingCard}><div hidden={!!pendingDraft}><div className="filters modes" role="group" aria-label="Тип события">{(['checkin','rating','review'] as const).map((k,i)=><button key={k} disabled={busy} aria-pressed={mode===k} onClick={()=>{M('');modeTo(k);if(k==='review'&&prior){R(Number(prior.rating));setBeerType(prior.beer_type||'');setPrefilled(beerInput)}}}>{React.createElement([Beer,Star,NotebookPen][i],{size:18,'aria-hidden':true})}{['Отметка','Оценка','Обзор'][i]}</button>)}</div>

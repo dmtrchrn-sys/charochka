@@ -396,3 +396,9 @@ main.club{padding-top:calc(12px + env(safe-area-inset-top))}
 .club .inline-cost{display:inline;font-size:inherit;color:#ffcf75;white-space:nowrap}
 .club .beer-row .rank-main{min-width:0;overflow-wrap:anywhere}
 .club .wish-toggle,.club .wishlist-link{width:100%;justify-content:center;min-height:46px}
+
+.club .friends115 summary .wall-total{display:flex;align-items:center;gap:12px;margin-left:auto}
+.club .friends115 summary>svg{flex-shrink:0}
+.club .friends115 summary .wall-total svg{margin:0}
+.club .friends115 .rank-row{width:100%;margin-top:8px}
+.club .friends115 .rank-main{min-width:0;overflow-wrap:anywhere;text-align:left}
