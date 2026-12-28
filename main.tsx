@@ -207,6 +207,7 @@ async function allRows(table:string){
  }
 }
 function PersonalExport({id}:{id:string}){
+ const [editing,setEditing]=state(false)
  const [busy,Busy]=state(false),[message,Message]=state('')
  async function rows(table:string,owner:string){const result:any[]=[];for(let offset=0;;offset+=250){const {data,error}=await db.from(table).select('*').eq(owner,id).order('id').range(offset,offset+249);if(error||!data)throw error||new Error();result.push(...data);if(data.length<250)return result}}
  async function download(){Busy(true);Message('');try{
@@ -214,7 +215,12 @@ function PersonalExport({id}:{id:string}){
  const data={format:'charochka-personal-data',version:1,exported_at:new Date().toISOString(),profile,reviews,events,wishes,reactions,created_beers:beers}
  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='charochka-data-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);Message('Файл подготовлен. Проверьте загрузки браузера.')
  }catch{Message('Не удалось подготовить файл. Проверьте подключение и повторите попытку.')}finally{Busy(false)}}
- return <div className="personal-export"><button type="button" disabled={busy} onClick={download}>{busy?'Готовим файл…':'Скачать мои данные'}</button><p>Обзоры, отметки, оценки, комментарии, фотографии и личный список сохранятся в JSON-файл.</p>{message&&<p role="status">{message}</p>}</div>
+ return <>
+ <button type="button" className="account-action" disabled={busy} onClick={download}>{busy?'Готовим файл…':'Скачать мои данные'}</button>
+ <button type="button" className="account-action" aria-expanded={editing} onClick={()=>setEditing(!editing)}>Изменить пароль</button>
+ {message&&<p role="status">{message}</p>}
+ {editing&&<ChangePassword/>}
+ </>
 }
 function ProfileSummary({rows,who}:{rows:Item[],who:string}){
  const {rows:signals,error}=React.useContext(ReactionsContext)
@@ -784,7 +790,7 @@ function Club({id}:{id:string}){
  <h2>{page===0&&eventFilter.length<eventTypes.length?'Нет событий по выбранным фильтрам':page===3?'Событий пока нет':'Что в бокале?'}</h2>
  {page===0&&eventFilter.length<eventTypes.length?<p>Измените выбор в фильтре событий.</p>:(page===0||who===id)&&<><p>Отметь пиво, поставь оценку или напиши обзор.</p>
  <button className="cta" onClick={()=>add('checkin')}><Plus size={20}/>Добавить событие</button></>}</div>)}</>}</>}
- {page===3&&who===id&&!thread&&!selectedBeer&&<div className="profile-footer"><PersonalExport id={id}/><details><summary>Изменить пароль</summary><ChangePassword/></details><button onClick={()=>{clearDraft();void db.auth.signOut({scope:'local'})}}><LogOut size={16}/> Выйти</button></div>}
+ {page===3&&who===id&&!thread&&!selectedBeer&&<div className="profile-footer"><PersonalExport id={id}/><button onClick={()=>{clearDraft();void db.auth.signOut({scope:'local'})}}><LogOut size={16}/> Выйти</button></div>}
  <nav aria-label="Разделы">{([{Icon:House,index:0,label:'Лента'},{Icon:Search,index:1,label:'Подборка'},{Icon:Plus,index:2,label:'Добавить'},{Icon:ChartColumn,index:5,label:'Пивомер'},{Icon:UserRound,index:3,label:'Профиль'}]).map(({Icon,index,label})=><button className={index===2?"add-tab":undefined} key={index} aria-current={page===index?'page':undefined} onClick={()=>index===2?page!==2&&add('checkin'):go(index)}><span>{index===3?<Avatar name={me} photo={person(id)?.avatar_photo}/>:<Icon size={22}/>}</span>{label}</button>)}</nav>
  </main></ReactionsContext.Provider>
 }
