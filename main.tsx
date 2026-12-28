@@ -519,7 +519,7 @@ function Club({id}:{id:string}){
  async function toggleWish(name:string,type:string|null){if(wishBusy||!wishLoaded)return;setWishBusy(true);setWishError('');try{const existing=wishes.filter(x=>beerKey(x.name,x.beer_type)===beerKey(name,type));const result=existing.length?await db.from('beer_wishlist').delete().in('id',existing.map(x=>x.id)).select('id'):await db.from('beer_wishlist').insert({name:name.trim().replace(/\s+/g,' ').normalize('NFC'),beer_type:type}).select('id').maybeSingle();if(result.error||!result.data)throw result.error||Error();await loadWishes()}catch{setWishError('Не удалось изменить список. Попробуйте ещё раз.')}finally{setWishBusy(false)}}
  const catalogSeq=React.useRef(0)
  const lastCatalog=React.useRef(0)
- async function loadCatalog(){const stamp=++catalogSeq.current;try{const all:CatalogBeer[]=[];for(let start=0;;start+=500){const {data,error}=await db.from('beer_catalog').select('id,name,aliases,abv_ceiling,brewery,country,style,abv,beer_type,barcode,created_at,updated_at,created_by').order('created_at',{ascending:false}).order('id').range(start,start+499);if(error||!data)throw error||Error();all.push(...data);if(data.length<500)break}if(stamp===catalogSeq.current){lastCatalog.current=Date.now();setCatalog(uniqueCatalog(all));setCatalogError(false)}}catch{if(stamp===catalogSeq.current)setCatalogError(true)}finally{if(stamp===catalogSeq.current)setCatalogLoaded(true)}}
+ async function loadCatalog(){const stamp=++catalogSeq.current;try{const all:CatalogBeer[]=[];for(let start=0;;start+=500){const {data,error}=await db.from('beer_catalog').select('id,name,aliases,dot_parent,abv_ceiling,brewery,country,style,abv,beer_type,barcode,created_at,updated_at,created_by').order('created_at',{ascending:false}).order('id').range(start,start+499);if(error||!data)throw error||Error();all.push(...data);if(data.length<500)break}if(stamp===catalogSeq.current){lastCatalog.current=Date.now();setCatalog(uniqueCatalog(all));setCatalogError(false)}}catch{if(stamp===catalogSeq.current)setCatalogError(true)}finally{if(stamp===catalogSeq.current)setCatalogLoaded(true)}}
  const eventTypes=[['review','Обзоры'],['rating','Оценки'],['checkin','Отметки'],['comment','Комментарии']] as const
  const [eventFilter,setEventFilter]=state<Item['kind'][]>(['review','rating','checkin','comment']),[loading,setLoading]=state(true),[failed,setFailed]=state(false)
  const [editing,setEditing]=state<Item|null>(null)
@@ -713,7 +713,7 @@ function Club({id}:{id:string}){
  </div>{page===0&&<FeedPull busy={loading} refresh={()=>{M('');return load()}}/>}
  {page===0&&notices.length>0&&<details className="market110" onToggle={e=>{if(e.currentTarget.open){const keys=notices.map(n=>n.key);Seen(keys);try{localStorage.setItem(seenKey,JSON.stringify(keys))}catch{}}}}><summary>Ответы и реакции <b>{unseen?'+'+unseen:''}</b></summary>{notices.map(n=><button key={n.key} onClick={()=>{T(n.parent);M('');window.scrollTo(0,0)}}>{n.text}</button>)}</details>}
 
- {page===3&&who===id&&user?.admin&&<DotPanel db={db}/> }
+ {page===3&&who===id&&user?.admin&&<DotPanel db={db} catalog={catalog} refresh={loadCatalog}/> }
  {page===3&&<ProfileHonors header={status=><>{page===3&&user&&<Pivatar status={status} key={'pivatar:'+user.id} user={user} own={who===id} onSaved={load}/>}
  {page===3&&<p>{user?.admin?'Администратор':'Участник'} · Обзоров {rows.filter(r=>r.kind==='review').length}</p>}
  {page===3&&who===id&&<button className="wishlist-link" onClick={()=>go(6)}>♡ Хочу попробовать <ArrowRight size={17}/></button>}

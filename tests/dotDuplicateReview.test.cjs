@@ -1,0 +1,20 @@
+const assert=require('node:assert/strict')
+const {findDuplicateCandidates,duplicateEvidence}=require('../dotDuplicateReview.ts')
+const a={id:'a',name:'Лидское Пилснер',aliases:['Лідскае Pilsner'],beer_type:'alcoholic',abv:4.2,country:'Беларусь',brewery:'Лидское пиво',style:'Пилснер'}
+const b={id:'b',name:'Лiдскае Pilsner',beer_type:'alcoholic',abv:4.2,country:'Беларусь'}
+assert.equal(findDuplicateCandidates([a,b]).length,1)
+assert.equal(findDuplicateCandidates([a,b])[0].preferred,'a')
+assert.equal(duplicateEvidence(a,{...b,id:'c',abv:6}),null)
+assert.equal(duplicateEvidence(a,{...b,id:'c',beer_type:'nonalcoholic'}),null)
+assert.equal(duplicateEvidence(a,{...b,id:'c',country:'Россия'}),null)
+assert.equal(duplicateEvidence(a,{...b,id:'c',name:'Лидское Бархатное'}),null)
+assert.equal(duplicateEvidence({...a,name:'Моршанское светлое живое',aliases:['Моршанское']},{...a,id:'c',name:'Моршанское нефильтрованное',aliases:['Моршанское']}),null)
+
+const {uniqueCatalog,offerIds,primaryId}=require('../duplicates.ts')
+const grouped=uniqueCatalog([a,{...b,dot_parent:a.id}])
+assert.equal(grouped.length,1)
+assert.equal(primaryId(b.id),a.id)
+assert.deepEqual(offerIds(a.id),['a','b'])
+assert.equal(uniqueCatalog([a,{...a,id:'c',abv:5}]).length,2)
+assert.equal(uniqueCatalog([a,{...a,id:'c',brewery:'Другой завод'}]).length,2)
+assert.equal(uniqueCatalog([a,{...a,id:'c'}]).length,1)

@@ -81,20 +81,36 @@ const pairs=[
   ]
  ]
 ]
-const ids=new Map(pairs.map(([[id],[old]])=>[old,id]))
-const names=new Map(pairs.map(([[,name],[,old]])=>[old.toLowerCase(),name]))
+
+import {catalogCompleteness,findDuplicateCandidates,type ReviewBeer} from './dotDuplicateReview.ts'
+const ids=new Map<string,string>(),names=new Map<string,string>()
 export const primaryId=(id:string)=>ids.get(id)||id
-export const offerIds=(id:string)=>pairs.find(([[key]])=>key===id)?.map(([key])=>key)||[id]
-export const primaryName=(name:string,type?:string|null)=>type==='alcoholic'?names.get(name.trim().toLowerCase())||name:name
-export function uniqueCatalog<T extends {id:string,name:string,aliases?:string[]}>(rows:T[]){
+export const offerIds=(id:string)=>[id,...[...ids].filter(([,v])=>v===id).map(([k])=>k)]
+export const primaryName=(name:string,type?:string|null)=>names.get((type||'')+'|'+name.trim().toLowerCase())||name
+export function uniqueCatalog<T extends ReviewBeer & {dot_parent?:string|null}>(rows:T[]){
  const byId=new Map(rows.map(row=>[row.id,row]))
- for(const [[key],[old]] of pairs){
+ ids.clear();names.clear()
+ for(const [[key,label],[old,alias]] of pairs){
+  ids.set(old,key);names.set('alcoholic|'+alias.toLowerCase(),label)
+ }
+ function link(key:string,old:string){
   const row=byId.get(key),other=byId.get(old)
-  if(!row||!other)continue
+  if(!row||!other||key===old)return
   const aliases=[...new Set([...(row.aliases||[]),other.name,...(other.aliases||[])])]
   if(row.name==='Лидское Пилснер')aliases.push('Лідскае Pilsner','Лидское Pilsner','Лидскае Пилснер','Лидское Пилзнер')
-  byId.set(key,{...row,aliases})
-  byId.delete(old)
+  const better=catalogCompleteness(other)>catalogCompleteness(row)?other:row
+  const merged={...row,aliases}
+  for(const field of ['brewery','country','style','abv'] as const)Object.assign(merged,{[field]:better[field]??row[field]??other[field]})
+  byId.set(key,merged);byId.delete(old);ids.set(old,key)
+  names.set((row.beer_type||'alcoholic')+'|'+other.name.toLowerCase(),row.name)
+ }
+ for(const [[key],[old]] of pairs)link(key,old)
+ for(const row of rows)if(row.dot_parent)link(primaryId(row.dot_parent),row.id)
+ for(const c of findDuplicateCandidates([...byId.values()])){
+  const a=byId.get(c.a),b=byId.get(c.b)
+  if(!a||!b||!a.brewery||!a.country||a.country!==b.country||a.abv==null||a.abv!==b.abv||a.brewery.toLowerCase()!==b.brewery?.toLowerCase()||!a.style||a.style!==b.style||a.beer_type==='other'||offerIds(a.id).length>1||offerIds(b.id).length>1)continue
+  const keep=c.preferred||[a.id,b.id].sort()[0]
+  link(keep,keep===a.id?b.id:a.id)
  }
  return [...byId.values()]
 }
