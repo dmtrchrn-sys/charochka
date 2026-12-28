@@ -95,6 +95,20 @@ const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),path=require('pa
  assert.equal(await cheap(),1)
  await db.exec("set request.jwt.claim.sub='"+owner+"';insert into public.club_events(kind,beer,beer_type,beer_id) select 'checkin','Проверка','alcoholic',id from public.beer_catalog limit 1")
  assert.equal(await cheap(),2)
+ await db.exec(fs.readFileSync(path.join(__dirname,'../migrations/multi_reactions151.sql'),'utf8'))
+ const viewer='00000000-0000-0000-0000-000000000004'
+ for(const [table,col,parent] of [['reactions','review_id','reviews'],['event_reactions','event_id','club_events']]){
+  const target=(await db.query("select id from public."+parent+" where author<>'"+viewer+"' limit 1")).rows[0].id
+  const match=" from public."+table+" where "+col+"='"+target+"' and author='"+viewer+"'"
+  const count=async()=> (await db.query("select count(*)::int n"+match)).rows[0].n
+  const before=await count()
+  const add=async reaction=>db.exec("insert into public."+table+"("+col+",author,reaction) values ('"+target+"','"+viewer+"','"+reaction+"')")
+  await add('угар');await add('клоун')
+  assert.equal(await count(),before+2)
+  await assert.rejects(add('угар'),e=>e.code==='23505')
+  await db.exec("delete"+match+" and reaction='угар'")
+  assert.equal(await count(),before+1)
+ }
  console.log('All release migrations together: 50 awards, real actions, RLS, favorites and seen: OK');await db.close();
 })().catch(e=>{console.error(e);process.exitCode=1});
 

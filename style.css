@@ -497,3 +497,81 @@ main.club{padding-top:calc(12px + env(safe-area-inset-top))}
 .club .reaction-list button{flex:none;display:flex;align-items:center;justify-content:center;gap:2px;min-width:33px;padding:2px;background:none;font-size:19px}
 .club .reaction-list span{font-size:12px}
 @media(max-width:360px){.club .reaction-list button{min-width:29px;font-size:17px}.club .reaction-box>button{font-size:13px;padding:5px 7px}}
+
+.club .edit-entry form{padding:16px;min-width:0}
+.edit-entry .edit-type{display:block;position:relative;margin-top:7px}
+.edit-entry .edit-type select{display:block;appearance:none;-webkit-appearance:none;width:100%;min-width:0;min-height:48px;padding:11px 42px 11px 13px;font:inherit;font-size:16px;color:#fff3df;background:#100f0da6;border:1px solid #fff3d32e;border-radius:13px;color-scheme:dark}
+.edit-entry .edit-type svg{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:#ffca70;pointer-events:none}
+.edit-entry .edit-type select:focus-visible{outline:2px solid #ffc05a;outline-offset:1px}
+.club .edit-entry .fields{align-items:end;margin-top:12px}
+.club .edit-entry label{min-width:0;font-size:14px;line-height:1.35}
+.club .edit-entry .fields label{display:flex;flex-direction:column;align-self:stretch;justify-content:space-between}
+.club .edit-entry input:not([type=range]){box-sizing:border-box;width:100%;min-width:0;max-width:100%;font-size:16px;min-height:48px}
+.club .edit-entry input[type=datetime-local]{display:block;color-scheme:dark;padding-inline:10px}
+.club .edit-entry input::-webkit-date-and-time-value{text-align:left;min-width:0}
+.club .edit-entry .cta{margin-top:16px}
+.club:has(.edit-entry)>nav{display:none}
+
+.edit-entry input[type=number]::-webkit-inner-spin-button,.edit-entry input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+
+.club .reaction-list button[aria-pressed=true]{background:#ffbd4422;box-shadow:inset 0 0 0 1px #ffbf5680;color:#ffda89}
+
+.club .reaction-box{gap:8px}
+.club .reaction-list{gap:clamp(5px,1.6vw,10px);display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-start;scrollbar-width:none}
+.club .reaction-list::-webkit-scrollbar{display:none}
+.club .reaction-list button{position:relative;flex:0 0 clamp(32px,8.7vw,42px);min-width:0;padding:0;font-size:clamp(21px,5.8vw,25px);line-height:1;min-height:44px}
+.club .reaction-list button span{position:absolute;right:0;bottom:0;font:600 10px/14px system-ui;background:#352a1c;color:#ffda89;padding:0 3px;border-radius:9px}
+@media(max-width:380px){.club .reaction-box{gap:5px}.club .reaction-box>button{padding:4px 6px;font-size:13px}.club .reaction-list{gap:5px}.club .reaction-list button{flex-basis:calc((100% - 25px)/6);min-width:25px;font-size:21px}}
+
+.club .reaction-list button{flex-basis:min(42px,calc((100% - 5 * clamp(5px,1.6vw,10px))/6));min-width:25px}
+@media(max-width:380px){.club .reaction-list button{flex-basis:calc((100% - 25px)/6)}}
+
+.club .review .byline:has(.action){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.55fr) minmax(0,1fr);gap:5px;align-items:center}
+.club .review .byline .action{margin:0;justify-content:center;text-align:center;gap:5px;font-size:clamp(14px,3.9vw,17px);line-height:1.2;text-wrap:balance}
+.club .review .byline .action svg{flex:none;width:16px;height:16px}
+.club .review .byline button{display:flex;align-items:center;gap:6px;overflow:hidden}
+.club .review .byline button>span:last-child{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.club .review .byline time{text-align:right;line-height:1.25;white-space:normal;font-size:12px}
+.club .review .byline+.beer-title{margin-top:12px}
+@media(max-width:480px){.club .review .byline:has(.action){grid-template-columns:minmax(0,1fr) minmax(0,1.52fr) minmax(0,.7fr)}
+.club .review .byline .avatar{width:28px;height:28px}
+.club .review .byline button{font-size:14px;gap:4px}
+.club .review .byline time{font-size:11px}}
+
+@media(max-width:480px){
+.club .review .byline:has(.action){grid-template-columns:29% minmax(0,1fr) 48px}
+.club .review .byline .action{font-size:clamp(12px,3.65vw,16px);white-space:nowrap;letter-spacing:-.25px}
+.club .review:not(.rating):not(.checkin) .byline .action svg{display:none}
+}
+@media(max-width:360px){
+.club .review .byline:has(.action){grid-template-columns:30% minmax(0,1fr) 44px;gap:4px}
+.club .review .byline .avatar{width:24px;height:24px}
+.club .review .byline button{font-size:13px}
+.club .review .byline .action svg{display:none}
+}
+
+.club .event160{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.club .event160 .byline{padding-bottom:12px;border-bottom:1px solid #fff2d519}
+.club .event160 .byline .action{font-weight:500;color:#ebc686}
+.club .event160 .beer-title{align-items:center;gap:10px}
+.club .event160 .beer-title-link h2{color:#fff3df;font-size:17px;font-weight:700}
+.club .event160 .beer-title-link small{line-height:1.35;color:#c8bcac;letter-spacing:normal}
+.club .event160 .beer-title-link .specs160{color:#e6c891;font-size:13px}
+.club .event160 .beer-thumb{width:44px;height:60px;border-radius:10px}
+.club .event160 .event-rating{flex:0 0 106px;align-items:center;text-align:center}
+.club .event160 .event-rating small{font-size:12px;text-wrap:balance;overflow-wrap:anywhere}
+.club .event160 .score{font-size:19px;font-variant-numeric:tabular-nums;padding:5px 10px}
+.club .event160.review-event>p{font-size:16px;color:#f4ece0;line-height:1.5;margin:15px 0 0;overflow-wrap:anywhere}
+.club .event160 .verdict{font-size:13px;font-weight:500;color:#dfbc83;margin-top:5px}
+.club .event160 .reaction-box{margin-top:12px}
+.club .event160 .discuss{margin-top:10px;padding:10px 0 0;min-height:42px;font-weight:500}
+@media(max-width:480px){
+.club .event160 .beer-title{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:8px}
+.club .event160 .beer-title-link:only-child{grid-column:1/-1}
+.club .event160 .beer-title-link{gap:8px}
+.club .event160 .beer-thumb{width:36px;height:50px}
+.club .event160 .event-rating small{font-size:11px}
+.club .event160 .beer-title-link h2{font-size:16px}
+.club .event160 .beer-title-link small{font-size:12px}
+.club .event160 .beer-title-link .specs160{font-size:12px}
+}

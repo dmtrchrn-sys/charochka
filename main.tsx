@@ -151,49 +151,57 @@ function ReviewFields({active,other,initial,changed,allowPhoto}:{allowPhoto:bool
  </fieldset>
 }
 const actions={review:'Опубликовал обзор',rating:'Оценил пиво',checkin:'Бахнул пивка',comment:'Оставил комментарий'}
+const reactionIcons:Record<string,string>={'разъеб':'🔥','угар':'😂','согласен':'🤝','не согласен':'👎','клоун':'🤡','провал':'💩'}
 type ReactionRow={author:string,reaction:string,review_id?:string,event_id?:string}
-const ReactionsContext=React.createContext({rows:new Map<string,ReactionRow[]>(),reload:async()=>{},error:false})
+const ReactionsContext=React.createContext({viewer:'',rows:new Map<string,ReactionRow[]>(),reload:async()=>{},error:false})
 async function readReactions(table:string,target:string){
  const rows:ReactionRow[]=[]
  for(let i=0;;i+=500){
-  const {data,error}=await db.from(table).select('*').order(target).order('author').range(i,i+499)
+  const {data,error}=await db.from(table).select('*').order(target).order('author').order('reaction').range(i,i+499)
   if(error)throw error
   rows.push(...data||[])
   if(!data||data.length<500)return rows
  }
 }
 function Reactions({id,kind,ownEvent}:{id:string,kind:Item['kind'],ownEvent:boolean}){
- const {rows,reload:load,error:unavailable}=React.useContext(ReactionsContext),items=rows.get(id)||[]
+ const {viewer,rows,reload:load,error:unavailable}=React.useContext(ReactionsContext),items=rows.get(id)||[]
  const [error,E]=state(''),[busy,B]=state(false),[menu,Q]=state(false)
  const options=['разъеб','угар','согласен','не согласен','клоун','провал']
- const labels:Record<string,string>={'разъеб':'🔥','угар':'😂','согласен':'🤝','не согласен':'👎','клоун':'🤡','провал':'💩'}
+ const labels=reactionIcons
  const table=kind==='review'?'reactions':'event_reactions',target=kind==='review'?'review_id':'event_id'
+ const mine=new Set(items.filter(x=>x.author===viewer).map(x=>x.reaction))
  async function choose(reaction:string){
+ if(busy||ownEvent||!viewer||unavailable)return
  B(true);E('')
- const {data:{user}}=await db.auth.getUser()
- if(!user){E('Войдите в клуб');B(false);return}
- const own=items.find(x=>x.author===user.id)
- if(ownEvent&&!own){E('Нельзя поставить реакцию на своё событие');B(false);return}
- const result=own?.reaction===reaction?await db.from(table).delete().eq(target,id).eq('author',user.id):own?await db.from(table).update({reaction}).eq(target,id).eq('author',user.id):await db.from(table).insert({[target]:id,reaction})
- if(result.error)E('Не удалось сохранить реакцию');else await load()
- B(false);Q(false)
+ try{
+ const result=mine.has(reaction)
+ ?await db.from(table).delete().eq(target,id).eq('author',viewer).eq('reaction',reaction)
+ :await db.from(table).insert({[target]:id,reaction})
+ if(result.error&&result.error.code!=='23505')throw result.error
+ await load()
+ }catch{E('Не удалось сохранить реакцию. Попробуйте ещё раз.')}
+ finally{B(false)}
  }
  const shown=menu?options:options.filter(x=>items.some(y=>y.reaction===x))
- return <div className="reaction-box"><button type="button" disabled={unavailable} onClick={()=>Q(!menu)} aria-expanded={menu}>Реакции</button><div className="reaction-list">{shown.map(x=>{const n=items.filter(y=>y.reaction===x).length;return <button type="button" aria-label={x+(n?' · '+n:'')} disabled={busy||ownEvent} key={x} onClick={()=>choose(x)}>{labels[x]}{n>0&&<span>{n}</span>}</button>})}</div>{error&&<p role="alert">{error}</p>}</div>
+ return <div className="reaction-box"><button type="button" disabled={unavailable} onClick={()=>Q(!menu)} aria-expanded={menu}>Реакции</button><div className="reaction-list">{shown.map(x=>{const n=items.filter(y=>y.reaction===x).length;return <button type="button" aria-label={x+(n?' · '+n:'')} aria-pressed={mine.has(x)} disabled={busy||ownEvent||unavailable} key={x} onClick={()=>choose(x)}>{labels[x]}{n>0&&<span>{n}</span>}</button>})}</div>{error&&<p role="alert">{error}</p>}</div>
 }
 function EventCard({r,name,photo,avatar,open,openProduct,product,discuss,parent,count,thread,ownEvent}:{r:Item,name:string,photo?:string|null,avatar?:string,open:()=>void,openProduct:()=>void,product?:CatalogBeer,discuss:()=>void,parent?:Item,count:number,thread:boolean,ownEvent:boolean}){
  const [expanded,toggle]=state(false)
  const long=!!r.note&&(r.note.length>220||r.note.split('\n').length>5)
+ const review=r.kind==='review'
+ const subtitle=(review?[r.brewery||product?.brewery,r.country||product?.country]:[product?.brewery,product?.style]).filter(Boolean).join(' · ')
+ const specs=review?[r.style||product?.style,r.abv!=null?r.abv.toLocaleString('ru-RU')+'% об.':null,r.volume_ml!=null?r.volume_ml+' мл':null,r.price!=null?r.price.toLocaleString('ru-RU')+' ₽':null].filter(Boolean).join(' · '):''
  const Icon={review:NotebookPen,comment:MessageCircle,rating:Star,checkin:Beer}[r.kind]
- return <article className={'review '+r.kind}>
+ return <article className={'review event160 '+(review?'review-event':r.kind)}>
  <div className="byline"><button onClick={open}><Avatar name={name} avatar={avatar} photo={photo}/><span>{name}</span></button>
- <time dateTime={r.created_at}>{new Date(r.created_at).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</time></div>
  {!thread&&<div className="action"><Icon size={16}/>{r.beer_type==='other'&&r.kind==='rating'?'Оценил напиток':r.beer_type==='other'&&r.kind==='checkin'?'Отметил напиток':actions[r.kind]}</div>}
- {r.beer&&<div className="beer-title"><button type="button" className="beer-title-link" onClick={openProduct} aria-label={'Открыть карточку '+r.beer}>{product&&<BeerThumb product={product}/>}<span><h2>{r.beer}</h2>{product&&(product.brewery||product.style)&&<small>{[product.brewery,product.style].filter(Boolean).join(' · ')}</small>}</span></button>{r.rating!=null&&<div className="event-rating"><div className="score">{r.rating.toLocaleString('ru-RU')}<span> / 10</span></div>{ratingDescription(r.rating)&&<small>{ratingDescription(r.rating)}</small>}</div>}</div>}
+ <time dateTime={r.created_at}>{new Date(r.created_at).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</time></div>
+ {r.beer&&<div className="beer-title"><button type="button" className="beer-title-link" onClick={openProduct} aria-label={'Открыть карточку '+r.beer}>{product&&<BeerThumb product={product}/>}<span><h2>{r.beer}</h2>{subtitle&&<small>{subtitle}</small>}{specs&&<small className="specs160">{specs}</small>}</span></button>{r.rating!=null&&<div className="event-rating"><div className="score">{r.rating.toLocaleString('ru-RU')}<span> / 10</span></div>{ratingDescription(r.rating)&&<small>{ratingDescription(r.rating)}</small>}</div>}</div>}
  {r.kind==='checkin'&&(r.consumed_volume_ml!=null||r.quantity!=null)&&<p className="checkin-amount">{r.quantity||1} × {r.consumed_volume_ml!=null?r.consumed_volume_ml+' мл':'объём не указан'}</p>}
- {r.kind==='review'&&<ReviewDetails r={r}/>}
+ {review&&r.has_photo&&<ReviewPhoto id={r.id} beer={r.beer||''}/>}
  {r.note&&<p className={long&&!expanded&&!thread?'fold':''}>{r.note}</p>}
  {long&&!thread&&<button className="more" aria-expanded={expanded} onClick={()=>toggle(!expanded)}>{expanded?'Свернуть':'Читать целиком'}</button>}
+ {review&&r.expectation&&<div className="verdict">{expectations[r.expectation]}</div>}
  <Reactions id={r.id} kind={r.kind} ownEvent={ownEvent}/>
  <button className="discuss" onClick={discuss}><MessageCircle size={17}/>{count?'Комментарии · '+count:r.kind==='comment'?'Ответить':'Комментировать'}</button>
  {!thread&&parent&&<small>Ответ на событие участника</small>}
@@ -441,8 +449,8 @@ function EditEntry({item,onCancel,onSaved}:{item:Item,onCancel:()=>void,onSaved:
  return <section className="edit-entry"><h2>Изменить запись</h2>
  <form onSubmit={save}>
  {item.kind!=='comment'&&<><label>Название пива<input name="beer" required maxLength={90} defaultValue={item.beer||''}/></label>
- {item.beer_type==="other"?<input type="hidden" name="beer_type" value="other"/>:<label>Тип пива<select name="beer_type" defaultValue={item.beer_type||''}><option value="">Не указано</option><option value="alcoholic">Алкогольное</option><option value="nonalcoholic">Безалкогольное</option></select></label>}</>}
- {item.kind==='checkin'&&<div className="fields"><label>Объём одной порции, мл<input type="number" name="consumed_volume_ml" min="1" max="100000" defaultValue={item.consumed_volume_ml??''}/></label><label>Количество порций<input type="number" name="quantity" min="1" max="1000" defaultValue={item.quantity??''}/></label><label className="consumption-date">Дата и время<input type="datetime-local" name="consumed_at" defaultValue={localDateTime(new Date(item.consumed_at||item.created_at))}/></label></div>}
+ {item.beer_type==="other"?<input type="hidden" name="beer_type" value="other"/>:<label>Тип пива<span className="edit-type"><select name="beer_type" defaultValue={item.beer_type||''}><option value="">Не указано</option><option value="alcoholic">Алкогольное</option><option value="nonalcoholic">Безалкогольное</option></select><ChevronDown size={18} aria-hidden="true"/></span></label>}</>}
+ {item.kind==='checkin'&&<div className="fields"><label>Объём порции, мл<input type="number" name="consumed_volume_ml" min="1" max="100000" defaultValue={item.consumed_volume_ml??''}/></label><label>Порций<input type="number" name="quantity" min="1" max="1000" defaultValue={item.quantity??''}/></label><label className="consumption-date">Дата и время<input type="datetime-local" name="consumed_at" defaultValue={localDateTime(new Date(item.consumed_at||item.created_at))}/></label></div>}
  {(item.kind==='review'||item.kind==='comment')&&<label>{item.kind==='review'?'Особенность':'Комментарий'}<textarea name="note" maxLength={800} required rows={4} defaultValue={item.note||''}/></label>}
  {(item.kind==='review'||item.kind==='rating')&&<label>Оценка <strong className="float-right">{rating.toLocaleString('ru-RU',{maximumFractionDigits:10})} / 10</strong><input type="range" min="0" max="10" step=".5" value={rating} onChange={e=>{R(+e.target.value);RatingChanged(true)}}/><small style={{display:"block"}}>{ratingDescription(rating)||'Историческая оценка сохранится, если не менять ползунок.'}</small></label>}
  {item.kind==='review'&&<><div className="fields">
@@ -725,13 +733,13 @@ function Club({id}:{id:string}){
  const notices=list.filter(x=>x.author===id).flatMap(x=>{
   const label=x.beer||x.note?.slice(0,50)||'событие'
   return [...(comments.get(x.id)||[]).filter(r=>r.author!==id).map(r=>({key:r.id,parent:x.id,text:(person(r.author)?.nickname||'Участник')+' · ответ на «'+label+'»'})),
-  ...(signals.get(x.id)||[]).filter(r=>r.author!==id).map(r=>({key:x.id+r.author+r.reaction,parent:x.id,text:(person(r.author)?.nickname||'Участник')+' · '+r.reaction+' · '+label}))]
+  ...(signals.get(x.id)||[]).filter(r=>r.author!==id).map(r=>({key:x.id+r.author+r.reaction,parent:x.id,text:(person(r.author)?.nickname||'Участник')+' · '+(reactionIcons[r.reaction]||r.reaction)+' · '+label}))]
  })
  const unseen=notices.filter(n=>!seen.includes(n.key)).length
  const [showAlerts,setAlerts]=state(false)
  useEffect(()=>{if(page!==0||thread)setAlerts(false)},[page,thread])
  useEffect(()=>{if(showAlerts&&unseen){const keys=notices.map(n=>n.key);Seen(keys);try{localStorage.setItem(seenKey,JSON.stringify(keys))}catch{}}},[showAlerts,unseen])
- return <ReactionsContext.Provider value={{rows:signals,reload:refreshReactions,error:signalError}}><main className="club">
+ return <ReactionsContext.Provider value={{viewer:id,rows:signals,reload:refreshReactions,error:signalError}}><main className="club">
 
  {failed&&<button className="my-4" onClick={load}>Не удалось обновить ленту. Повторить</button>}
  {selectedBeer?<BeerDetail openBeer={openBeer} catalog={catalog} backLabel={thread?'Обсуждение':page===0?'Лента':page===3?'Профиль':page===1&&clubTab===1?'Рейтинг':'Каталог'} wish={wishes.some(x=>beerKey(x.name,x.beer_type)===beerKey(selectedBeer,selectedType))} wishBusy={wishBusy||!wishLoaded} wishError={wishError} toggleWish={toggleWish} userId={id} refresh={loadCatalog} key={selectedBeer} name={selectedBeer} beerType={selectedType} list={list} members={members} card={card} back={()=>setBeer('')} add={add}/>:thread?<><button className="my-5" onClick={()=>{T('');M('')}}>← Назад</button>
