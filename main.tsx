@@ -19,7 +19,7 @@ import {consumptionChart} from './chart'
 import {Heart,ChevronDown,Camera,Star,Beer,MessageCircle,NotebookPen,SlidersHorizontal,RefreshCw,House,Search,Users,Plus,UserRound,ArrowRight,LockKeyhole,LogOut,ChartColumn} from 'lucide-react'
 const ratingDescriptions=["В раковину. Немедленно.","Даже врагу не пожелаю","Оскорбление солода","Зачем я это купил?","Деньги на ветер","Вода из-под пивного крана","Маркетинг победил пивоварение","Допью из принципа","Второго шанса не будет","Больше не поведусь","Пивовар присутствовал, но не участвовал","Без претензий. Как и без вкуса","Не шедевр, но и не уголовное дело","Сойдёт, чё уж там","Крепкий середнячок","А пивовар-то молодец","Когда вкусно — тогда вкусно","Рекомендасьён!","Благословенный нектар","Пивовара — к государственной награде","Жидкое золото"]
 function ratingDescription(value:number|null|undefined){return value!=null&&Number.isInteger(value*2)?ratingDescriptions[value*2]||'':''}
-const ticket=new URLSearchParams(location.hash.slice(1)).get('invite')
+let ticket=new URLSearchParams(location.hash.slice(1)).get('invite')
 if(ticket||new URLSearchParams(location.search).has('v'))history.replaceState(null,'',location.pathname)
 const labels=['Лента','Подборка','Добавить','Профиль']
 function Login(){
@@ -826,7 +826,7 @@ function ChangePassword({required=false}:{required?:boolean}){
 function App(){
  const [temporary,setTemporary]=state(false)
  const [id,I]=state<string|null>(null)
- useEffect(()=>{const {data}=db.auth.onAuthStateChange((_,s)=>{setTemporary(s?.user.app_metadata.temporary_password===true);I(s?.user.id||'')});return ()=>data.subscription.unsubscribe()},[])
+ useEffect(()=>{const {data}=db.auth.onAuthStateChange((_,s)=>{if(s?.user)ticket=null;setTemporary(s?.user.app_metadata.temporary_password===true);I(s?.user.id||'')});return ()=>data.subscription.unsubscribe()},[])
  return id===null?null:id&&temporary?<main className="max-w-md"><h2>Задайте личный пароль</h2><ChangePassword required/><button onClick={()=>db.auth.signOut({scope:"local"})}>Выйти</button></main>:id?<Club key={id} id={id}/>:<Login/>
 }
 createRoot(document.getElementById('root')!).render(<App/>)
