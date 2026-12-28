@@ -35,14 +35,16 @@ export function DotPrices({db,id}:{db:any,id:string}){
  if(!primary)return null
  const lookup=(o:Offer)=>stock?.get(o.source+'|'+o.store_name+'|'+o.observed)
  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow'}).format(new Date())
- const rusbir=(o:Offer)=>o.observed===today&&o.source.startsWith('https://rusbeershop.ru/catalog/beer-')&&o.store_name.startsWith('Русбир Варшавка')
- const available=groups.flatMap(g=>g.offers).filter(o=>lookup(o)||rusbir(o)).sort((a,b)=>a.rub-b.rub)
+ const listedToday=(o:Offer)=>o.observed===today&&(
+  (o.source.startsWith('https://rusbeershop.ru/catalog/beer-')&&o.store_name.startsWith('Русбир Варшавка')&&o.terms.startsWith('скидка 7%'))||
+  (o.source.startsWith('https://probkibutylki.ru/shop/pivo/')&&o.store_name.startsWith('Пробки & Бутылки · ')&&o.terms==='цену и наличие уточняйте в магазине'))
+ const available=groups.flatMap(g=>g.offers).filter(o=>lookup(o)||listedToday(o)).sort((a,b)=>a.rub-b.rub)
  return <details className="market110" onToggle={e=>open(e.currentTarget.open)}>
- <summary><span><b>≈ {money(primary.median)}</b> · {primary.first.ml} мл{primary.first.terms!=='обычная'?' · '+primary.first.terms:''}</span><strong>Где купить</strong></summary>
+ <summary><span><b>≈ {money(primary.median)}</b> · {primary.first.ml} мл{primary.first.terms.startsWith('скидка 7%')?' · по регистрации':primary.first.terms==='цену и наличие уточняйте в магазине'?' · по данным сайта':primary.first.terms!=='обычная'?' · '+primary.first.terms:''}</span><strong>Где купить</strong></summary>
  {opened&&<div><small>Медиана за 30 дней · {primary.first.package}. Наличие по данным магазинов за последние сутки.</small>
  {failed?<p>Не удалось проверить наличие. Откройте список повторно.</p>:!stock?<p>Проверяем наличие…</p>:!available.length?<p>Свежих подтверждений наличия пока нет.</p>:
  <Addresses offers={available}>{o=><a className="dot-offer" key={[o.source,o.store_name,o.ml,o.package].join('|')} href={o.source} target="_blank" rel="noreferrer">
  <span>{store(o.store_name).replace('Московская область, ','')}<small>{o.ml} мл · {o.package} · цена на {date(o.observed)}</small>
- {rusbir(o)?<small>{o.terms} · в наличии при проверке сегодня</small>:<small>Проверено {new Date(lookup(o)!).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</small>}</span><b>{money(Number(o.rub))}</b></a>}</Addresses>}
+ {listedToday(o)?<small>{o.terms} · по данным сайта сегодня</small>:<small>Проверено {new Date(lookup(o)!).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</small>}</span><b>{money(Number(o.rub))}</b></a>}</Addresses>}
  </div>}</details>
 }
