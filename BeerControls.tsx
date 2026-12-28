@@ -1,3 +1,4 @@
+import {choosePhoto} from './photoQuality'
 import {db,beerKey,beerScores,scoreText,type Member,type Review,type Item,type CatalogBeer,type Wish,type Details,type BeerKind} from './club'
 import React,{useEffect,useState as state} from 'react'
 import {photos} from './catalogPhotos'
@@ -38,6 +39,6 @@ export async function autoPhoto(p:CatalogBeer){
 }
 export function BeerThumb({product}:{product?:CatalogBeer}){
  const [src,Src]=state(''),box=React.useRef<HTMLSpanElement>(null)
- useEffect(()=>{Src('');if(!product||!box.current)return;let active=true;const load=()=>product.created_by===null&&bestPhoto(product.id)?Src(bestPhoto(product.id)):db.from('beer_catalog').select('photo').eq('id',product.id).maybeSingle().then(({data})=>{if(active&&data?.photo?.startsWith('data:image/jpeg;base64,/9j/'))Src(data.photo);else if(active)void autoPhoto(product).then(u=>{if(active)Src(u)})});if(!('IntersectionObserver' in window)){void load();return ()=>{active=false}}const observer=new IntersectionObserver(([entry])=>{if(entry.isIntersecting){observer.disconnect();void load()}},{rootMargin:'120px'});observer.observe(box.current);return ()=>{active=false;observer.disconnect()}},[product?.id])
+ useEffect(()=>{Src('');if(!product||!box.current)return;let active=true;const load=()=>product.created_by===null&&bestPhoto(product.id)?(Src(bestPhoto(product.id)),void choosePhoto(offerIds(product.id).map(id=>photos[id])).then(url=>{if(active&&url)Src(url)})):db.from('beer_catalog').select('photo').eq('id',product.id).maybeSingle().then(({data})=>{if(active&&data?.photo?.startsWith('data:image/jpeg;base64,/9j/'))Src(data.photo);else if(active)void autoPhoto(product).then(u=>{if(active)Src(u)})});if(!('IntersectionObserver' in window)){void load();return ()=>{active=false}}const observer=new IntersectionObserver(([entry])=>{if(entry.isIntersecting){observer.disconnect();void load()}},{rootMargin:'120px'});observer.observe(box.current);return ()=>{active=false;observer.disconnect()}},[product?.id])
  return <span className="beer-thumb" ref={box} aria-hidden>{src?<img src={src} alt="" referrerPolicy="no-referrer" onError={()=>Src('')} loading="lazy"/>:'🍺'}</span>
 }
