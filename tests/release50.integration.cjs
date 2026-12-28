@@ -59,6 +59,15 @@ const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),path=require('pa
  await db.exec("select public.set_favorite_honor(1::smallint,'ach_001')");assert.equal((await db.query('select count(*)::int n from public.favorite_honors')).rows[0].n,1);
  assert.equal((await db.query("select public.mark_achievements_seen(array['ach_001']) n")).rows[0].n,1);
  const updated=(await db.query("select * from public.honor_wall('00000000-0000-0000-0000-000000000001')")).rows;assert(updated.find(x=>x.achievement_id==='ach_001').seen_at);
+ await db.exec("select public.set_favorite_honor(2::smallint,'ach_017');select public.set_favorite_honor(3::smallint,'ach_025');commit")
+ const owner='00000000-0000-0000-0000-000000000001'
+ for(const viewer of [owner,'00000000-0000-0000-0000-000000000002']){
+ await db.exec("set request.jwt.claim.sub='"+viewer+"';set role authenticated")
+ const saved=await db.query('select honor_id from public.favorite_honors where owner=$1 order by slot',[owner])
+ assert.deepEqual(saved.rows.map(x=>x.honor_id),['ach_001','ach_017','ach_025'])
+ const visible=await db.query('select achievement_id from public.honor_wall($1) where earned_at is not null',[owner])
+ assert(saved.rows.every(x=>visible.rows.some(y=>y.achievement_id===x.honor_id)))
+ }
  console.log('All release migrations together: 50 awards, real actions, RLS, favorites and seen: OK');await db.close();
 })().catch(e=>{console.error(e);process.exitCode=1});
 

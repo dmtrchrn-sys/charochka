@@ -755,15 +755,15 @@ function Club({id}:{id:string}){
 
  {page===3&&<HonorWall db={db} header={status=><>{page===3&&user&&<Pivatar status={status} key={'pivatar:'+user.id} user={user} own={who===id} onSaved={load}/>}
  {page===3&&<p>{user?.admin?'Администратор':'Участник'} · Обзоров {rows.filter(r=>r.kind==='review').length}</p>}
- {page===3&&who===id&&<details className="friends115" open={wishOpen} onToggle={e=>setWishOpen(e.currentTarget.open)}>
- <summary><Heart size={19}/>Хочу попробовать<span className="wall-total">{wishLoaded&&!wishError?wishItems.length:'…'}<ChevronDown size={18}/></span></summary>
- <section>{wishError&&<p role="status">{wishError}</p>}{!wishLoaded?<p>Загружаем список…</p>:wishes.length?wishItems.map(x=><button key={x.id} className="rank-row" onClick={()=>openBeer(x.name,x.beer_type)}><span>♡</span><div className="rank-main"><b>{x.name}</b><small>{x.beer_type==='other'?'Другое':x.beer_type==='nonalcoholic'?'Б/А':x.beer_type==='alcoholic'?'Алкогольное':'Тип не указан'}</small></div><ArrowRight size={18}/></button>):<p className="rank-empty">Здесь пока пусто. Откройте напиток в каталоге и нажмите «Хочу попробовать».</p>}</section>
- </details>}
  </>} key={'honors:'+who} profileId={who} own={who===id}/>}
  {page===3&&who===id&&<details className="friends115">
  <summary><Users size={19}/>Собутыльники<span className="wall-total">{others.length}<ChevronDown size={18}/></span></summary>
  {others.map(m=><button type="button" className="card w-full member" key={m.id} onClick={()=>go(3,m.id)}><Avatar name={m.nickname} avatar={m.avatar} photo={m.avatar_photo}/><span>{m.nickname}</span><ArrowRight size={18} className="ml-auto"/></button>)}
  {!others.length&&<p className="rank-empty">Других участников пока нет.</p>}
+ </details>}
+ {page===3&&who===id&&<details className="friends115" open={wishOpen} onToggle={e=>setWishOpen(e.currentTarget.open)}>
+ <summary><Heart size={19}/>Хочу попробовать<span className="wall-total">{wishLoaded&&!wishError?wishItems.length:'…'}<ChevronDown size={18}/></span></summary>
+ <section>{wishError&&<p role="status">{wishError}</p>}{!wishLoaded?<p>Загружаем список…</p>:wishes.length?wishItems.map(x=><button key={x.id} className="rank-row" onClick={()=>openBeer(x.name,x.beer_type)}><span>♡</span><div className="rank-main"><b>{x.name}</b><small>{x.beer_type==='other'?'Другое':x.beer_type==='nonalcoholic'?'Б/А':x.beer_type==='alcoholic'?'Алкогольное':'Тип не указан'}</small></div><ArrowRight size={18}/></button>):<p className="rank-empty">Здесь пока пусто. Откройте напиток в каталоге и нажмите «Хочу попробовать».</p>}</section>
  </details>}
  {page===3&&person(id)?.admin&&user&&!user.admin&&who!==id&&<MemberPassword key={who} member={user}/>}
  {page===3&&<ProfileSummary rows={rows} who={who}/>}

@@ -9,7 +9,7 @@ type Props={header:(status:React.ReactNode)=>React.ReactNode,db:any,profileId:st
 
 function HonorIcon({item}:{item:WallItem}){return <Badge code={item.achievement_id}/>}
 
-function WallCard({item,own,onVisible,onFavorite,selected,busy}:{item:WallItem,own:boolean,onVisible:(id:string)=>void,onFavorite:(id:string)=>void,selected:boolean,busy:boolean}){
+function WallCard({item,own,onVisible}:{item:WallItem,own:boolean,onVisible:(id:string)=>void}){
  const ref=useRef<HTMLDivElement>(null)
  const isNew=own&&!!item.earned_at&&!item.seen_at
  useEffect(()=>{
@@ -27,7 +27,7 @@ function WallCard({item,own,onVisible,onFavorite,selected,busy}:{item:WallItem,o
   <div className="award-copy"><b>{item.name}{isNew&&<em>Новое</em>}</b><small>{item.description}</small>
   <div className="award-meta">{!!item.total&&item.owners!=null&&<small className="rarity">{item.owners===0?'Пока ни у кого':item.owners/item.total<=.1?'Очень редкое':item.owners/item.total<=.3?'Редкое':'Участники'} · {Math.round(item.owners*100/item.total)}%</small>}
   <small>{new Date(item.earned_at!).toLocaleDateString('ru-RU')}</small></div></div>
-  {own&&<button type="button" disabled={busy} aria-label={(selected?"Убрать из топа: ":"В топ: ")+item.name} aria-pressed={selected} onClick={()=>onFavorite(item.achievement_id)}>{selected?'★':'☆'}</button>}
+
  </article>
 }
 
@@ -79,21 +79,21 @@ export function HonorWall({header,db,profileId,own}:Props){
  const icon=item?<HonorIcon item={item}/>:own?<Plus size={18}/>:null
  return own?<button type="button" key={slot} disabled={busy} aria-expanded={slotPicker===slot}
  aria-label={item?'Изменить достижение «'+item.name+'»':'Добавить достижение '+slot}
- onClick={()=>setSlotPicker(slotPicker===slot?null:slot)}>{icon}</button>:<span key={slot} title={item?.name} aria-label={item?.name}>{icon}</span>
+ onClick={()=>{if(wall)toggleWall();setSlotPicker(slotPicker===slot?null:slot)}}>{icon}</button>:<span key={slot} title={item?.name} aria-label={item?.name}>{icon}</span>
  })}
  </div>
- return <>{header(status)}{own&&slotPicker!==null&&<section className="card award-picker">
+ return <>{header(status)}<section className="statistics wall-section">
+  <button type="button" className="rank-row wall-title" aria-expanded={wall||slotPicker!==null} onClick={()=>{setSlotPicker(null);toggleWall()}}>
+   <Trophy size={19}/><span>Стена почёта</span>{newCount>0&&<span role="status" aria-label={'Новых достижений: '+newCount} className="wall-count">+{newCount}</span>}
+   <span className="wall-total">{ready?items.length:'…'}<ChevronDown size={18}/></span>
+  </button>
+  {own&&slotPicker!==null&&<section className="card award-picker">
  <h3>Выберите достижение</h3>
  {!ready?<p>Загружаем…</p>:!items.length?<p>Здесь появятся ваши первые достижения.</p>:items.filter(x=>!selected.has(x.achievement_id)).map(x=><button key={x.achievement_id} className="rank-row" disabled={busy} onClick={()=>favorite(x.achievement_id,slotPicker)}><HonorIcon item={x}/>{x.name}</button>)}
  {favorites.some(x=>x.slot===slotPicker)&&<button disabled={busy} onClick={()=>favorite(favorites.find(x=>x.slot===slotPicker)!.honor_id)}>Убрать из топа</button>}
  <button onClick={()=>setSlotPicker(null)}>Закрыть</button>
- </section>}<section className="statistics wall-section">
-  <button type="button" className="rank-row wall-title" aria-expanded={wall} onClick={toggleWall}>
-   <Trophy size={19}/><span>Стена почёта</span>{newCount>0&&<span role="status" aria-label={'Новых достижений: '+newCount} className="wall-count">+{newCount}</span>}
-   <span className="wall-total">{ready?items.length:'…'}<ChevronDown size={18}/></span>
-  </button>
-  {error&&<p role="status">{error} <button type="button" onClick={()=>void load()}>Повторить</button></p>}
-  {wall&&ready&&(visible.length?<>{own&&<p className="wall-help">В топе · {chosen.length} из 3<br/> {chosen.length===3?'Чтобы выбрать другое достижение, снимите одну звезду.':'Отметьте звездой достижения, которые увидят в вашем профиле.'}</p>}
-  <div className="honor-grid">{visible.map(item=><WallCard key={item.achievement_id} item={item} own={own} selected={selected.has(item.achievement_id)} busy={busy||chosen.length>=3&&!selected.has(item.achievement_id)} onVisible={onVisible} onFavorite={favorite}/>)}</div></>:<p>{own?'Здесь появятся ваши первые достижения.':'Пока нет достижений.'}</p>)}
+ </section>}{error&&<p role="status">{error} <button type="button" onClick={()=>void load()}>Повторить</button></p>}
+  {wall&&ready&&(visible.length?<>
+  <div className="honor-grid">{visible.map(item=><WallCard key={item.achievement_id} item={item} own={own} onVisible={onVisible}/>)}</div></>:<p>{own?'Здесь появятся ваши первые достижения.':'Пока нет достижений.'}</p>)}
  </section></>
 }
