@@ -151,7 +151,7 @@ function Reactions({id,kind,ownEvent,discuss,count}:{id:string,kind:Item['kind']
  const shown=menu?options:options.filter(x=>items.some(y=>y.reaction===x))
  return <div className="reaction-area">
  {(menu||items.length>0)&&<div className="reaction-list">{shown.map(x=>{const n=items.filter(y=>y.reaction===x).length;return <button type="button" aria-label={x+(n?' · '+n:'')} aria-pressed={mine.has(x)} disabled={busy||ownEvent||unavailable} key={x} onClick={()=>choose(x)}>{labels[x]}{n>0&&<span>{n}</span>}</button>})}</div>}
- <div className="event-actions"><button type="button" disabled={unavailable} onClick={()=>Q(!menu)} aria-expanded={menu}>Реакции</button><button type="button" onClick={discuss}><MessageCircle size={17}/>{count?'Комментарии · '+count:kind==='comment'?'Ответить':'Комментировать'}</button></div>
+ <div className="event-actions"><button type="button" disabled={unavailable} onClick={()=>Q(!menu)} aria-expanded={menu}>Реакции</button><button type="button" onClick={discuss}>{count?'Комментарии · '+count:kind==='comment'?'Ответить':'Комментировать'}</button></div>
  {error&&<p role="alert">{error}</p>}</div>
 }
 function EventCard({controls,r,name,photo,avatar,open,openProduct,product,discuss,parent,count,thread,ownEvent}:{controls?:React.ReactNode,r:Item,name:string,photo?:string|null,avatar?:string,open:()=>void,openProduct:()=>void,product?:CatalogBeer,discuss:()=>void,parent?:Item,count:number,thread:boolean,ownEvent:boolean}){
