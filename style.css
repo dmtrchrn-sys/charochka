@@ -465,3 +465,5 @@ main.club{padding-top:calc(12px + env(safe-area-inset-top))}
 .club .friends115 .rank-empty{padding:13px 15px;font-size:14px;line-height:1.45;border-radius:16px;text-wrap:pretty}
 .club .friends115 .member+.member{margin-top:8px}
 .club .friends115[open] summary>svg:first-child{transform:none}
+
+.club .profile-footer .release-label{display:block;text-align:center;font-size:12px;line-height:1.5;color:#bcafa2;padding:5px 0;letter-spacing:normal}

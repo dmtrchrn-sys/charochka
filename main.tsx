@@ -1,3 +1,4 @@
+import {version as releaseVersion} from './package.json'
 import {uniqueCatalog,primaryId,primaryName} from './duplicates'
 import {flushSync} from 'react-dom'
 import {formatAbv} from './abv'
@@ -19,7 +20,7 @@ import {Heart,ChevronDown,Camera,Star,Beer,MessageCircle,NotebookPen,SlidersHori
 const ratingDescriptions=["В раковину. Немедленно.","Даже врагу не пожелаю","Оскорбление солода","Зачем я это купил?","Деньги на ветер","Вода из-под пивного крана","Маркетинг победил пивоварение","Допью из принципа","Второго шанса не будет","Больше не поведусь","Пивовар присутствовал, но не участвовал","Без претензий. Как и без вкуса","Не шедевр, но и не уголовное дело","Сойдёт, чё уж там","Крепкий середнячок","А пивовар-то молодец","Когда вкусно — тогда вкусно","Рекомендасьён!","Благословенный нектар","Пивовара — к государственной награде","Жидкое золото"]
 function ratingDescription(value:number|null|undefined){return value!=null&&Number.isInteger(value*2)?ratingDescriptions[value*2]||'':''}
 const ticket=new URLSearchParams(location.hash.slice(1)).get('invite')
-if(ticket)history.replaceState(null,'',location.pathname)
+if(ticket||new URLSearchParams(location.search).has('v'))history.replaceState(null,'',location.pathname)
 const labels=['Лента','Подборка','Добавить','Профиль']
 function Login(){
  const [join,J]=state(!!ticket),[msg,M]=state(''),[busy,B]=state(false)
@@ -791,7 +792,7 @@ function Club({id}:{id:string}){
  <h2>{page===0&&eventFilter.length<eventTypes.length?'Нет событий по выбранным фильтрам':page===3?'Событий пока нет':'Что в бокале?'}</h2>
  {page===0&&eventFilter.length<eventTypes.length?<p>Измените выбор в фильтре событий.</p>:(page===0||who===id)&&<><p>Отметь пиво, поставь оценку или напиши обзор.</p>
  <button className="cta" onClick={()=>add('checkin')}><Plus size={20}/>Добавить событие</button></>}</div>)}</>}</>}
- {page===3&&who===id&&!thread&&!selectedBeer&&<div className="profile-footer"><PersonalExport id={id}/><button onClick={()=>{clearDraft();void db.auth.signOut({scope:'local'})}}><LogOut size={16}/> Выйти</button></div>}
+ {page===3&&who===id&&!thread&&!selectedBeer&&<div className="profile-footer"><PersonalExport id={id}/><button onClick={()=>{clearDraft();void db.auth.signOut({scope:'local'})}}><LogOut size={16}/> Выйти</button><small className="release-label">Чарочка · версия {releaseVersion}</small></div>}
  <nav aria-label="Разделы">{([{Icon:House,index:0,label:'Лента'},{Icon:Search,index:1,label:'Подборка'},{Icon:Plus,index:2,label:'Добавить'},{Icon:ChartColumn,index:5,label:'Пивомер'},{Icon:UserRound,index:3,label:'Профиль'}]).map(({Icon,index,label})=><button className={index===2?"add-tab":undefined} key={index} aria-current={page===index?'page':undefined} onClick={()=>index===2?page!==2&&add('checkin'):go(index)}><span>{index===3?<Avatar name={me} photo={person(id)?.avatar_photo}/>:<Icon size={22}/>}</span>{label}</button>)}</nav>
  </main></ReactionsContext.Provider>
 }
