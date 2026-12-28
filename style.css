@@ -476,3 +476,24 @@ main.club{padding-top:calc(12px + env(safe-area-inset-top))}
 .club .review .event-rating{max-width:154px;display:flex;flex-direction:column;align-items:center;text-align:center}
 .club .review .event-rating .score{white-space:nowrap;font-size:17px}
 @media(max-width:480px){.club .review .event-rating{flex-basis:100%;max-width:none;align-items:flex-start;text-align:left}.club .review .beer-title-link{flex-basis:100%}.club .review .beer-title-link .beer-thumb{width:36px;height:46px}}
+
+.club .filters:is(.club-filters,.rank-types,.drink-types){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%}
+.club .filters:is(.club-filters,.rank-types,.drink-types) button{width:100%;min-width:0;min-height:44px;padding:6px 2px;font-size:clamp(12px,3.35vw,15px);line-height:1.2}
+
+.club .heading.feed-heading{grid-template-columns:44px minmax(0,1fr) 44px 44px;gap:6px}
+.club .heading.feed-heading h1{padding-left:min(50px,10vw)}
+.club .feed-heading .alerts150{position:relative}
+.club .feed-heading .alerts150:is(.lit,[aria-expanded=true]){background:#ffbf4433;border-color:#ffbd49;box-shadow:0 0 14px #ffa60038}
+.alerts150 span{position:absolute;right:-3px;top:-5px;background:#ffca60;color:#251700;border-radius:12px;min-width:18px;padding:2px 4px;font:bold 11px/14px system-ui}
+.club .panel150{padding:14px;max-height:45svh;overflow:auto}
+.club .panel150 h2{font:600 17px/1.3 system-ui;margin:0 0 6px}
+.club .panel150 button{display:block;text-align:left;width:100%;min-height:44px;padding:10px 0;border-top:1px solid #ffffff18;white-space:normal}
+.club .review .action{font-size:17px;font-weight:600;line-height:1.35;letter-spacing:normal;align-items:center}
+.club .review .action svg{width:19px;height:19px}
+.club .reaction-box{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:5px}
+.club .reaction-box>button{padding:6px 10px}
+.club .reaction-box p{grid-column:1/-1}
+.club .reaction-list{display:flex;flex-wrap:nowrap;overflow-x:auto;margin:0;gap:2px;scrollbar-width:thin}
+.club .reaction-list button{flex:none;display:flex;align-items:center;justify-content:center;gap:2px;min-width:33px;padding:2px;background:none;font-size:19px}
+.club .reaction-list span{font-size:12px}
+@media(max-width:360px){.club .reaction-list button{min-width:29px;font-size:17px}.club .reaction-box>button{font-size:13px;padding:5px 7px}}
