@@ -529,7 +529,7 @@ main.club{padding-top:calc(12px + env(safe-area-inset-top))}
 @media(max-width:480px){
 .club .review .byline:has(.action){grid-template-columns:29% minmax(0,1fr) 48px}
 .club .review .byline .action{font-size:clamp(12px,3.65vw,16px);white-space:nowrap;letter-spacing:-.25px}
-.club .review:not(.rating):not(.checkin) .byline .action svg{display:none}
+
 }
 @media(max-width:360px){
 .club .review .byline:has(.action){grid-template-columns:30% minmax(0,1fr) 44px;gap:4px}
@@ -671,4 +671,22 @@ main.club{padding-top:calc(12px + env(safe-area-inset-top))}
  .club .heading:has(.profile-role){column-gap:6px}
  .club .heading .profile-role{font-size:11px;padding:5px 7px}
  .club .heading .presence170,.club .heading .last-seen170{font-size:11px}
+}
+
+.club .event-actions button:last-child{margin-left:auto}
+.club .review.event160 .byline:has(.action){grid-template-columns:minmax(0,1fr) minmax(0,1.68fr) auto;gap:5px}
+.club .review.event160 .byline .event-end time{width:auto;white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums}
+.club .review.event160 .byline .event-end{gap:6px}
+.club .review.event160 .byline .action{display:flex;align-items:center;white-space:normal;font-weight:600;color:#efbd6a;font-size:clamp(13px,3.5vw,16px);gap:4px}
+.club .review.event160 .byline .action svg{display:block;width:15px;height:15px}
+@media(max-width:480px){
+ .club .review.event160{padding:15px 12px}
+ .club .review.event160 .byline .event-end time{font-size:11px}
+ .club .review.event160 .byline .event-end{gap:3px}
+ .club .review.event160 .byline .entry-more summary{width:26px}
+}
+@media(max-width:360px){
+ .club .review.event160 .byline:has(.action){grid-template-columns:minmax(0,1fr) minmax(0,1.18fr) auto;gap:4px}
+ .club .review.event160 .byline .action svg{width:13px}
+ .club .review.event160 .byline .event-end time{font-size:10px}
 }

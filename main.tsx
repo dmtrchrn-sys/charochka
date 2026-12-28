@@ -148,10 +148,10 @@ function Reactions({id,kind,ownEvent,discuss,count}:{id:string,kind:Item['kind']
  }catch{E('Не удалось сохранить реакцию. Попробуйте ещё раз.')}
  finally{B(false)}
  }
- const shown=menu?options:options.filter(x=>items.some(y=>y.reaction===x))
+ const shown=menu&&!ownEvent?options:options.filter(x=>items.some(y=>y.reaction===x))
  return <div className="reaction-area">
- {(menu||items.length>0)&&<div className="reaction-list">{shown.map(x=>{const n=items.filter(y=>y.reaction===x).length;return <button type="button" aria-label={x+(n?' · '+n:'')} aria-pressed={mine.has(x)} disabled={busy||ownEvent||unavailable} key={x} onClick={()=>choose(x)}>{labels[x]}{n>0&&<span>{n}</span>}</button>})}</div>}
- <div className="event-actions"><button type="button" disabled={unavailable} onClick={()=>Q(!menu)} aria-expanded={menu}>Реакции</button><button type="button" onClick={discuss}>{count?'Комментарии · '+count:kind==='comment'?'Ответить':'Комментировать'}</button></div>
+ {((menu&&!ownEvent)||items.length>0)&&<div className="reaction-list">{shown.map(x=>{const n=items.filter(y=>y.reaction===x).length;return <button type="button" aria-label={x+(n?' · '+n:'')} aria-pressed={mine.has(x)} disabled={busy||ownEvent||unavailable} key={x} onClick={()=>choose(x)}>{labels[x]}{n>0&&<span>{n}</span>}</button>})}</div>}
+ <div className="event-actions">{!ownEvent&&<button type="button" disabled={unavailable} onClick={()=>Q(!menu)} aria-expanded={menu}>Реакции</button>}<button type="button" onClick={discuss}>{count?'Комментарии · '+count:kind==='comment'?'Ответить':'Комментировать'}</button></div>
  {error&&<p role="alert">{error}</p>}</div>
 }
 function EventCard({controls,r,name,photo,avatar,open,openProduct,product,discuss,parent,count,thread,ownEvent}:{controls?:React.ReactNode,r:Item,name:string,photo?:string|null,avatar?:string,open:()=>void,openProduct:()=>void,product?:CatalogBeer,discuss:()=>void,parent?:Item,count:number,thread:boolean,ownEvent:boolean}){
@@ -164,7 +164,7 @@ function EventCard({controls,r,name,photo,avatar,open,openProduct,product,discus
  return <article className={'review event160 '+(review?'review-event':r.kind)}>
  <div className="byline"><button onClick={open}><Avatar name={name} avatar={avatar} photo={photo}/><span>{name}</span></button>
  {!thread&&<div className="action"><Icon size={16}/>{r.beer_type==='other'&&r.kind==='rating'?'Оценил напиток':r.beer_type==='other'&&r.kind==='checkin'?'Отметил напиток':actions[r.kind]}</div>}
- <div className="event-end"><time dateTime={r.created_at}>{new Date(r.created_at).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</time>{controls}</div></div>
+ <div className="event-end"><time dateTime={r.created_at}>{new Date(r.created_at).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</time>{controls}</div></div>
  {r.beer&&<div className="beer-title"><button type="button" className="beer-title-link" onClick={openProduct} aria-label={'Открыть карточку '+r.beer}>{product&&<BeerThumb product={product}/>}<span><h2>{r.beer}</h2>{subtitle&&<small>{subtitle}</small>}{specs&&<small className="specs160">{specs}</small>}</span></button>{r.rating!=null&&<div className="event-rating"><div className="score">{r.rating.toLocaleString('ru-RU')}<span> / 10</span></div>{ratingDescription(r.rating)&&<small>{ratingDescription(r.rating)}</small>}</div>}</div>}
  {r.kind==='checkin'&&(r.consumed_volume_ml!=null||r.quantity!=null)&&<p className="checkin-amount">{r.quantity||1} × {r.consumed_volume_ml!=null?r.consumed_volume_ml+' мл':'объём не указан'}</p>}
  {review&&r.has_photo&&<ReviewPhoto id={r.id} beer={r.beer||''}/>}
@@ -779,7 +779,7 @@ function Club({id}:{id:string}){
  {msg&&<p role="status">{msg}</p>}
  {comments.get(thread)?.map(card)}
  </>:<>
- <div className={'heading'+(page===0?' feed-heading':'')}>{page===0&&eventMenu}{page===0&&<><h1>Лента</h1><button type="button" className={'refresh alerts150'+(unseen?' lit':'')} aria-label={'Ответы и реакции'+(unseen?' · новых '+unseen:'')} aria-expanded={showAlerts} onClick={e=>{e.currentTarget.parentElement?.querySelector('details')?.removeAttribute('open');setAlerts(!showAlerts)}}><Bell size={20}/>{unseen>0&&<span>{unseen>99?'99+':unseen}</span>}</button></>}{page===3&&user&&<Presence key={who} user={user} own={who===id}/>}{page!==0&&<h1>{page===3?user?.nickname||'Профиль':page===2?'Добавить':page===0?'Лента':page===4?'Каталог пива':page===5?'Пивомер':labels[page]}</h1>}{page===3&&user&&<span className="profile-role">{user.admin?"Администратор":"Участник"}</span>}{page===3&&person(id)?.admin&&user&&!user.admin&&who!==id&&<MemberPassword key={who} member={user}/>}
+ <div key={'heading:'+page+':'+who} className={'heading'+(page===0?' feed-heading':'')}>{page===0&&eventMenu}{page===0&&<><h1>Лента</h1><button type="button" className={'refresh alerts150'+(unseen?' lit':'')} aria-label={'Ответы и реакции'+(unseen?' · новых '+unseen:'')} aria-expanded={showAlerts} onClick={e=>{e.currentTarget.parentElement?.querySelector('details')?.removeAttribute('open');setAlerts(!showAlerts)}}><Bell size={20}/>{unseen>0&&<span>{unseen>99?'99+':unseen}</span>}</button></>}{page===3&&user&&<Presence key={'presence:'+who} user={user} own={who===id}/>}{page!==0&&<h1>{page===3?user?.nickname||'Профиль':page===2?'Добавить':page===0?'Лента':page===4?'Каталог пива':page===5?'Пивомер':labels[page]}</h1>}{page===3&&user&&<span className="profile-role">{user.admin?"Администратор":"Участник"}</span>}{page===3&&person(id)?.admin&&user&&!user.admin&&who!==id&&<MemberPassword key={'password:'+who} member={user}/>}
  </div>{page===0&&<FeedPull busy={loading} refresh={()=>{M('');return load()}}/>}
  {page===0&&showAlerts&&<section className="market110 panel150"><h2>Ответы и реакции</h2>{!notices.length&&<p>{loading?'Загружаем…':'Пока нет ответов и реакций.'}</p>}{notices.map(n=><button key={n.key} onClick={()=>{setAlerts(false);T(n.parent);M('');window.scrollTo(0,0)}}>{n.text}</button>)}</section>}
 
