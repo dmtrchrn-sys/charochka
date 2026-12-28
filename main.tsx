@@ -33,22 +33,41 @@ function Login(){
  J(false)
  }
  const {error}=await db.auth.signInWithPassword({email:loginEmail(login),password})
- if(error)M('Не удалось войти. Проверьте имя и пароль.')
+ if(error)M('Не удалось войти. Проверьте логин и пароль.')
  }catch{M('Нет связи с клубом. Повторите попытку.')}finally{B(false)}
  }
  return <main className="min-h-[100svh] grid content-center text-center max-w-md">
  <img className="mx-auto w-20 club-logo" src="mug-192.png" alt=""/>
  <h1 className="text-5xl mt-5">Чарочка</h1><p className="tracking-[.24em] text-xs mt-3 uppercase">Закрытый пивной клуб</p>
  <form onSubmit={submit} className="text-left mt-8">
- <h2>{join?'Вступить в клуб':'Вход в клуб'}</h2>
- <label>Имя в клубе<input autoCapitalize="none" autoComplete="username" required pattern="[A-Za-zА-Яа-яЁё0-9_]{3,24}" name="login" placeholder="Например, Пивозавр" title="3–24 символа, русские и английские буквы, цифры и _"/></label>
+ {join?<><h2>Кого я вижу! Новый член сообщества пивных дегустаций прибыл!</h2><p>Регистрируйся и вливайся в новое сообщество!</p></>:<h2>Вход в клуб</h2>}
+ <label>Логин<input autoCapitalize="none" autoComplete="username" required pattern="[A-Za-zА-Яа-яЁё0-9_]{3,24}" name="login" placeholder="Например, Пивозавр" title="3–24 символа, русские и английские буквы, цифры и _"/></label>
  {join&&<p className="text-sm">Это имя увидят участники клуба. Используйте его для входа.</p>}
  <label>Пароль<input type="password" autoComplete={join?'new-password':'current-password'} required name="password" minLength={6} maxLength={72} placeholder="Например, 123456"/></label>
+ {!join&&<button type="button" onClick={()=>M('Напиши админу для восстановления (Митрич)')}>Забыл пароль</button>}
  {msg&&<p role="alert">{msg}</p>}
  <button className="cta" disabled={busy}>{busy?'Подождите…':join?'Создать профиль':'Войти'} <ArrowRight size={19}/></button>
  </form>
  {ticket?<button className="mt-5" onClick={()=>{J(!join);M('')}}>{join?'Уже в клубе? Войти':'Создать профиль'}</button>:<p className="flex justify-center items-center gap-2 mt-6 text-sm"><LockKeyhole size={15}/>Регистрация по приглашению</p>}
  </main>
+}
+function MemberPassword({member}:{member:Member}){
+ const [password,setPassword]=state(''),[busy,setBusy]=state(false),[message,setMessage]=state('')
+ async function issue(){
+ if(busy||!confirm('Сменить пароль участника '+member.nickname+'? Старый пароль перестанет работать.'))return
+ setBusy(true);setMessage('');setPassword('')
+ try{
+ const {data,error}=await db.functions.invoke('club-password',{body:{memberId:member.id}})
+ if(error||!data?.password)throw Error()
+ setPassword(data.password)
+ }catch{setMessage('Проверьте соединение и повторите выдачу пароля.')}finally{setBusy(false)}
+ }
+ return <section className="card">
+ <button disabled={busy} onClick={issue}>Выдать временный пароль</button>
+ {password&&<><p>Временный пароль для {member.nickname}</p><input readOnly value={password} onFocus={e=>e.target.select()}/>
+ <button onClick={async()=>{try{await navigator.clipboard.writeText(password);setMessage('Скопировано')}catch{setMessage('Выделите пароль и скопируйте вручную')}}}>Скопировать</button>
+ <button onClick={()=>{setPassword('');setMessage('')}}>Скрыть</button></>}
+ <p role="status">{message}</p></section>
 }
 function Avatar({name,avatar,photo}:{name:string,avatar?:string,photo?:string|null}){
  return <span aria-hidden className="avatar">{photo?<img src={photo} alt=""/>:name.slice(0,1).toUpperCase()}</span>
@@ -732,6 +751,7 @@ function Club({id}:{id:string}){
  <summary><Users size={19}/>Собутыльники<ChevronDown size={18}/></summary>
  {[...members].sort((a,b)=>a.nickname.localeCompare(b.nickname,'ru')).map(m=><button type="button" className="card w-full member" key={m.id} onClick={()=>go(3,m.id)}><Avatar name={m.nickname} avatar={m.avatar} photo={m.avatar_photo}/><span>{m.nickname}</span><ArrowRight size={18} className="ml-auto"/></button>)}
  </details>}
+ {page===3&&person(id)?.admin&&user&&!user.admin&&who!==id&&<MemberPassword key={who} member={user}/>}
  {page===3&&<ProfileSummary rows={rows} who={who}/>}
  {msg&&page!==2&&<p role="status">{msg}</p>}
  {page===5&&<Statistics list={list} members={members} id={id} catalog={catalog} catalogError={catalogError}/>}
@@ -757,14 +777,42 @@ function Club({id}:{id:string}){
  <h2>{page===0&&eventFilter.length<eventTypes.length?'Нет событий по выбранным фильтрам':page===3?'Событий пока нет':'Что в бокале?'}</h2>
  {page===0&&eventFilter.length<eventTypes.length?<p>Измените выбор в фильтре событий.</p>:(page===0||who===id)&&<><p>Отметь пиво, поставь оценку или напиши обзор.</p>
  <button className="cta" onClick={()=>add('checkin')}><Plus size={20}/>Добавить событие</button></>}</div>)}</>}</>}
- {page===3&&who===id&&!thread&&!selectedBeer&&<div className="profile-footer"><PersonalExport id={id}/><button onClick={()=>{clearDraft();void db.auth.signOut({scope:'local'})}}><LogOut size={16}/> Выйти</button></div>}
+ {page===3&&who===id&&!thread&&!selectedBeer&&<div className="profile-footer"><PersonalExport id={id}/><details><summary>Изменить пароль</summary><ChangePassword/></details><button onClick={()=>{clearDraft();void db.auth.signOut({scope:'local'})}}><LogOut size={16}/> Выйти</button></div>}
  <nav aria-label="Разделы">{([{Icon:House,index:0,label:'Лента'},{Icon:Search,index:1,label:'Подборка'},{Icon:Plus,index:2,label:'Добавить'},{Icon:ChartColumn,index:5,label:'Пивомер'},{Icon:UserRound,index:3,label:'Профиль'}]).map(({Icon,index,label})=><button className={index===2?"add-tab":undefined} key={index} aria-current={page===index?'page':undefined} onClick={()=>index===2?page!==2&&add('checkin'):go(index)}><span>{index===3?<Avatar name={me} photo={person(id)?.avatar_photo}/>:<Icon size={22}/>}</span>{label}</button>)}</nav>
  </main></ReactionsContext.Provider>
 }
+function ChangePassword({required=false}:{required?:boolean}){
+ const [busy,setBusy]=state(false),[message,setMessage]=state('')
+ async function submit(e:React.FormEvent<HTMLFormElement>){
+ e.preventDefault()
+ const form=e.currentTarget,fields=new FormData(form)
+ const current=fields.get('current'),next=fields.get('next')
+ if(next!==fields.get('repeat'))return setMessage('Новые пароли не совпадают.')
+ if(current===next)return setMessage('Выберите другой пароль.')
+ setBusy(true)
+ try{
+ const {error}=await db.functions.invoke('club-password',{body:{action:'change',current,next}})
+ if(error)return setMessage('Проверьте текущий пароль и повторите попытку.')
+ form.reset()
+ setMessage('Пароль изменён.')
+ if(required){
+ const result=await db.auth.refreshSession()
+ if(result.error)await db.auth.signOut({scope:'local'})
+ }
+ }catch{setMessage('Ошибка соединения. Повторите попытку.')}finally{setBusy(false)}
+ }
+ return <form onSubmit={submit}>
+ <label>{required?'Временный пароль':'Текущий пароль'}<input type="password" name="current" required autoComplete="current-password"/></label>
+ <label>Новый пароль<input type="password" name="next" required minLength={8} maxLength={72} autoComplete="new-password"/></label>
+ <label>Повторите новый пароль<input type="password" name="repeat" required autoComplete="new-password"/></label>
+ <button disabled={busy} className="cta">Сохранить пароль</button><p role="status">{message}</p>
+ </form>
+}
 function App(){
+ const [temporary,setTemporary]=state(false)
  const [id,I]=state<string|null>(null)
- useEffect(()=>{const {data}=db.auth.onAuthStateChange((_,s)=>I(s?.user.id||''));return ()=>data.subscription.unsubscribe()},[])
- return id===null?null:id?<Club key={id} id={id}/>:<Login/>
+ useEffect(()=>{const {data}=db.auth.onAuthStateChange((_,s)=>{setTemporary(s?.user.app_metadata.temporary_password===true);I(s?.user.id||'')});return ()=>data.subscription.unsubscribe()},[])
+ return id===null?null:id&&temporary?<main className="max-w-md"><h2>Задайте личный пароль</h2><ChangePassword required/><button onClick={()=>db.auth.signOut({scope:"local"})}>Выйти</button></main>:id?<Club key={id} id={id}/>:<Login/>
 }
 createRoot(document.getElementById('root')!).render(<App/>)
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js')
