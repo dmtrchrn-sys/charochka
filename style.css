@@ -715,10 +715,13 @@ main.club{padding-top:calc(20px + env(safe-area-inset-top,0px))}
 .meter18 strong{display:block;font:700 clamp(30px,10vw,48px)/1.25 system-ui;letter-spacing:-1px;color:#ffcb69}
 .meter18 small,.meter18 p{font-size:13px;color:#d1c5b6}
 .meter-day{background:radial-gradient(ellipse at 50% 40%,#ce81151f,transparent 68%);padding:6px 0}
-.day-mugs{display:grid;justify-items:center;align-items:center;align-content:center;gap:8px 4px;max-width:475px;min-height:125px;margin:0 auto 10px}
+.day-mugs{--stage:clamp(160px,48vw,196px);display:flex;flex-wrap:wrap;align-content:center;align-items:center;justify-content:center;height:var(--stage);gap:6px;max-width:420px;margin:0 auto 10px}
 .meter18 .mstack svg.mug{max-width:36px}
 .meter18 svg.mug{display:block;width:100%;max-width:46px;height:auto;flex:none}
-.meter18 svg.mug-large{max-width:min(49vw,196px)}
+.meter18 .day-mugs svg.mug-large{width:calc((100% - 12px)/3);max-width:var(--stage);height:auto;aspect-ratio:100/96}
+.day-mugs[data-count="1"] svg.mug-large,.day-mugs[data-count="2"] svg.mug-large{flex-grow:1}
+.day-mugs:is([data-count="4"],[data-count="5"],[data-count="6"]) svg.mug-large{flex-basis:calc((var(--stage) - 8px)/2)}
+.day-mugs[data-count="4"]{max-width:calc(var(--stage) + 6px)}
 .mstats,.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .mstats div{padding:10px 0;border-radius:16px}
 .mstats b,.mstats small{display:block}

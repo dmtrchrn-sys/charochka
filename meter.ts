@@ -1,5 +1,5 @@
 export function dayMugs(ml:number){
- const count=Math.max(1,Math.min(10,Math.ceil(ml/500)))
+ const count=Math.max(1,Math.min(6,Math.ceil(ml/500)))
  return Array.from({length:count},(_,i)=>Math.min(1,Math.max(0,(ml-500*i)/500)))
 }
 export const monthFill=(ml:number)=>ml>1000 ? 1 : ml>=500 ? 0.5 : ml>0 ? 0.14 : 0

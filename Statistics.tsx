@@ -47,7 +47,7 @@ export function Statistics({list,members,id}:{list:Item[],members:Member[],id:st
  <div className="mdate"><button aria-label="Назад по времени" onClick={()=>go(periodRange(mode,-1,'','',cursor).start!)}><ChevronLeft/></button><button aria-haspopup="dialog" onClick={()=>dialog.current?.showModal()}>{label}</button><button aria-label="Вперёд по времени" disabled={end>today} onClick={()=>go(end)}><ChevronRight/></button></div>
  {mode==='day'?<>
  <div className="meter-day">
- <div className="day-mugs" style={{gridTemplateColumns:'repeat('+Math.min(mugs.length,5)+',minmax(0,1fr))'}}>
+ <div className="day-mugs" data-count={mugs.length}>
  {mugs.map((level,i)=><Mug large key={i} level={level}/>)}
  </div>
  <strong>{amount}</strong><small>{rows.length?'Отметок · '+rows.length:'Нет отметок'}</small>
