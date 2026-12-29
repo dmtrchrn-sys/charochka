@@ -11,3 +11,9 @@ assert(find('Bud',[],'бад'))
 assert(find('Velkopopovicky Kozel',[],'козёл'))
 assert(find('Zero',['нулевка'],'нулёвка'))
 assert(!find('Bud',[],'нулёвка'))
+for(const title of ['Жигули Барное','Жигули Барное Безалкогольное','Жигули 1968','Жигули IPA нефильтрованное']){
+ assert(find(title,[],title))
+ assert(find(title,[],'жигули'))
+ assert.equal(rank(title,title),0)
+}
+assert(!find('Жигули Барное',[],'Жигули 1968'))

@@ -15,6 +15,9 @@ export function matchesDrink(name:string,type:string|null|undefined,product:{bre
  return searchProduct(name,[type==='nonalcoholic'?'нулевка':null,product?.brewery,product?.style,product?.country,...product?.aliases||[]],q)
 }
 export function searchProduct(name:string,fields:(string|null|undefined)[],q:string){
+ // Preserve the trade name before trying the colloquial alias for Жигулёвское.
+ const literal=q.trim().replace(/^пиво\s+/i,'')
+ if(/^жигули(?:\s|$)/i.test(literal)&&[name,...fields].some(x=>x&&fold(x).includes(fold(literal))))return true
  const word=normalizeQuery(q)
  const folded=fold(word)
  if(folded&&Object.prototype.hasOwnProperty.call(alias,folded)&&fold(name).startsWith(fold(alias[folded])))return true
@@ -35,6 +38,8 @@ function normalizeQuery(q:string){
 }
 export function searchRank(name:string,q:string){
  const a=fold(name),b=fold(normalizeQuery(q))
+ const literal=q.trim().replace(/^пиво\s+/i,'')
+ if(/^жигули(?:\s|$)/i.test(literal)&&a.startsWith(fold(literal)))return a===fold(literal)?0:1
  if(b.includes('zhigul')&&a==='zhigulevskoesvetloeryazan')return 0
  if(b&&Object.entries(alias).some(([en,ru])=>fold(ru)===b&&a.startsWith(en)))return 1
  return a===b?0:a.startsWith(b)?1:a.includes(b)?2:3
