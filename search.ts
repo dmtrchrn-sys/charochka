@@ -11,8 +11,13 @@ export function matchesText(raw:string,q:string){
  return x.slice(i+1)===y.slice(i+(x.length===y.length?1:0))||x.slice(i,i+2).split('').reverse().join('')+x.slice(i+2)===y.slice(i)
 }
 export const alias:Record<string,string>={kozel:'козел',bochkarev:'бочкарев',gosser:'гессер',efes:'эфес',amstel:'амстел',lowenbrau:'ловенбрау',franziskaner:'францисканер',krusovice:'крушовице',brahma:'брахма',essa:'эсса',carling:'карлинг',tuborg:'туборг',bud:'бад',heineken:'хайнекен',guinness:'гиннесс',spaten:'шпатен',hoegaarden:'хугарден',stella:'стелла',paulaner:'пауланер',carlsberg:'карлсберг'}
+export function matchesDrink(name:string,type:string|null|undefined,product:{brewery?:string|null,style?:string|null,country?:string|null,aliases?:readonly string[]|null}|undefined,q:string){
+ return searchProduct(name,[type==='nonalcoholic'?'нулевка':null,product?.brewery,product?.style,product?.country,...product?.aliases||[]],q)
+}
 export function searchProduct(name:string,fields:(string|null|undefined)[],q:string){
  const word=normalizeQuery(q)
+ const folded=fold(word)
+ if(folded&&Object.prototype.hasOwnProperty.call(alias,folded)&&fold(name).startsWith(fold(alias[folded])))return true
  if(/^ovi$/i.test(fold(word)))return /^ovi(?:\s|$)/i.test(name)||fields.some(x=>x&&fold(x)==='ovi')
  if(word==='нулевка')return fields.includes('нулевка')||/б\/а|безалкогольн/i.test(name)
  const numbered=fold(word).match(/^([a-z]+)(\d+)(.*)$/)

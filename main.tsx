@@ -3,7 +3,7 @@ import {version as releaseVersion} from './package.json'
 import {uniqueCatalog,primaryId,primaryName} from './duplicates'
 import {flushSync} from 'react-dom'
 import {formatAbv} from './abv'
-import {searchProduct,searchRank} from './search'
+import {matchesDrink,searchProduct,searchRank} from './search'
 import {db,beerKey,beerScores,scoreText,type Member,type Review,type Item,type CatalogBeer,type Wish,type Details,type BeerKind} from './club'
 import {DrinkType,BeerThumb,compressPhoto,autoPhoto} from './BeerControls'
 import {Catalog} from './Catalog'
@@ -613,9 +613,53 @@ function Club({id}:{id:string}){
  document.addEventListener('visibilitychange',refresh)
  return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh)}
  },[])
- function go(i:number,user=id){catalogMemory.current=null;setAddingCard(false);setEditing(null);M('');P(i);W(user);T('');setBeer('');window.scrollTo(0,0);if(i!==2)void load()}
+ const returns=React.useRef<Array<{key:string,restore:()=>void}>>([])
+ const restoring=React.useRef(false)
+ function rememberPage(eventId?:string){
+  const anchor=eventId?document.getElementById('entry-'+eventId):null
+  const top=anchor?.getBoundingClientRect().top,y=window.scrollY
+  const key=crypto.randomUUID()
+  history.pushState({...history.state,charochkaBack:key},'')
+  returns.current.push({key,restore(){
+   restoring.current=true
+   P(page);W(who);T(thread);setBeer(selectedBeer);setSelectedType(selectedType);M('');setEditing(null)
+   requestAnimationFrame(()=>{
+    Limit(limit)
+    requestAnimationFrame(()=>{
+     const row=eventId?document.getElementById('entry-'+eventId):null
+     window.scrollTo(0,row&&top!=null?window.scrollY+row.getBoundingClientRect().top-top:y)
+     restoring.current=false
+    })
+   })
+  }})
+ }
+ function previous(close:()=>void){
+  const stack=returns.current
+  if(stack.length&&stack[stack.length-1].key===history.state?.charochkaBack)history.back()
+  else close()
+ }
+ useEffect(()=>{
+  function pop(){returns.current.pop()?.restore()}
+  let start:{x:number,y:number}|undefined
+  function begin(e:TouchEvent){
+   const point=e.touches[0]
+   start=e.touches.length===1&&point.clientX<=22&&!(e.target as Element).closest('input,textarea,select,[role=slider]')?{x:point.clientX,y:point.clientY}:undefined
+  }
+  function finish(e:TouchEvent){
+   const p=e.changedTouches[0],from=start
+   start=undefined
+   if(from&&p.clientX-from.x>80&&Math.abs(p.clientY-from.y)<40&&returns.current.length)history.back()
+  }
+  window.addEventListener('popstate',pop)
+  if(matchMedia('(display-mode: standalone)').matches){
+   window.addEventListener('touchstart',begin,{passive:true})
+   window.addEventListener('touchend',finish,{passive:true})
+  }
+  return ()=>{window.removeEventListener('popstate',pop);window.removeEventListener('touchstart',begin);window.removeEventListener('touchend',finish)}
+ },[])
+ function go(i:number,user=id){if(i===3&&user!==id)rememberPage();else returns.current=[];catalogMemory.current=null;setAddingCard(false);setEditing(null);M('');P(i);W(user);T('');setBeer('');window.scrollTo(0,0);if(i!==2)void load()}
  function add(kind:typeof mode,item?:Item){pickBeer(item?.beer?beerKey(item.beer,item.beer_type):'');if(!item&&pendingDraft){go(2);resume(pendingDraft);return}Drink(item?.drink_type||item?.style||catalog.find(p=>p.name===item?.beer&&p.beer_type==="other")?.style||"");applied.current='';modeTo(kind);R(7);setBeerInput(item?.beer||'');setBeerType(item?.beer_type||'alcoholic');go(2)}
- function openBeer(name:string,type?:string|null){setSelectedType(type||null);setBeer(name.trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU'));window.scrollTo(0,0)}
+ function openBeer(name:string,type?:string|null,eventId?:string){rememberPage(eventId);setSelectedType(type||null);setBeer(name.trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU'));window.scrollTo(0,0)}
  const prior=latestScores.get(id+'|'+beerKey(beerInput,beerType))
  const [pickedBeer,pickBeer]=state('')
  const queryBeer=beerInput.trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU')
@@ -623,9 +667,15 @@ function Club({id}:{id:string}){
  const showSuggestions=!matchedBeer&&queryBeer.length>=1
  const [moreQuery,moreSuggestions]=state('')
  const showMoreKey=beerType+'|'+queryBeer
- const suggestions=new Map<string,Item>()
-
- if(showSuggestions)for(const product of catalog){if(product.beer_type!==beerType&&(beerType==='other'||product.beer_type==='other'||queryBeer.length<3))continue;const norm=product.name.trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU'),key=norm+'|'+(product.beer_type||'');if(searchProduct(product.name,[product.beer_type==='nonalcoholic'?'нулевка':null,product.brewery,...product.aliases||[]],queryBeer)&&!suggestions.has(key))suggestions.set(key,{beer:product.name,beer_type:product.beer_type} as Item)}
+ const suggestions=React.useMemo(()=>{
+  const found=new Map<string,Item>()
+  if(showSuggestions)for(const product of catalog){
+   if((product.beer_type||'alcoholic')!==beerType||!matchesDrink(product.name,product.beer_type,product,queryBeer))continue
+   const key=product.name.trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU')+'|'+(product.beer_type||'')
+   if(!found.has(key))found.set(key,{beer:product.name,beer_type:product.beer_type} as Item)
+  }
+  return found
+ },[catalog,showSuggestions,beerType,queryBeer])
  const filledVolume=React.useRef('')
  function clearRememberedVolume(){const field=formRef.current?.elements.namedItem('consumed_volume_ml') as HTMLInputElement|null;if(field&&filledVolume.current&&field.value===filledVolume.current)field.value='';filledVolume.current=''}
  function chooseRecent(item:Item){pickBeer(beerKey(item.beer!,item.beer_type));setBeerInput(item.beer||'');setBeerType(item.beer_type||'');const norm=(item.beer||'').trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU');const previous=list.find(x=>x.author===id&&x.kind==='checkin'&&x.consumed_volume_ml!=null&&(x.beer_type||'')===(item.beer_type||'')&&x.beer?.trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU')===norm);const field=formRef.current?.elements.namedItem('consumed_volume_ml') as HTMLInputElement|null;if(field){field.value=previous?.consumed_volume_ml!=null?String(previous.consumed_volume_ml):'';filledVolume.current=field.value}}
@@ -702,21 +752,30 @@ function Club({id}:{id:string}){
  if(!thread&&!matchedBeer){M('Выберите напиток из списка или создайте карточку.');return}
  if(!thread&&mode==='rating'&&!(await approveScore(id,beer,beerType,rating))){flushSync(()=>R(Number(prior?.rating??7)));remember();return}
  if(sending.current)return
- const token=thread?null:saveDraft(form)
+ const retryKey='reply:'+id+':'+thread
+ let token:string
+ if(thread){
+  token=crypto.randomUUID()
+  try{
+   const last=JSON.parse(sessionStorage.getItem(retryKey)||'null')
+   if(last?.note===note&&last.token)token=last.token
+   sessionStorage.setItem(retryKey,JSON.stringify({note,token}))
+  }catch{}
+ }else token=saveDraft(form)
  sending.current=true;B(true);M('')
  try{
  const {error}=mode==='review'&&!thread?await db.from('reviews').insert({client_request:token,beer,note,rating,
  country:matchedBeer?.country,brewery:matchedBeer?.brewery,style:matchedBeer?.style,abv:beerType==='nonalcoholic'?null:matchedBeer?.abv,price:number('price'),
  volume_ml:number('volume_ml'),beer_type:beerType})
- :await db.from('club_events').insert(thread?{kind:'comment',...(list.find(x=>x.id===thread)?.kind==='review'?{review_id:thread}:{parent_event_id:thread}),note}:mode==='rating'?{client_request:token,kind:mode,beer,rating,drink_type:beerType==='other'?matchedBeer?.style:null,beer_type:value('beer_type')}:{client_request:token,kind:mode,beer,drink_type:beerType==='other'?matchedBeer?.style:null,beer_type:value('beer_type'),consumed_volume_ml:number('consumed_volume_ml'),quantity:number('quantity'),consumed_at:value('consumed_at')?new Date(value('consumed_at')!).toISOString():null})
+ :await db.from('club_events').insert(thread?{client_request:token,kind:'comment',...(list.find(x=>x.id===thread)?.kind==='review'?{review_id:thread}:{parent_event_id:thread}),note}:mode==='rating'?{client_request:token,kind:mode,beer,rating,drink_type:beerType==='other'?matchedBeer?.style:null,beer_type:value('beer_type')}:{client_request:token,kind:mode,beer,drink_type:beerType==='other'?matchedBeer?.style:null,beer_type:value('beer_type'),consumed_volume_ml:number('consumed_volume_ml'),quantity:number('quantity'),consumed_at:value('consumed_at')?new Date(value('consumed_at')!).toISOString():null})
  if(error){
  if(thread&&error.code==='42501'){M('Нет доступа к обсуждению. Обновите ленту и попробуйте снова.');return}
  if(thread&&error.code==='23503'){M('Запись уже удалена. Вернитесь в ленту.');return}
  if(!token||error.code!=='23505')throw error
- const confirmed=await db.rpc('submission_saved',{token,is_review:mode==='review'})
+ const confirmed=await db.rpc('submission_saved',{token,is_review:!thread&&mode==='review'})
  if(confirmed.error||confirmed.data!==true)throw error
  }
- if(thread){form.reset();await load()}
+ if(thread){try{sessionStorage.removeItem(retryKey)}catch{}form.reset();await load()}
  else{clearDraft();R(7);setBeerInput('');setBeerType('alcoholic');go(0)}
  }catch{M('Не удалось опубликовать. Проверьте подключение и повторите попытку.')}
  finally{sending.current=false;B(false)}
@@ -734,8 +793,8 @@ function Club({id}:{id:string}){
  if(!comments.has(parent))comments.set(parent,[])
  comments.get(parent)!.push(r)
  }}
- function card(r:Item){return <div key={r.id}>{editing?.id===r.id?<EditEntry linked={!!r.beer&&productsByKey.has(beerKey(r.beer,r.beer_type))} approveScore={approveScore} item={r} onCancel={()=>setEditing(null)} onSaved={async deleted=>{await load();if(deleted&&thread===r.id)T('')}}/>:<><EventCard controls={(r.author===id||person(id)?.admin)?<EntryActions item={r} onEdit={()=>setEditing(r)} onRemoved={async()=>{await load();if(thread===r.id)T('')}}/>:null} key={r.id} r={r} name={person(r.author)?.nickname||'Участник'} avatar={person(r.author)?.avatar} photo={person(r.author)?.avatar_photo} product={r.beer?productsByKey.get(beerKey(r.beer,r.beer_type)):undefined} open={()=>go(3,r.author)} openProduct={()=>r.beer&&openBeer(r.beer,r.beer_type)} thread={!!thread} ownEvent={r.author===id}
- discuss={()=>{setBeer('');T(r.id);M('');window.scrollTo(0,0)}} parent={reviews.get(r.review_id||r.parent_event_id||'')} count={comments.get(r.id)?.length||0}/>
+ function card(r:Item){return <div id={'entry-'+r.id} key={r.id}>{editing?.id===r.id?<EditEntry linked={!!r.beer&&productsByKey.has(beerKey(r.beer,r.beer_type))} approveScore={approveScore} item={r} onCancel={()=>setEditing(null)} onSaved={async deleted=>{await load();if(deleted&&thread===r.id)T('')}}/>:<><EventCard controls={(r.author===id||person(id)?.admin)?<EntryActions item={r} onEdit={()=>setEditing(r)} onRemoved={async()=>{await load();if(thread===r.id)T('')}}/>:null} key={r.id} r={r} name={person(r.author)?.nickname||'Участник'} avatar={person(r.author)?.avatar} photo={person(r.author)?.avatar_photo} product={r.beer?productsByKey.get(beerKey(r.beer,r.beer_type)):undefined} open={()=>go(3,r.author)} openProduct={()=>r.beer&&openBeer(r.beer,r.beer_type,r.id)} thread={!!thread} ownEvent={r.author===id}
+ discuss={()=>{rememberPage(r.id);setBeer('');T(r.id);M('');window.scrollTo(0,0)}} parent={reviews.get(r.review_id||r.parent_event_id||'')} count={comments.get(r.id)?.length||0}/>
 </>}</div>}
  const repeatItem=list.find(r=>r.author===id&&r.kind==='checkin'&&r.beer&&r.beer_type===beerType)
  function volumeField(){return formRef.current?.elements.namedItem('consumed_volume_ml') as HTMLInputElement|null}
@@ -755,7 +814,7 @@ function Club({id}:{id:string}){
   form.requestSubmit()
  }
  const me=person(id)?.nickname||'Я'
- useEffect(()=>Limit(20),[page,eventFilter,who])
+ useEffect(()=>{if(!restoring.current)Limit(20)},[page,eventFilter,who])
  const notices=list.filter(x=>x.author===id).flatMap(x=>{
   const label=x.beer||x.note?.slice(0,50)||'событие'
   return [...(comments.get(x.id)||[]).filter(r=>r.author!==id).map(r=>({key:r.id,parent:x.id,text:(person(r.author)?.nickname||'Участник')+' · ответ на «'+label+'»'})),
@@ -772,12 +831,12 @@ function Club({id}:{id:string}){
  return <ReactionsContext.Provider value={{viewer:id,rows:signals,reload:refreshReactions,error:signalError}}><main className="club">
 
  {failed&&<button className="my-4" onClick={load}>Не удалось обновить ленту. Повторить</button>}
- {selectedBeer?<BeerDetail openBeer={openBeer} catalog={catalog} backLabel={thread?'Обсуждение':page===0?'Лента':page===3?'Профиль':page===1&&clubTab===1?'Рейтинг':'Каталог'} wish={wishes.some(x=>beerKey(x.name,x.beer_type)===beerKey(selectedBeer,selectedType))} wishBusy={wishBusy||!wishLoaded} wishError={wishError} toggleWish={toggleWish} userId={id} refresh={loadCatalog} key={selectedBeer} name={selectedBeer} beerType={selectedType} list={list} members={members} card={card} back={()=>setBeer('')} add={add}/>:thread?<><button className="my-5" onClick={()=>{T('');M('')}}>← Назад</button>
+ {selectedBeer?<BeerDetail openBeer={openBeer} catalog={catalog} backLabel={thread?'Обсуждение':page===0?'Лента':page===3?'Профиль':page===1&&clubTab===1?'Рейтинг':'Каталог'} wish={wishes.some(x=>beerKey(x.name,x.beer_type)===beerKey(selectedBeer,selectedType))} wishBusy={wishBusy||!wishLoaded} wishError={wishError} toggleWish={toggleWish} userId={id} refresh={loadCatalog} key={selectedBeer} name={selectedBeer} beerType={selectedType} list={list} members={members} card={card} back={()=>previous(()=>setBeer(''))} add={add}/>:thread?<><button className="my-5" onClick={()=>previous(()=>{T('');M('')})}>← Назад</button>
  {reviews.has(thread)&&card(reviews.get(thread)!)}
  <h2 className="mt-6">Комментарии</h2>
+ {comments.get(thread)?.map(card)}
  <form className="reply" onSubmit={post}><textarea name="note" aria-label="Комментарий" placeholder="Ваш комментарий" maxLength={800} required rows={2}/><button disabled={busy}>Отправить</button></form>
  {msg&&<p role="status">{msg}</p>}
- {comments.get(thread)?.map(card)}
  </>:<>
  <div key={'heading:'+page+':'+who} className={'heading'+(page===0?' feed-heading':'')}>{page===0&&eventMenu}{page===0&&<><h1>Лента</h1><button type="button" className={'refresh alerts150'+(unseen?' lit':'')} aria-label={'Ответы и реакции'+(unseen?' · новых '+unseen:'')} aria-expanded={showAlerts} onClick={e=>{e.currentTarget.parentElement?.querySelector('details')?.removeAttribute('open');setAlerts(!showAlerts)}}><Bell size={20}/>{unseen>0&&<span>{unseen>99?'99+':unseen}</span>}</button></>}{page===3&&user&&<Presence key={'presence:'+who} user={user} own={who===id}/>}{page!==0&&<h1>{page===3?user?.nickname||'Профиль':page===2?'Добавить':page===0?'Лента':page===4?'Каталог пива':page===5?'Пивомер':labels[page]}</h1>}{page===3&&user&&<span className="profile-role">{user.admin?"Администратор":"Участник"}</span>}{page===3&&person(id)?.admin&&user&&!user.admin&&who!==id&&<MemberPassword key={'password:'+who} member={user}/>}
  </div>{page===0&&<FeedPull busy={loading} refresh={()=>{M('');return load()}}/>}

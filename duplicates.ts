@@ -32,22 +32,22 @@ const pairs=[
  ],
  [
   [
-   "28610301-6b15-4d59-a3ad-3ce2a57fb507",
-   "Афанасий ЭкоBeer"
-  ],
-  [
    "c92f7a8a-f87d-462d-b28e-c5b1c13daea3",
    "Афанасий, ЭкоБир"
+  ],
+  [
+   "28610301-6b15-4d59-a3ad-3ce2a57fb507",
+   "Афанасий ЭкоBeer"
   ]
  ],
  [
   [
-   "d03533eb-4aa0-4950-9742-5e53aa60d7e2",
-   "PANZER Михаил"
-  ],
-  [
    "41842f9e-a58a-4250-9dc1-776b3a445ec4",
    "Панзер Михаил"
+  ],
+  [
+   "d03533eb-4aa0-4950-9742-5e53aa60d7e2",
+   "PANZER Михаил"
   ]
  ],
  [
@@ -109,7 +109,8 @@ export function uniqueCatalog<T extends ReviewBeer & {dot_parent?:string|null}>(
  for(const c of findDuplicateCandidates([...byId.values()])){
   const a=byId.get(c.a),b=byId.get(c.b)
   if(!a||!b||!a.brewery||!a.country||a.country!==b.country||a.abv==null||a.abv!==b.abv||a.brewery.toLowerCase()!==b.brewery?.toLowerCase()||!a.style||a.style!==b.style||a.beer_type==='other'||offerIds(a.id).length>1||offerIds(b.id).length>1)continue
-  const keep=c.preferred||[a.id,b.id].sort()[0]
+  const cyrillic=(n:string)=>/[а-яё]/i.test(n)&&!/[a-z]/i.test(n)
+  const keep=cyrillic(a.name)!==cyrillic(b.name)?(cyrillic(a.name)?a.id:b.id):c.preferred||[a.id,b.id].sort()[0]
   link(keep,keep===a.id?b.id:a.id)
  }
  return [...byId.values()]

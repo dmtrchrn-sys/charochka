@@ -5,7 +5,7 @@ import {db,beerKey,beerScores,scoreText,type Member,type Review,type Item,type C
 import {DrinkType,BeerThumb,compressPhoto,autoPhoto} from './BeerControls'
 import React,{useState as state,useEffect} from 'react'
 import {Camera,ArrowRight} from 'lucide-react'
-import {searchProduct,searchRank} from './search'
+import {matchesDrink,searchRank} from './search'
 const byName=new Intl.Collator("ru",{numeric:true})
 export function Catalog({cache,id,wishes,category,Category,list,members,select,catalog,refresh,query,Q}:{cache:React.MutableRefObject<any>,id:string,wishes:Wish[],category:string,Category:(v:string)=>void,query:string,Q:(v:string)=>void,list:Item[],members:Member[],select:(key:string,type?:string|null)=>void,catalog:CatalogBeer[],refresh:()=>Promise<void>}){
  const saved=cache.current
@@ -48,7 +48,7 @@ export function Catalog({cache,id,wishes,category,Category,list,members,select,c
  if(filters.mode==='yes'&&!tried.has(key)||filters.mode==='no'&&tried.has(key)||filters.mode==='wish'&&!wanted.has(key))return false
  if(filters.priced&&(!p||!cost.has(p.id)))return false
  if(filters.maxPrice&&(!p||(cost.get(p.id)??Infinity)>Number(filters.maxPrice)))return false
- return (!filters.country||p?.country===filters.country)&&(!filters.brewery||p?.brewery===filters.brewery)&&(!filters.style||p?.style===filters.style)&&(!filters.min||(p?.abv!=null&&(p.abv_ceiling?0:p.abv)>=Number(filters.min)))&&(!filters.max||(p?.abv!=null&&p.abv<=Number(filters.max)))&&(!filters.rating||(scores.get(key)?.average??-1)>=Number(filters.rating))&&(v.type||"alcoholic")===category&&(!query.trim()||searchProduct(v.name,[v.type==='nonalcoholic'?'нулевка':null,p?.brewery,p?.style,p?.country,...p?.aliases||[]],query))
+ return (!filters.country||p?.country===filters.country)&&(!filters.brewery||p?.brewery===filters.brewery)&&(!filters.style||p?.style===filters.style)&&(!filters.min||(p?.abv!=null&&(p.abv_ceiling?0:p.abv)>=Number(filters.min)))&&(!filters.max||(p?.abv!=null&&p.abv<=Number(filters.max)))&&(!filters.rating||(scores.get(key)?.average??-1)>=Number(filters.rating))&&(v.type||"alcoholic")===category&&(!query.trim()||matchesDrink(v.name,v.type,p,query))
  }).sort((a,b)=>filters.sort==='price'?(cost.get(products.get(a[0])?.id||'')??Infinity)-(cost.get(products.get(b[0])?.id||'')??Infinity):filters.sort==='score'?(scores.get(b[0])?.average??-1)-(scores.get(a[0])?.average??-1):filters.sort==='pop'?b[1].count-a[1].count:rank(a[1].name)-rank(b[1].name)||byName.compare(a[1].name,b[1].name))
  const searching=!!query.trim()
  const results=<>
