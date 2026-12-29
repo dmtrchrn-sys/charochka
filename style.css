@@ -703,7 +703,7 @@ main.club{padding-top:calc(20px + env(safe-area-inset-top,0px))}
 .meter18{text-align:center;display:grid;gap:14px;grid-template-columns:minmax(0,1fr);color:#fff6e8}
 .meter18 button{display:inline-flex;align-items:center;justify-content:center;gap:5px;margin:0;padding:0 6px;min-width:0;min-height:38px;color:inherit;background:none;border:none;box-shadow:none;font:inherit;border-radius:22px}
 .meter18 button:disabled{opacity:.35}
-.mtop,.mdate,.mtabs,.mlegend,.mtrend>div{display:flex;align-items:center;justify-content:space-between}
+.mtop,.mdate,.mtabs{display:flex;align-items:center;justify-content:space-between}
 .mtop button,.mtabs,.mstats div,.mtrend,.mdate button:not(:nth-child(2)){background:#ffffff09;border:1px solid #ffffff16;border-radius:21px}
 .mtop button{padding:0 12px;color:#ffcc75;max-width:80%}
 .mtabs{padding:3px;border-radius:26px}
@@ -711,28 +711,33 @@ main.club{padding-top:calc(20px + env(safe-area-inset-top,0px))}
 .mtabs button[aria-pressed=true]{background:#ffbd4230;color:#ffcb68;box-shadow:inset 0 0 0 1px #ffcb6855}
 .mdate{font-size:14px}
 .mdate button:nth-child(2){font-weight:600}
-.mring{box-sizing:border-box;width:min(68vw,265px);aspect-ratio:1;justify-self:center;border-radius:50%;padding:clamp(14px,4vw,20px);box-shadow:0 12px 42px #0003}
-.mring div{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:50%;background:radial-gradient(ellipse at top right,#382916,#181614 80%)}
-.meter18 strong{font:700 clamp(30px,10vw,48px)/1.4 system-ui;letter-spacing:-1px}
-.mring small,.mlegend,.mtrend b{color:#ffc45b}
-.mring span,.meter18 small,.meter18 p{font-size:13px;color:#d1c5b6}
-.mlegend{justify-content:center;gap:20px;font-size:13px}
-.mlegend span{color:#80d4be}
+.meter18 strong{display:block;font:700 clamp(30px,10vw,48px)/1.25 system-ui;letter-spacing:-1px;color:#ffcb69}
+.meter18 small,.meter18 p{font-size:13px;color:#d1c5b6}
+.meter-day{background:radial-gradient(ellipse at 50% 40%,#ce81151f,transparent 68%);padding:6px 0}
+.day-mugs{display:grid;justify-items:center;align-items:center;align-content:center;gap:8px 4px;max-width:475px;min-height:125px;margin:0 auto 10px}
+.meter18 .mstack svg.mug{max-width:36px}
+.meter18 svg.mug{display:block;width:100%;max-width:46px;height:auto;flex:none}
+.meter18 svg.mug-large{max-width:min(49vw,196px)}
 .mstats,.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .mstats div{padding:10px 0;border-radius:16px}
 .mstats b,.mstats small{display:block}
 .mstats small{font-size:11px}
 .mgrid{grid-template-columns:repeat(7,minmax(0,1fr));gap:6px 2px}
 .mgrid button{flex-direction:column;justify-content:flex-end;padding:0;font-size:13px}
-.mgrid i{background:linear-gradient(#ffdc84,#eb9123);width:70%;border-radius:30px}
-.mgrid span,.mgrid b{display:grid;place-items:center;border-radius:50%}
-.mgrid span{width:min(100%,42px);aspect-ratio:1;padding:3px;box-sizing:border-box}
-.mgrid b{width:100%;height:100%;background:#28231e}
-.mgrid button small{font-size:11px}
-.mtrend{text-align:left;padding:12px;font-size:13px}
-.mtrend svg{width:100%;margin-top:10px}
-.mtrend button{padding:0;flex:1;font-size:11px;color:#dacdbb}
-.mtrend button:last-child{color:#ffcc69;font-weight:bold}
+.mgrid.month button{justify-content:center;min-height:42px}
+.mgrid b{display:grid;place-items:center;border-radius:50%;width:32px;height:32px;background:#ffffff08}
+.mgrid.week button{min-height:150px}
+.mgrid.week button small{font-size:11px;font-weight:600;color:#ffce77}
+.mstack{width:100%;display:flex;flex-direction:column;align-items:center;gap:2px}
+
+.mtrend{position:relative;display:flex;padding:8px 10px 4px;isolation:isolate}
+.mtrend svg{position:absolute;left:10px;bottom:4px;height:82px;width:calc(100% - 20px);pointer-events:none}
+.mtrend button{padding:0;flex:1;position:relative;height:110px;align-items:flex-start;font-size:11px;text-transform:uppercase;font-weight:600;color:#c9bcaa;white-space:nowrap}
+.mtrend button span{padding:3px 5px;line-height:15px;border-radius:20px}
+.mtrend button[aria-pressed=true] span{background:#ffe6ab;color:#321c0c}
+.mtrend button i{position:absolute;left:50%;margin-top:28px;width:7px;height:7px;border-radius:50%;background:#fff8e9;transform:translate(-50%,-50%)}
+.mtrend button[aria-pressed=true] i{width:11px;height:11px;box-shadow:0 0 0 2px #865014,0 0 0 3px white}
+@media(max-width:380px){.mtrend button{font-size:10px}.mtrend button span{padding:3px}.mgrid.week button small{font-size:10px}}
 .meter18 dialog{position:fixed;margin:auto auto 0;width:min(100%,520px);max-width:100%;border:1px solid #ffffff20;border-radius:26px 26px 0 0;background:#241f19;color:white;padding:0}
 .meter18 dialog::backdrop{background:#0009}
 .meter18 dialog>div{display:grid;gap:15px;padding:20px 20px calc(20px + env(safe-area-inset-bottom));text-align:left}
