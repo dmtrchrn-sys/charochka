@@ -762,3 +762,6 @@ main.club{padding-top:calc(20px + env(safe-area-inset-top,0px))}
 .honor-progress progress::-webkit-progress-bar{background:transparent}
 .honor-progress progress::-webkit-progress-value{background:linear-gradient(90deg,#ffe291,#ffa819);border-radius:6px}
 .honor-progress progress::-moz-progress-bar{background:#ffc054}
+
+.meter18 .day-mugs svg.mug-large{position:relative;left:4%}
+.wall-section .honor-tabs button{display:flex;align-items:center;justify-content:center;text-align:center}

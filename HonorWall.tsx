@@ -57,7 +57,7 @@ export function HonorWall({header,db,profileId,own}:Props){
   const {data:metrics}=await Promise.resolve(db.rpc('honor_metrics')).catch(()=>({data:[]}))||{}
  if(!mounted.current)return
  const next:WallItem[]=newestEarned<WallItem>(wallResult.data||[]).map((item:WallItem)=>({...item,...(metrics||[]).find((m:any)=>m.code===item.achievement_id)}))
-  setLocked((wallResult.data||[]).filter((x:WallItem)=>x.enabled&&!x.secret&&!x.earned_at).map((x:WallItem)=>({...x,...(own?(metrics||[]).find((m:any)=>m.code===x.achievement_id):{})})).sort((a:WallItem,b:WallItem)=>a.name.localeCompare(b.name,'ru')))
+  setLocked((wallResult.data||[]).filter((x:WallItem)=>x.enabled&&!x.secret&&!x.earned_at).map((x:WallItem)=>({...x,...(own?(metrics||[]).find((m:any)=>m.code===x.achievement_id):{})})).sort((a:WallItem,b:WallItem)=>((b.goal?Number(b.done||0)/b.goal:-1)-(a.goal?Number(a.done||0)/a.goal:-1))||a.name.localeCompare(b.name,'ru')))
   Ready(true);Items(next);Favorites((favoriteResult.data||[]).filter((f:Favorite)=>next.some(x=>x.achievement_id===f.honor_id)));ErrorMessage('')
  }
  useEffect(()=>{
