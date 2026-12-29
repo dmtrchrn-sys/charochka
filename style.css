@@ -377,7 +377,7 @@ html.feed-active,html.feed-active body{overscroll-behavior-y:contain}
 .beer-hero-facts .price116 strong{color:#ffcc65;font-size:16px}
 .price116 small{display:block;font-size:11px;color:#cec5b8}
 
-main.club{padding-top:calc(12px + env(safe-area-inset-top))}
+main.club{padding-top:calc(20px + env(safe-area-inset-top,0px))}
 .club .heading{margin:0 0 14px}
 .club nav button{gap:0;line-height:1.15}
 .club nav button>span{height:29px;margin-bottom:2px}
@@ -655,13 +655,13 @@ main.club{padding-top:calc(12px + env(safe-area-inset-top))}
 
 .club .heading .member-password:has(>button:only-child){display:flex;align-items:center;padding:0}
 
-.club .heading:has(.profile-role){display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 9px;align-items:center}
-.club .heading:has(.profile-role) h1{grid-area:1/2;min-width:0;font-size:clamp(21px,7.4vw,34px);line-height:1.16}
+.club .heading:has(.profile-role){display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 9px;align-items:center}
+.club .heading:has(.profile-role) h1{grid-area:1/1;min-width:0;font-size:clamp(21px,7.4vw,34px);line-height:1.16}
 .club .heading .profile-role{grid-area:1/3;margin:0;white-space:nowrap;text-align:center}
-.club .heading .presence170{grid-area:1/1;display:inline-flex;align-items:center;gap:5px;font-size:12px;line-height:1.25;white-space:nowrap;color:#ad9f8e}
+.club .heading .presence170{grid-area:1/2;display:inline-flex;align-items:center;gap:5px;font-size:12px;line-height:1.25;white-space:nowrap;color:#ad9f8e}
 .club .presence170::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
 .club .presence170.online{color:#9bd9ac}
-.club .presence170.online::before{box-shadow:0 0 7px #7ed59855}
+.club .heading .presence170[aria-hidden="true"]{display:none}
 .club .heading .last-seen170{grid-area:2/1/3/-1;color:#cbbca7;font-size:12px;letter-spacing:normal;line-height:1.4}
 .club .heading .member-password{grid-column:1/-1;justify-self:end}
 .club .heading .member-password:has(>button:only-child){grid-column:3;grid-row:2}
@@ -698,3 +698,50 @@ main.club{padding-top:calc(12px + env(safe-area-inset-top))}
  .club .review.event160 .byline .entry-more summary{width:23px}
  .club .review.event160 .byline .event-end{gap:1px}
 }
+
+/* Пивомер */
+.meter18{text-align:center;display:grid;gap:14px;grid-template-columns:minmax(0,1fr);color:#fff6e8}
+.meter18 button{display:inline-flex;align-items:center;justify-content:center;gap:5px;margin:0;padding:0 6px;min-width:0;min-height:38px;color:inherit;background:none;border:none;box-shadow:none;font:inherit;border-radius:22px}
+.meter18 button:disabled{opacity:.35}
+.mtop,.mdate,.mtabs,.mlegend,.mtrend>div{display:flex;align-items:center;justify-content:space-between}
+.mtop button,.mtabs,.mstats div,.mtrend,.mdate button:not(:nth-child(2)){background:#ffffff09;border:1px solid #ffffff16;border-radius:21px}
+.mtop button{padding:0 12px;color:#ffcc75;max-width:80%}
+.mtabs{padding:3px;border-radius:26px}
+.mtabs button{flex:1;font-size:14px;font-weight:600}
+.mtabs button[aria-pressed=true]{background:#ffbd4230;color:#ffcb68;box-shadow:inset 0 0 0 1px #ffcb6855}
+.mdate{font-size:14px}
+.mdate button:nth-child(2){font-weight:600}
+.mring{box-sizing:border-box;width:min(68vw,265px);aspect-ratio:1;justify-self:center;border-radius:50%;padding:clamp(14px,4vw,20px);box-shadow:0 12px 42px #0003}
+.mring div{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:50%;background:radial-gradient(ellipse at top right,#382916,#181614 80%)}
+.meter18 strong{font:700 clamp(30px,10vw,48px)/1.4 system-ui;letter-spacing:-1px}
+.mring small,.mlegend,.mtrend b{color:#ffc45b}
+.mring span,.meter18 small,.meter18 p{font-size:13px;color:#d1c5b6}
+.mlegend{justify-content:center;gap:20px;font-size:13px}
+.mlegend span{color:#80d4be}
+.mstats,.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.mstats div{padding:10px 0;border-radius:16px}
+.mstats b,.mstats small{display:block}
+.mstats small{font-size:11px}
+.mgrid{grid-template-columns:repeat(7,minmax(0,1fr));gap:6px 2px}
+.mgrid button{flex-direction:column;justify-content:flex-end;padding:0;font-size:13px}
+.mgrid i{background:linear-gradient(#ffdc84,#eb9123);width:70%;border-radius:30px}
+.mgrid span,.mgrid b{display:grid;place-items:center;border-radius:50%}
+.mgrid span{width:min(100%,42px);aspect-ratio:1;padding:3px;box-sizing:border-box}
+.mgrid b{width:100%;height:100%;background:#28231e}
+.mgrid button small{font-size:11px}
+.mtrend{text-align:left;padding:12px;font-size:13px}
+.mtrend svg{width:100%;margin-top:10px}
+.mtrend button{padding:0;flex:1;font-size:11px;color:#dacdbb}
+.mtrend button:last-child{color:#ffcc69;font-weight:bold}
+.meter18 dialog{position:fixed;margin:auto auto 0;width:min(100%,520px);max-width:100%;border:1px solid #ffffff20;border-radius:26px 26px 0 0;background:#241f19;color:white;padding:0}
+.meter18 dialog::backdrop{background:#0009}
+.meter18 dialog>div{display:grid;gap:15px;padding:20px 20px calc(20px + env(safe-area-inset-bottom));text-align:left}
+.meter18 dialog :is(input,select){display:block;color-scheme:dark;background:#181511;color:inherit;padding:10px;width:100%;box-sizing:border-box;min-width:0;border-radius:14px}
+.meter18 dialog>div>button{color:#ffcb69}
+.meter-members{text-align:left;padding:16px;background:#ffffff08;border:1px solid #ffffff16;border-radius:21px}
+.meter-members h2{margin:0;font-size:21px}
+.meter-members>small{display:block;margin:3px 0 12px}
+.meter18 .meter-members button{display:grid;width:100%;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;text-align:left;padding:10px 4px;border-radius:0;border-top:1px solid #ffffff12;font-weight:600}
+.meter-members .avatar{width:34px;height:34px}
+.meter-members b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.meter-members button[aria-pressed=true]{color:#ffca69}
