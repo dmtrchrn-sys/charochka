@@ -715,7 +715,7 @@ main.club{padding-top:calc(20px + env(safe-area-inset-top,0px))}
 .meter18 strong{display:block;font:700 clamp(30px,10vw,48px)/1.25 system-ui;letter-spacing:-1px;color:#ffcb69}
 .meter18 small,.meter18 p{font-size:13px;color:#d1c5b6}
 .meter-day{background:radial-gradient(ellipse at 50% 40%,#ce81151f,transparent 68%);padding:6px 0}
-.day-mugs{--stage:clamp(160px,48vw,196px);display:flex;flex-wrap:wrap;align-content:center;align-items:center;justify-content:center;height:var(--stage);gap:6px;max-width:420px;margin:0 auto 10px}
+.day-mugs{--stage:clamp(160px,48vw,196px);display:flex;flex-wrap:wrap;align-content:end;align-items:end;justify-content:center;height:var(--stage);gap:6px;max-width:420px;margin:0 auto 10px}
 .meter18 .mstack svg.mug{max-width:36px}
 .meter18 svg.mug{display:block;width:100%;max-width:46px;height:auto;flex:none}
 .meter18 .day-mugs svg.mug-large{width:calc((100% - 12px)/3);max-width:var(--stage);height:auto;aspect-ratio:100/96}
@@ -754,3 +754,11 @@ main.club{padding-top:calc(20px + env(safe-area-inset-top,0px))}
 .meter-members .avatar{width:34px;height:34px}
 .meter-members b{white-space:nowrap;font-variant-numeric:tabular-nums}
 .meter-members button[aria-pressed=true]{color:#ffca69}
+.wall-section .honor-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:10px 0}
+.wall-section .honor-tabs button{height:36px;min-height:36px;padding:0 3px;font-size:clamp(12px,3.5vw,14px);white-space:nowrap;border-radius:20px;border:1px solid #ffffff26;background:#ffffff07;color:#d5cabb}
+.wall-section .honor-tabs button[aria-pressed=true]{color:#ffda88;background:#ffbc3221;border-color:#ffbd4866}
+.honor-progress{display:flex;gap:10px;align-items:center;margin-top:7px;font-size:12px;font-variant-numeric:tabular-nums;color:#ffd37e;white-space:nowrap}
+.honor-progress progress{width:0;flex:1;height:5px;appearance:none;border:0;border-radius:6px;background:#ffffff1a;overflow:hidden}
+.honor-progress progress::-webkit-progress-bar{background:transparent}
+.honor-progress progress::-webkit-progress-value{background:linear-gradient(90deg,#ffe291,#ffa819);border-radius:6px}
+.honor-progress progress::-moz-progress-bar{background:#ffc054}

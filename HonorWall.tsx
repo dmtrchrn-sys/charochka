@@ -11,6 +11,8 @@ function HonorIcon({item}:{item:WallItem}){return <Badge code={item.achievement_
 
 function WallCard({item,own,onVisible}:{item:WallItem,own:boolean,onVisible:(id:string)=>void}){
  const ref=useRef<HTMLDivElement>(null)
+ const goal=Math.max(1,Number(item.goal)||1)
+ const done=Math.max(0,Math.min(goal,Number(item.done)||0))
  const isNew=own&&!!item.earned_at&&!item.seen_at
  useEffect(()=>{
   const element=ref.current;if(!element||!isNew)return
@@ -25,8 +27,10 @@ function WallCard({item,own,onVisible}:{item:WallItem,own:boolean,onVisible:(id:
  return <article className={'honor-card'+(isNew?' honor-new':'')} ref={ref}>
   <HonorIcon item={item}/>
   <div className="award-copy"><b>{item.name}{isNew&&<em>Новое</em>}</b><small>{item.description}</small>
-  <div className="award-meta">{!!item.total&&item.owners!=null&&<small className="rarity">{item.owners===0?'Пока ни у кого':item.owners/item.total<=.1?'Очень редкое':item.owners/item.total<=.3?'Редкое':'Участники'} · {Math.round(item.owners*100/item.total)}%</small>}
-  <small>{new Date(item.earned_at!).toLocaleDateString('ru-RU')}</small></div></div>
+  {item.earned_at?<div className="award-meta">{!!item.total&&item.owners!=null&&<small className="rarity">{item.owners===0?'Пока ни у кого':item.owners/item.total<=.1?'Очень редкое':item.owners/item.total<=.3?'Редкое':'Участники'} · {Math.round(item.owners*100/item.total)}%</small>}
+  <small>{new Date(item.earned_at!).toLocaleDateString('ru-RU')}</small></div>:own&&<div className="honor-progress">
+   {item.goal!=null?<><progress aria-label={item.name} value={done} max={goal}/><span>{done} / {goal}{item.achievement_id==='ach_volume_total'?' мл':''}</span></>:<small>Прогресс недоступен</small>}
+  </div>}</div>
 
  </article>
 }
@@ -34,6 +38,8 @@ function WallCard({item,own,onVisible}:{item:WallItem,own:boolean,onVisible:(id:
 export function HonorWall({header,db,profileId,own}:Props){
  const [wall,Wall]=useState(false),[items,Items]=useState<WallItem[]>([]),[favorites,Favorites]=useState<Favorite[]>([]),[error,ErrorMessage]=useState(''),[busy,Busy]=useState(false)
  const [slotPicker,setSlotPicker]=useState<number|null>(null)
+ const [locked,setLocked]=useState<WallItem[]>([])
+ const [closed,setClosed]=useState(false)
  const [ready,Ready]=useState(false)
  const displayed=useRef(new Set<string>()),pending=useRef(new Set<string>()),flushing=useRef(false),mounted=useRef(true)
  const storageKey='charochka.honors.seen.'+profileId
@@ -51,6 +57,7 @@ export function HonorWall({header,db,profileId,own}:Props){
   const {data:metrics}=await Promise.resolve(db.rpc('honor_metrics')).catch(()=>({data:[]}))||{}
  if(!mounted.current)return
  const next:WallItem[]=newestEarned<WallItem>(wallResult.data||[]).map((item:WallItem)=>({...item,...(metrics||[]).find((m:any)=>m.code===item.achievement_id)}))
+  setLocked((wallResult.data||[]).filter((x:WallItem)=>x.enabled&&!x.secret&&!x.earned_at).map((x:WallItem)=>({...x,...(own?(metrics||[]).find((m:any)=>m.code===x.achievement_id):{})})).sort((a:WallItem,b:WallItem)=>a.name.localeCompare(b.name,'ru')))
   Ready(true);Items(next);Favorites((favoriteResult.data||[]).filter((f:Favorite)=>next.some(x=>x.achievement_id===f.honor_id)));ErrorMessage('')
  }
  useEffect(()=>{
@@ -62,7 +69,7 @@ export function HonorWall({header,db,profileId,own}:Props){
  },[profileId,own])
  const onVisible=React.useCallback((id:string)=>{if(own)displayed.current.add(id)},[own])
  function toggleWall(){
-  if(wall){queueDisplayed();void flush()}
+  setClosed(false);if(wall){queueDisplayed();void flush()}
   Wall(!wall)
  }
  async function favorite(id:string,target?:number){
@@ -73,7 +80,7 @@ export function HonorWall({header,db,profileId,own}:Props){
  const selected=new Set(favorites.map(x=>x.honor_id)),chosen=favorites.map(x=>items.find(y=>y.achievement_id===x.honor_id)).filter((x):x is WallItem=>!!x&&!!x.earned_at)
  const newCount=own?items.filter(x=>!x.seen_at).length:0
  const available=items.filter(x=>!selected.has(x.achievement_id))
- const visible=items
+ const visible=closed?locked:items
  const status=<div className="top-awards">
  {[1,2,3].map(slot=>{
  const item=chosen.find(x=>x.achievement_id===favorites.find(f=>f.slot===slot)?.honor_id)
@@ -94,7 +101,12 @@ export function HonorWall({header,db,profileId,own}:Props){
  {favorites.some(x=>x.slot===slotPicker)&&<button disabled={busy} onClick={()=>favorite(favorites.find(x=>x.slot===slotPicker)!.honor_id)}>Убрать из топа</button>}
  <button onClick={()=>setSlotPicker(null)}>Закрыть</button>
  </section>}{error&&<p role="status">{error} <button type="button" onClick={()=>void load()}>Повторить</button></p>}
+  {wall&&ready&&<div className="honor-tabs" role="group" aria-label="Фильтр достижений">
+   <button type="button" aria-pressed={!closed} onClick={()=>setClosed(false)}>Открытые · {items.length}</button>
+   <button type="button" aria-pressed={closed} onClick={()=>{queueDisplayed();void flush();setClosed(true)}}>Закрытые · {locked.length}</button>
+  </div>}
   {wall&&ready&&(visible.length?<>
-  <div className="honor-grid">{visible.map(item=><WallCard key={item.achievement_id} item={item} own={own} onVisible={onVisible}/>)}</div></>:<p>{own?'Здесь появятся ваши первые достижения.':'Пока нет достижений.'}</p>)}
+  <div className="honor-grid">{visible.map(item=><WallCard key={item.achievement_id} item={item} own={own} onVisible={onVisible}/>)}</div></>:<p>{closed?'Все достижения открыты.':own?'Здесь появятся ваши первые достижения.':'Пока нет достижений.'}</p>)}
  </section></>
 }
+
