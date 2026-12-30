@@ -29,7 +29,7 @@ function WallCard({item,own,onVisible}:{item:WallItem,own:boolean,onVisible:(id:
   <div className="award-copy"><b>{item.name}{isNew&&<em>Новое</em>}</b><small>{item.description}</small>
   {item.earned_at?<div className="award-meta">{!!item.total&&item.owners!=null&&<small className="rarity">{item.owners===0?'Пока ни у кого':item.owners/item.total<=.1?'Очень редкое':item.owners/item.total<=.3?'Редкое':'Участники'} · {Math.round(item.owners*100/item.total)}%</small>}
   <small>{new Date(item.earned_at!).toLocaleDateString('ru-RU')}</small></div>:own&&<div className="honor-progress">
-   {item.goal!=null?<><progress aria-label={item.name} value={done} max={goal}/><span>{done} / {goal}{item.achievement_id==='ach_volume_total'?' мл':''}</span></>:<small>Прогресс недоступен</small>}
+   {item.goal!=null?<><progress aria-label={item.name} value={done} max={goal}/><span>{done} / {goal}{['ach_volume_total','ach_friday'].includes(item.achievement_id)?' мл':''}</span></>:<small>Прогресс недоступен</small>}
   </div>}</div>
 
  </article>
@@ -50,20 +50,34 @@ export function HonorWall({header,db,profileId,own}:Props){
   flushing.current=true;const sent=[...pending.current]
   try{const {error}=await db.rpc('mark_achievements_seen',{p_ids:sent});if(error)throw error;sent.forEach(id=>pending.current.delete(id));persist();if(mounted.current)Items(old=>old.map(x=>sent.includes(x.achievement_id)&&x.earned_at?{...x,seen_at:new Date().toISOString()}:x))}catch{}finally{flushing.current=false}
  }
+ const request=useRef(0)
  async function load(){
-  const [wallResult,favoriteResult]=await Promise.all([db.rpc('honor_wall',{p_user:profileId}),db.from('favorite_honors').select('slot,honor_id').eq('owner',profileId).order('slot')])
-  if(!mounted.current)return
-  if(wallResult.error||favoriteResult.error){ErrorMessage('Не удалось загрузить достижения. Попробуйте ещё раз.');return}
-  const {data:metrics}=await Promise.resolve(db.rpc('honor_metrics')).catch(()=>({data:[]}))||{}
- if(!mounted.current)return
- const next:WallItem[]=newestEarned<WallItem>(wallResult.data||[]).map((item:WallItem)=>({...item,...(metrics||[]).find((m:any)=>m.code===item.achievement_id)}))
-  setLocked((wallResult.data||[]).filter((x:WallItem)=>x.enabled&&!x.secret&&!x.earned_at).map((x:WallItem)=>({...x,...(own?(metrics||[]).find((m:any)=>m.code===x.achievement_id):{})})).sort((a:WallItem,b:WallItem)=>((b.goal?Number(b.done||0)/b.goal:-1)-(a.goal?Number(a.done||0)/a.goal:-1))||a.name.localeCompare(b.name,'ru')))
-  Ready(true);Items(next);Favorites((favoriteResult.data||[]).filter((f:Favorite)=>next.some(x=>x.achievement_id===f.honor_id)));ErrorMessage('')
+  const stamp=++request.current
+  try{
+   const [wallResult,favoriteResult,metricResult]=await Promise.all([
+    db.rpc('honor_wall',{p_user:profileId}),
+    db.from('favorite_honors').select('slot,honor_id').eq('owner',profileId).order('slot'),
+    Promise.resolve(db.rpc('honor_metrics')).catch(()=>null)
+   ])
+   if(!mounted.current||stamp!==request.current)return
+   if(wallResult.error||favoriteResult.error)throw Error()
+   const metrics=new Map<string,Partial<WallItem>>((metricResult?.data||[]).map((m:Partial<WallItem>&{code:string})=>[m.code,m]))
+   const list:WallItem[]=wallResult.data||[]
+   const next=newestEarned<WallItem>(list).map(item=>({...item,...metrics.get(item.achievement_id)}))
+   const lockedItems=list.filter(x=>x.enabled&&!x.secret&&!x.earned_at).map(x=>own?{...x,...metrics.get(x.achievement_id)}:x)
+   const progress=(x:WallItem)=>x.goal?Number(x.done||0)/x.goal:-1
+   setLocked(lockedItems.sort((a,b)=>progress(b)-progress(a)||a.name.localeCompare(b.name,'ru')))
+   Ready(true);Items(next)
+   Favorites((favoriteResult.data||[]).filter((f:Favorite)=>next.some(x=>x.achievement_id===f.honor_id)))
+   ErrorMessage('')
+  }catch{
+   if(mounted.current&&stamp===request.current)ErrorMessage('Не удалось загрузить достижения. Попробуйте ещё раз.')
+  }
  }
  useEffect(()=>{
   mounted.current=true
   if(own){try{const value=JSON.parse(localStorage.getItem(storageKey)||'[]');if(Array.isArray(value))pending.current=new Set(value.filter(x=>typeof x==='string'))}catch{};void flush()}
-  void load();const retry=()=>{void flush();void load()},timer=window.setInterval(retry,30000),onPageHide=()=>{queueDisplayed();void flush()}
+  void load();const retry=()=>{void flush();void load()},timer=window.setInterval(()=>{if(!document.hidden)retry()},30000),onPageHide=()=>{queueDisplayed();void flush()}
   window.addEventListener('online',retry);window.addEventListener('pagehide',onPageHide)
   return ()=>{queueDisplayed();void flush();mounted.current=false;clearInterval(timer);window.removeEventListener('online',retry);window.removeEventListener('pagehide',onPageHide)}
  },[profileId,own])
@@ -82,7 +96,7 @@ export function HonorWall({header,db,profileId,own}:Props){
  const available=items.filter(x=>!selected.has(x.achievement_id))
  const visible=closed?locked:items
  const status=<div className="top-awards">
- {[1,2,3].map(slot=>{
+ {!own&&!chosen.length?<span className="no-pins">{ready?"Пока не выбраны":"Загрузка…"}</span>:[1,2,3].map(slot=>{
  const item=chosen.find(x=>x.achievement_id===favorites.find(f=>f.slot===slot)?.honor_id)
  const icon=item?<><HonorIcon item={item}/><small>{item.name}</small></>:own?<span className="award-add"><Plus size={24}/></span>:null
  return own?<button type="button" key={slot} disabled={busy} aria-expanded={slotPicker===slot}

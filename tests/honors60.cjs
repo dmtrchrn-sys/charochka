@@ -107,6 +107,89 @@ assert.equal(await egyptAward(),1)
 await logVolume(1000,1,beforeMidnight)
 assert.equal(await metric('egypt'),6)
 assert.equal(await egyptAward(),1)
+
+const priorProgress=await rows('select * from public.honor_metrics() order by code')
+const priorAwards=await rows('select * from public.user_achievements order by achievement_id')
+await db.exec(fs.readFileSync('migrations/honors_names_180j.sql','utf8'))
+const expectedNames={
+  "ach_expect_below": "Я видел некоторое дерьмо",
+  "ach_meter10": "Нулевой пациент",
+  "ach_105": "Английский акцент",
+  "ach_102": "Пан Пеныч",
+  "ach_030": "Говночист",
+  "ach_reply": "Байт на комменты",
+  "ach_032": "Пожарник",
+  "ach_025": "Солидарность"
+}
+const renamedAgain=await rows("select id,name from club_private.achievement_definitions where enabled")
+for(const [id,name] of Object.entries(expectedNames))assert.equal(renamedAgain.find(x=>x.id===id)?.name,name,id)
+assert.deepEqual(await rows('select * from public.honor_metrics() order by code'),priorProgress)
+assert.deepEqual(await rows('select * from public.user_achievements order by achievement_id'),priorAwards)
+
+const buy=(name,price,type='alcoholic',id=null)=>db.query(
+ "insert into public.reviews(id,author,beer,price,beer_type,beer_id,created_at,note,rating) values(gen_random_uuid(),auth.uid(),$1,$2,$3,$4,now(),'Test',7)",[name,price,type,id])
+const majorSql=fs.readFileSync('migrations/honors_major_180j.sql','utf8')
+const majorAwards=async()=>await rows("select user_id from public.user_achievements where achievement_id='ach_major'")
+await db.exec(`insert into public.members(id,nickname) values ('22222222-2222-2222-2222-222222222222','prior member');
+ insert into public.reviews(id,author,beer,price,beer_type,created_at,note,rating)
+ select gen_random_uuid(),'22222222-2222-2222-2222-222222222222','Prior '||i,301,'alcoholic',now(),'Test',7 from generate_series(1,5) i;`)
+await db.exec(majorSql)
+const active=await progress()
+assert.equal(active.length,64)
+const badgeSources=new Map()
+for(const {code} of active){
+ // The Russian flag and the two keycaps are rendered directly by Badges.tsx.
+ if(code==='ach_101'||code==='ach_067')continue
+ const svg=fs.readFileSync('honor-art/selected/'+code+'.svg','utf8').replace(/\s+/g,' ')
+ assert.match(svg,/<svg\b/)
+ assert.ok(!badgeSources.has(svg),code+' shares its icon with '+badgeSources.get(svg))
+ badgeSources.set(svg,code)
+}
+assert.equal((await majorAwards()).length,1)
+await buy('A',300)
+await buy('B',299.99)
+await buy('C',null)
+await buy('D',900,'other')
+assert.equal(await metric('major'),0)
+await buy('A',300.01)
+await buy(' a ',400)
+assert.equal(await metric('major'),1)
+const root='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',alias='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
+await db.query("insert into public.beer_catalog(id,name,dot_parent) values($1,'Sort',null),($2,'Сорт',$1)",[root,alias])
+await buy('Sort',399,'alcoholic',root)
+await buy('Сорт',410,'alcoholic',alias)
+assert.equal(await metric('major'),2)
+await buy('C',450)
+await buy('E',500)
+assert.equal(await metric('major'),4)
+assert.equal((await majorAwards()).length,1)
+await buy('F',310,'nonalcoholic')
+assert.equal(await metric('major'),5)
+assert.equal((await majorAwards()).length,2)
+await db.exec(majorSql)
+assert.equal((await majorAwards()).length,2)
+
+// Use an independent participant so the tests never depend on today's weekday.
+const tester='33333333-3333-3333-3333-333333333333'
+await db.query("insert into public.members(id,nickname) values ($1,'calendar tester')",[tester])
+const earned=async id=>(await db.query('select 1 from public.user_achievements where user_id=$1 and achievement_id=$2',[tester,'ach_'+id])).rows.length
+const calendarMetric=async id=>Number((await db.query('select done from club_private.progress60($1) where code=$2',[tester,'ach_'+id])).rows[0].done)
+const mark=(when,ml,qty,beer,type='alcoholic',key=null,kind='checkin')=>db.query(
+ "insert into public.club_events(id,author,kind,beer,beer_type,created_at,consumed_at,quantity,consumed_volume_ml,beer_id) values(gen_random_uuid(),$1,$2,$3,$4,now(),$5,$6,$7,$8)",[tester,kind,beer,type,when,qty,ml,key])
+await mark('2026-01-01 21:00+00',500,2,'Friday')
+await mark('2026-01-02 21:00+00',330,1,'Saturday')
+await mark('2026-01-09 11:00+00',500,1,'Next Friday')
+await mark('2026-01-02 13:00+00',500,1,'Other','other')
+assert.equal(await calendarMetric('friday'),1000)
+assert.equal(await earned('friday'),0)
+await mark('2026-01-02 20:59+00',1,1,'Zero','nonalcoholic')
+assert.equal(await earned('friday'),1)
+for(let i=0;i<10;i++)await mark('2026-01-31 20:58+00',330,5,'Sort','alcoholic',root)
+await mark('2026-01-31 21:00+00',500,1,'Sort','alcoholic',root)
+await mark('2026-01-31 20:59+00',500,1,'Other')
+await mark('2026-01-31 20:59+00',500,1,'Sort','alcoholic',root,'rating')
+assert.equal(await calendarMetric('usual'),10)
+assert.equal(await earned('usual'),0)
+await mark('2026-01-31 20:59+00',500,1,'Сорт','alcoholic',alias)
+assert.equal(await earned('usual'),1)
 }finally{await db.close()}})().catch(e=>{console.error(e.message,e.position,e.where);process.exitCode=1})
-
-

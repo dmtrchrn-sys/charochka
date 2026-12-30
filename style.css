@@ -787,7 +787,10 @@ main.club{padding-top:calc(20px + env(safe-area-inset-top,0px))}
 .portion-toggle svg,.portion-options span{color:#ffcc70}
 .portion-options{position:absolute;inset:calc(100% + 5px) 0 auto;z-index:8;padding:4px;background:#282119;border:1px solid #ffcf7540;border-radius:16px;box-shadow:0 12px 32px #0008}
 .club .portion-options button[aria-pressed=true]{background:#ffbd4726;color:#ffd584}
-.club .consumption-fields input[name=quantity]{height:48px;min-height:48px}
+.club .portion-options{overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box}
+.club .portion-toggle[aria-expanded=true]{border-color:#ffbf5577}
+.portion-toggle[aria-expanded=true] svg{transform:rotate(180deg)}
+.club .portion-options button:focus-visible{outline:2px solid #ffd584;outline-offset:-2px}
 .club .consumption-date input{min-width:0;max-width:100%;box-sizing:border-box}
 .club .repeat110{display:grid;grid-template-columns:1fr auto;gap:4px 8px;text-align:left;align-items:center}
 .repeat110 b{grid-column:1/-1}.repeat110 span{font-weight:500;color:#fff1df}.repeat110 small{white-space:nowrap;letter-spacing:0}
@@ -797,3 +800,17 @@ main.club{padding-top:calc(20px + env(safe-area-inset-top,0px))}
 @media(prefers-reduced-motion:reduce){.pint-toast{animation:none}}
 
 .portion-options[data-above="true"]{top:auto;bottom:calc(100% + 5px)}
+
+.club .portion-options[data-compact=true] button{min-height:40px}
+.club .repeat110+.recent-drinks{margin-top:12px}
+.club .portion-toggle{font-variant-numeric:tabular-nums}
+
+/* Let month names use the empty interval between adjacent chart markers. */
+.mtrend .month-labels{position:absolute;inset:8px 10px auto;pointer-events:none}
+.month-labels span{white-space:nowrap;position:absolute;transform:translateX(-50%);padding:3px 4px;font-size:clamp(10px,2.8vw,11px);line-height:15px;font-weight:600;text-transform:uppercase;color:#c9bcaa;border-radius:20px}
+.month-labels span[data-active=true]{color:#321c0c;background:#ffe6ab}
+.mtabs button,.filters button,.honor-tabs button{transition:transform .15s}
+.club input:not([type=range]):focus-visible,.club textarea:focus-visible{outline:none;border-color:#ffbf55a6;box-shadow:0 0 0 2px #ffbf5526}
+.club input,.club textarea,.club .portion-toggle{scroll-margin-block:64px calc(108px + env(safe-area-inset-bottom,0px))}
+
+.profile-trio .top-awards .no-pins{grid-column:1/-1;align-self:center;padding:12px 0;color:#c7bdaf;font-size:13px;line-height:1.35;text-align:center}

@@ -1,11 +1,12 @@
-import React,{useEffect,useState} from 'react'
+import React from 'react'
 import {priceGroups,type Offer} from './prices'
 import {offerIds} from './duplicates'
 
 export function DotPrices({db,id}:{db:any,id:string}){
- const [rows,setRows]=useState<Offer[]>([])
- useEffect(()=>{
+ const [rows,setRows]=React.useState<Offer[]>([])
+ React.useEffect(()=>{
   let active=true
+  setRows([])
   Promise.all(offerIds(id).map(async product=>{
    const {data,error}=await db.rpc('dot_offers',{p_product:product})
    return error?[]:data||[]

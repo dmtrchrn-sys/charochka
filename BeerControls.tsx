@@ -1,6 +1,6 @@
 import {ProductImage} from './ProductImage'
 import {choosePhoto} from './photoQuality'
-import {db,beerKey,beerScores,scoreText,type Member,type Review,type Item,type CatalogBeer,type Wish,type Details,type BeerKind} from './club'
+import {db,type CatalogBeer} from './club'
 import React,{useEffect,useState as state} from 'react'
 import {photos} from './catalogPhotos'
 // Detail at 160 px, weighted by original resolution.

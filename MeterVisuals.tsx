@@ -80,7 +80,7 @@ export function Trend({mode,cursor,go,amount}:{mode:Mode,cursor:Date,go:(d:Date)
   const count=series.filter(x=>x.month===t.month).length
   return i===first+Math.floor((count-1)/2)?months[t.month]:''
  })
- return <div className="mtrend" role="group" aria-label={['7 дней','8 недель','12 месяцев'][['day','week','month'].indexOf(mode)]+' · объём в литрах'}>
+ return <div className="mtrend" data-mode={mode} role="group" aria-label={['7 дней','8 недель','12 месяцев'][['day','week','month'].indexOf(mode)]+' · объём в литрах'}>
   <svg viewBox="0 0 320 82" preserveAspectRatio="none" aria-hidden="true">
    <defs><linearGradient id="amber18" x2="0" y2="1"><stop stopColor="#ffbe46" stopOpacity=".43"/><stop offset="1" stopColor="#ffbe46" stopOpacity="0"/></linearGradient></defs>
    {points.map(p=><path key={p.x} d={'M'+p.x+' 1V81'} stroke="#ffffff18"/>)}
@@ -89,7 +89,10 @@ export function Trend({mode,cursor,go,amount}:{mode:Mode,cursor:Date,go:(d:Date)
    <path d={path} stroke="#ffbf44" strokeWidth="4" strokeLinecap="round" fill="none"/>
   </svg>
   {series.map((t,i)=><button key={+t.day} title={t.title} aria-label={t.title} aria-pressed={t.active} onClick={()=>go(t.day)}>
-   <span>{labels[i]}</span><i style={{top:points[i].y}}/>
+   {mode!=='month'&&<span>{labels[i]}</span>}<i style={{top:points[i].y}}/>
   </button>)}
+  {mode==='month'&&<div aria-hidden="true" className="month-labels">
+   {labels.map((label,i)=>label&&<span key={i} data-active={series[i].active} style={{left:points[i].x/3.2+'%'}}>{label}</span>)}
+  </div>}
  </div>
 }
