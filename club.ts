@@ -1,5 +1,12 @@
 import {createClient} from '@supabase/supabase-js'
-export const db=createClient('https://ijfflhydkqxjjbdzbrfs.supabase.co','sb_publishable_izS3IquM5LHdoKStr9YfIw_nWFgY5-h',{auth:{detectSessionInUrl:false}})
+export const db=createClient('https://ijfflhydkqxjjbdzbrfs.supabase.co','sb_publishable_izS3IquM5LHdoKStr9YfIw_nWFgY5-h',{
+ auth:{detectSessionInUrl:false},
+ global:{fetch:(input,init)=>{
+  // Bound stalled reads including the response body on WebKit.
+  if(init?.signal || typeof AbortSignal.timeout!=='function')return fetch(input,init)
+  return fetch(input,{...init,signal:AbortSignal.timeout(init?.method==='GET'?12000:25000)})
+ }}
+})
 export type Member={last_seen_at?:string|null,id:string,nickname:string,admin:boolean,avatar?:string,avatar_photo?:string|null}
 export type Review={id:string,beer:string,note:string,rating:number,author:string,created_at:string}
 export type Item={score_changed_at?:string|null,beer_id?:string|null}&Details&Pick<Review,'id'|'author'|'created_at'>&{kind:'review'|'rating'|'comment'|'checkin',beer:string|null,rating:number|null,note:string|null,review_id?:string,parent_event_id?:string,drink_type?:string}

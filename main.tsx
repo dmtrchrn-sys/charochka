@@ -227,10 +227,35 @@ function EventCard({controls,r,name,photo,avatar,open,openProduct,product,discus
  {!thread&&parent&&<small>Ответ на событие участника</small>}
  </article>
 }
+const feedKey='club-feed-185t'
+function clearFeedCopy(){try{sessionStorage.removeItem(feedKey)}catch{}}
+function readFeedCopy(id:string){
+ try{
+  const copy=JSON.parse(sessionStorage.getItem(feedKey)||'null')
+  if(copy?.id===id&&Date.now()-copy.at<900000&&Array.isArray(copy.items)&&Array.isArray(copy.people)&&copy.people.some((m:Member)=>m.id===id))return copy
+ }catch{}
+ clearFeedCopy()
+ return null
+}
+const reviewFields='id,author,beer_id,beer,note,rating,created_at,score_changed_at,country,brewery,style,price,abv,volume_ml,expectation,has_photo,beer_type'
+const memberFields='id,nickname,admin,avatar,last_seen_at'
+async function feedSnapshot(signal:AbortSignal){
+ // Fetch small clubs in one round trip. Fall back to pagination at the page boundary.
+ const snapshot=await db.from('members')
+  .select(memberFields+',reviews!reviews_author_fkey('+reviewFields+'),club_events!club_events_author_fkey(*)')
+  .limit(500,{referencedTable:'reviews'}).limit(500,{referencedTable:'club_events'})
+  .abortSignal(signal)
+ const rows=snapshot.data as unknown as (Member & {reviews:any[],club_events:any[]})[]|null
+ if(!snapshot.error&&rows?.length&&rows.length<500&&rows.every(m=>Array.isArray(m.reviews)&&Array.isArray(m.club_events)&&m.reviews.length<500&&m.club_events.length<500)){
+  return [{data:rows.map(({reviews,club_events,...member})=>member),error:null},rows.flatMap(m=>m.reviews),rows.flatMap(m=>m.club_events)] as const
+ }
+ if(signal.aborted)throw Error('Feed cancelled')
+ return Promise.all([db.from('members').select(memberFields).abortSignal(signal),allRows('reviews',signal),allRows('club_events',signal)])
+}
 async function allRows(table:string,signal:AbortSignal){
  const records:any[]=[]
  for(let start=0;;start+=500){
- const query=db.from(table).select(table==='reviews'?'id,author,beer_id,beer,note,rating,created_at,score_changed_at,country,brewery,style,price,abv,volume_ml,expectation,has_photo,beer_type':'*').order('created_at',{ascending:false}).order('id').range(start,start+499)
+ const query=db.from(table).select(table==='reviews'?reviewFields:'*').order('created_at',{ascending:false}).order('id').range(start,start+499)
  const {data,error}=await query.abortSignal(signal)
  if(error)throw error
  records.push(...data)
@@ -542,7 +567,8 @@ function Club({id}:{id:string}){
   const items=JSON.parse(localStorage.getItem(seenKey)||'[]')
   return Array.isArray(items)?items.filter(k=>typeof k==='string'):[]
  }catch{return []}})
- const [page,P]=state(0),[members,U]=state<Member[]>([]),[rawList,L]=state<Item[]>([]),[rating,R]=state(7),[msg,M]=state(''),[busy,B]=state(false),[who,W]=state(id)
+ const [copy,setCopy]=state(()=>readFeedCopy(id))
+ const [page,P]=state(0),[members,U]=state<Member[]>(copy?.people||[]),[rawList,L]=state<Item[]>(copy?.items||[]),[rating,R]=state(7),[msg,M]=state(''),[busy,B]=state(false),[who,W]=state(id)
  const [category,Category]=state('alcoholic')
  const [kind,setKind]=state<BeerKind>('alcoholic'),[query,Q]=state('')
  const [clubTab,setClubTab]=state<typeof collectionTabs[number]>('Рейтинг'),[catalog,setCatalog]=state<CatalogBeer[]>([]),[catalogError,setCatalogError]=state(false),[catalogLoaded,setCatalogLoaded]=state(false),[addingCard,setAddingCard]=state(false)
@@ -569,8 +595,8 @@ function Club({id}:{id:string}){
  }
  useEffect(()=>{let stopped=false
  const ping=()=>{if(document.visibilityState==='visible'&&!stopped)void db.rpc('touch_presence170').then(()=>{})}
- ping();const timer=setInterval(ping,45000);document.addEventListener('visibilitychange',ping)
- return ()=>{stopped=true;clearInterval(timer);document.removeEventListener('visibilitychange',ping)}
+ const initial=window.setTimeout(ping,3500);const timer=setInterval(ping,45000);document.addEventListener('visibilitychange',ping)
+ return ()=>{stopped=true;clearTimeout(initial);clearInterval(timer);document.removeEventListener('visibilitychange',ping)}
  },[id])
 
  const wishlistSeq=React.useRef(0)
@@ -602,6 +628,8 @@ function Club({id}:{id:string}){
  const seq=React.useRef(0)
  const refreshedAt=React.useRef(0)
  const pendingFeed=React.useRef<AbortController|null>(null)
+ // Keep photos and the full catalogue off the critical path for a cold start.
+ const backgroundStarted=React.useRef(false)
  async function load(){
  const stamp=++seq.current
  pendingFeed.current?.abort()
@@ -617,32 +645,52 @@ function Club({id}:{id:string}){
  })
  try{
  const {signal}=controller
- const requests=Promise.all([
-  db.from('members').select('*').abortSignal(signal),
-  allRows('reviews',signal),
-  allRows('club_events',signal)
- ])
- void refreshReactions()
+ const requests=feedSnapshot(signal)
  const [u,reviews,events]=await Promise.race([requests,timeout])
  if(stamp!==seq.current)return
  if(u.error||!u.data)throw u.error||Error()
  refreshedAt.current=Date.now()
- U(u.data)
- L([...reviews.map(r=>({...r,kind:'review'})),...events].sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)))
+ U(previous=>{
+  const photos=new Map(previous.map(m=>[m.id,m.avatar_photo]))
+  return u.data.map(m=>({...m,avatar_photo:photos.get(m.id)}))
+ })
+ void db.from('members').select('id,avatar_photo').then(({data,error})=>{
+  if(error||!data||stamp!==seq.current)return
+  const photos=new Map(data.map(m=>[m.id,m.avatar_photo]))
+  U(previous=>previous.map(m=>({...m,avatar_photo:photos.get(m.id)})))
+ })
+ void refreshReactions()
+ const items=[...reviews.map(r=>({...r,kind:'review'})),...events].sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at))
+ L(items)
+ setCopy(null)
+ try{
+  if(items.length<=500&&u.data.some(m=>m.id===id))sessionStorage.setItem(feedKey,JSON.stringify({id,at:Date.now(),people:u.data,items}))
+  else clearFeedCopy()
+ }catch{clearFeedCopy()}
  setFailed(false)
  }catch{
   controller.abort()
   if(stamp===seq.current)setFailed(true)
  }finally{
   window.clearTimeout(timer)
-  if(stamp===seq.current){pendingFeed.current=null;setLoading(false)}
+  if(stamp===seq.current){
+   pendingFeed.current=null
+   setLoading(false)
+   if(!backgroundStarted.current){
+    backgroundStarted.current=true
+    void loadWishes()
+    void loadCatalog()
+   }
+  }
  }
  }
  useEffect(()=>{
- void load();void loadCatalog();void loadWishes()
+ void load()
  const refresh=()=>{
   if(document.hidden)return
-  if(!pendingFeed.current)void load()
+  if(pendingFeed.current)return
+  void load()
+  if(!backgroundStarted.current)return
   if(Date.now()-lastCatalog.current>300000)void loadCatalog()
   void loadWishes()
  }
@@ -895,6 +943,7 @@ function Club({id}:{id:string}){
  useEffect(()=>{if(showAlerts&&unseen){const keys=notices.map(n=>n.key);Seen(keys);try{localStorage.setItem(seenKey,JSON.stringify(keys))}catch{}}},[showAlerts,unseen])
  return <ReactionsContext.Provider value={{viewer:id,rows:signals,reload:refreshReactions,error:signalError}}><main className="club">{toast&&<div className="pint-toast" role="status"><span>{toast}</span></div>}
 
+ {copy&&page===0&&<p role="status" className="text-sm">Лента на {new Date(copy.at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})} · {loading?'обновляем…':'нет свежих данных'}</p>}
  {failed&&<button className="my-4" disabled={loading} onClick={load}>{loading?"Обновляем ленту…":"Не удалось обновить ленту. Повторить"}</button>}
  {selectedBeer?<BeerDetail openBeer={openBeer} catalog={catalog} backLabel={thread?'Обсуждение':page===0?'Лента':page===3?'Профиль':page===1&&clubTab==='Рейтинг'?'Рейтинг':'Каталог'} wish={wishes.some(x=>beerKey(x.name,x.beer_type)===beerKey(selectedBeer,selectedType))} wishBusy={wishBusy||!wishLoaded} wishError={wishError} toggleWish={toggleWish} userId={id} refresh={loadCatalog} key={selectedBeer} name={selectedBeer} beerType={selectedType} list={list} members={members} card={card} back={()=>previous(()=>setBeer(''))} add={add}/>:thread?<><button className="my-5" onClick={()=>previous(()=>{T('');M('')})}>← Назад</button>
  {reviews.has(thread)&&card(reviews.get(thread)!)}
@@ -942,7 +991,7 @@ function Club({id}:{id:string}){
  {msg&&<p role="status">{msg}</p>}
  <button className="cta" disabled={busy}>{mode==='checkin'?'Бахнул':mode==='rating'?'Поставить оценку':'Опубликовать обзор'}</button></fieldset></form></div>{addingCard&&<CreateBeerCard initialName={beerInput} initialType={beerType} catalog={catalog} onCancel={()=>setAddingCard(false)} onChooseExisting={(name,type)=>{pickBeer(beerKey(name,type));setBeerInput(name);setBeerType(type||'');setAddingCard(false)}} onCreated={product=>{setCatalog(old=>[product,...old.filter(x=>x.id!==product.id)]);pickBeer(beerKey(product.name,product.beer_type));setBeerInput(product.name);setBeerType(product.beer_type||'');setAddingCard(false);void loadCatalog()}}/>}</>:page!==1&&page!==5&&page!==6&&(page!==3||activity)&&<>
  {rows.slice(0,limit).map(card)}{rows.length>limit&&<button className="repeat110" onClick={()=>Limit(limit+20)}>Показать ещё</button>}
- {!rows.length&&(loading&&!refreshedAt.current?<p className="my-8 text-center">Загружаем события…</p>:!failed&&<div className="empty"><ToastArt/>
+ {!rows.length&&(loading&&!copy&&!failed&&!refreshedAt.current?<p className="my-8 text-center">Загружаем события…</p>:(!failed||copy)&&<div className="empty"><ToastArt/>
  <h2>{eventFilter.length<eventTypes.length?'Нет событий по выбранным фильтрам':page===3?'Событий пока нет':'Что в бокале?'}</h2>
  {eventFilter.length<eventTypes.length?<p>Измените выбор в фильтре событий.</p>:(page===0||who===id)&&<><p>Отметь пиво, поставь оценку или напиши обзор.</p>
  <button className="cta" onClick={()=>add('checkin')}><Plus size={20}/>Добавить событие</button></>}</div>)}</>}</>}
@@ -984,7 +1033,7 @@ function App(){
  const [slow,setSlow]=state(false)
  useEffect(()=>{
   const timer=window.setTimeout(()=>setSlow(true),10000)
-  const {data}=db.auth.onAuthStateChange((_,s)=>{clearTimeout(timer);if(s?.user)ticket=null;setTemporary(s?.user?.app_metadata?.temporary_password===true);I(s?.user?.id||'')});return ()=>{clearTimeout(timer);data.subscription.unsubscribe()}
+  const {data}=db.auth.onAuthStateChange((_,s)=>{clearTimeout(timer);if(s?.user)ticket=null;else clearFeedCopy();setTemporary(s?.user?.app_metadata?.temporary_password===true);I(s?.user?.id||'')});return ()=>{clearTimeout(timer);data.subscription.unsubscribe()}
  },[])
  if(id===null)return <main className="min-h-[100svh] grid content-center text-center max-w-md"><p role="status">{slow?'Вход занимает больше времени, чем обычно.':'Открываем Чарочку…'}</p>{slow&&<button className="cta" onClick={()=>location.reload()}>Повторить</button>}</main>
  return id&&temporary?<main className="max-w-md"><h2>Задайте личный пароль</h2><ChangePassword required/><button onClick={()=>db.auth.signOut({scope:"local"})}>Выйти</button></main>:id?<Club key={id} id={id}/>:<Login/>
