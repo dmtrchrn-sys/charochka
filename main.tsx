@@ -952,6 +952,16 @@ function App(){
  if(id===null)return <main className="min-h-[100svh] grid content-center text-center max-w-md"><p role="status">{slow?'Вход занимает больше времени, чем обычно.':'Открываем Чарочку…'}</p>{slow&&<button className="cta" onClick={()=>location.reload()}>Повторить</button>}</main>
  return id&&temporary?<main className="max-w-md"><h2>Задайте личный пароль</h2><ChangePassword required/><button onClick={()=>db.auth.signOut({scope:"local"})}>Выйти</button></main>:id?<Club key={id} id={id}/>:<Login/>
 }
-createRoot(document.getElementById('root')!).render(<App/>)
+class StartupBoundary extends React.Component<{children:React.ReactNode}>{
+ state={failed:false}
+ static getDerivedStateFromError(){return {failed:true}}
+ render(){
+  return this.state.failed?<main className="min-h-[100svh] grid content-center text-center max-w-md">
+   <p role="alert">Не удалось открыть Чарочку.</p>
+   <button className="cta" onClick={()=>location.reload()}>Повторить</button>
+  </main>:this.props.children
+ }
+}
+createRoot(document.getElementById('root')!).render(<StartupBoundary><App/></StartupBoundary>)
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>console.warn('Автономный режим недоступен'))
 

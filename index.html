@@ -1,1 +1,10 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#141412"><meta name="referrer" content="no-referrer"><title>Чарочка · Закрытый клуб</title><meta name="apple-mobile-web-app-title" content="Чарочка"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" sizes="180x180" href="full130-180.png"><link rel="icon" type="image/png" href="full130-192.png"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="app.css?v=club185"><body><div id="root"></div><script src="app.js?v=club185"></script></body></html>
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#141412"><meta name="referrer" content="no-referrer"><title>Чарочка · Закрытый клуб</title><meta name="apple-mobile-web-app-title" content="Чарочка"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" sizes="180x180" href="full130-180.png"><link rel="icon" type="image/png" href="full130-192.png"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="app.css?v=club185r"><body style="background-color:#141412"><div id="root">
+<main style="color:#fff4df;background:#141412;font:18px system-ui;text-align:center;padding:20vh 16px">
+<p>Открываем Чарочку…</p>
+<div id="retry" hidden><p>Проверь подключение и попробуй ещё раз.</p>
+<button style="color:#331d00;background:#ffc75b;padding:14px 28px;border:0;border-radius:24px" onclick="location.reload()">Повторить</button></div>
+</main></div>
+<script>
+function showRetry(){const retry=document.getElementById('retry');if(retry)retry.hidden=false}
+setTimeout(showRetry,9000)
+</script><script src="app.js?v=club185r" onerror="showRetry()"></script></body></html>
