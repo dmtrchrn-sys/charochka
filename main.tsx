@@ -227,10 +227,11 @@ function EventCard({controls,r,name,photo,avatar,open,openProduct,product,discus
  {!thread&&parent&&<small>Ответ на событие участника</small>}
  </article>
 }
-async function allRows(table:string){
+async function allRows(table:string,signal:AbortSignal){
  const records:any[]=[]
  for(let start=0;;start+=500){
- const {data,error}=await db.from(table).select(table==='reviews'?'id,author,beer_id,beer,note,rating,created_at,score_changed_at,country,brewery,style,price,abv,volume_ml,expectation,has_photo,beer_type':'*').order('created_at',{ascending:false}).order('id').range(start,start+499)
+ const query=db.from(table).select(table==='reviews'?'id,author,beer_id,beer,note,rating,created_at,score_changed_at,country,brewery,style,price,abv,volume_ml,expectation,has_photo,beer_type':'*').order('created_at',{ascending:false}).order('id').range(start,start+499)
+ const {data,error}=await query.abortSignal(signal)
  if(error)throw error
  records.push(...data)
  if(data.length<500)return records
@@ -600,26 +601,62 @@ function Club({id}:{id:string}){
  const [mode,modeTo]=state<'review'|'checkin'|'rating'>('review'),[thread,T]=state('')
  const seq=React.useRef(0)
  const refreshedAt=React.useRef(0)
+ const pendingFeed=React.useRef<AbortController|null>(null)
  async function load(){
- void refreshReactions()
  const stamp=++seq.current
+ pendingFeed.current?.abort()
+ const controller=new AbortController()
+ pendingFeed.current=controller
  setLoading(true)
+ let timer=0
+ const timeout=new Promise<never>((_,reject)=>{
+  timer=window.setTimeout(()=>{
+   controller.abort()
+   reject(new Error('Feed timeout'))
+  },10000)
+ })
  try{
- const [u,reviews,events]=await Promise.all([db.from('members').select('*'),allRows('reviews'),allRows('club_events')])
+ const {signal}=controller
+ const requests=Promise.all([
+  db.from('members').select('*').abortSignal(signal),
+  allRows('reviews',signal),
+  allRows('club_events',signal)
+ ])
+ void refreshReactions()
+ const [u,reviews,events]=await Promise.race([requests,timeout])
  if(stamp!==seq.current)return
- if(u.error)throw u.error
+ if(u.error||!u.data)throw u.error||Error()
  refreshedAt.current=Date.now()
  U(u.data)
  L([...reviews.map(r=>({...r,kind:'review'})),...events].sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)))
  setFailed(false)
- }catch{if(stamp===seq.current)setFailed(true)}
- finally{if(stamp===seq.current)setLoading(false)}
+ }catch{
+  controller.abort()
+  if(stamp===seq.current)setFailed(true)
+ }finally{
+  window.clearTimeout(timer)
+  if(stamp===seq.current){pendingFeed.current=null;setLoading(false)}
  }
- useEffect(()=>{void load();void loadCatalog();void loadWishes()
- const refresh=()=>{if(!document.hidden){void load();if(Date.now()-lastCatalog.current>300000)void loadCatalog();void loadWishes()}}
+ }
+ useEffect(()=>{
+ void load();void loadCatalog();void loadWishes()
+ const refresh=()=>{
+  if(document.hidden)return
+  if(!pendingFeed.current)void load()
+  if(Date.now()-lastCatalog.current>300000)void loadCatalog()
+  void loadWishes()
+ }
  const timer=setInterval(refresh,30000)
  document.addEventListener('visibilitychange',refresh)
- return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh)}
+ window.addEventListener('online',refresh)
+ return ()=>{
+  ++seq.current
+  pendingFeed.current?.abort()
+  pendingFeed.current=null
+  clearInterval(timer)
+  document.removeEventListener('visibilitychange',refresh)
+  window.removeEventListener('online',refresh)
+ }
  },[])
  const returns=React.useRef<Array<{key:string,restore:()=>void}>>([])
  const restoring=React.useRef(false)
@@ -858,7 +895,7 @@ function Club({id}:{id:string}){
  useEffect(()=>{if(showAlerts&&unseen){const keys=notices.map(n=>n.key);Seen(keys);try{localStorage.setItem(seenKey,JSON.stringify(keys))}catch{}}},[showAlerts,unseen])
  return <ReactionsContext.Provider value={{viewer:id,rows:signals,reload:refreshReactions,error:signalError}}><main className="club">{toast&&<div className="pint-toast" role="status"><span>{toast}</span></div>}
 
- {failed&&<button className="my-4" onClick={load}>Не удалось обновить ленту. Повторить</button>}
+ {failed&&<button className="my-4" disabled={loading} onClick={load}>{loading?"Обновляем ленту…":"Не удалось обновить ленту. Повторить"}</button>}
  {selectedBeer?<BeerDetail openBeer={openBeer} catalog={catalog} backLabel={thread?'Обсуждение':page===0?'Лента':page===3?'Профиль':page===1&&clubTab==='Рейтинг'?'Рейтинг':'Каталог'} wish={wishes.some(x=>beerKey(x.name,x.beer_type)===beerKey(selectedBeer,selectedType))} wishBusy={wishBusy||!wishLoaded} wishError={wishError} toggleWish={toggleWish} userId={id} refresh={loadCatalog} key={selectedBeer} name={selectedBeer} beerType={selectedType} list={list} members={members} card={card} back={()=>previous(()=>setBeer(''))} add={add}/>:thread?<><button className="my-5" onClick={()=>previous(()=>{T('');M('')})}>← Назад</button>
  {reviews.has(thread)&&card(reviews.get(thread)!)}
  <h2 className="mt-6">Комментарии</h2>
@@ -905,7 +942,7 @@ function Club({id}:{id:string}){
  {msg&&<p role="status">{msg}</p>}
  <button className="cta" disabled={busy}>{mode==='checkin'?'Бахнул':mode==='rating'?'Поставить оценку':'Опубликовать обзор'}</button></fieldset></form></div>{addingCard&&<CreateBeerCard initialName={beerInput} initialType={beerType} catalog={catalog} onCancel={()=>setAddingCard(false)} onChooseExisting={(name,type)=>{pickBeer(beerKey(name,type));setBeerInput(name);setBeerType(type||'');setAddingCard(false)}} onCreated={product=>{setCatalog(old=>[product,...old.filter(x=>x.id!==product.id)]);pickBeer(beerKey(product.name,product.beer_type));setBeerInput(product.name);setBeerType(product.beer_type||'');setAddingCard(false);void loadCatalog()}}/>}</>:page!==1&&page!==5&&page!==6&&(page!==3||activity)&&<>
  {rows.slice(0,limit).map(card)}{rows.length>limit&&<button className="repeat110" onClick={()=>Limit(limit+20)}>Показать ещё</button>}
- {!rows.length&&(loading?<p className="my-8 text-center">Загружаем события…</p>:!failed&&<div className="empty"><ToastArt/>
+ {!rows.length&&(loading&&!refreshedAt.current?<p className="my-8 text-center">Загружаем события…</p>:!failed&&<div className="empty"><ToastArt/>
  <h2>{eventFilter.length<eventTypes.length?'Нет событий по выбранным фильтрам':page===3?'Событий пока нет':'Что в бокале?'}</h2>
  {eventFilter.length<eventTypes.length?<p>Измените выбор в фильтре событий.</p>:(page===0||who===id)&&<><p>Отметь пиво, поставь оценку или напиши обзор.</p>
  <button className="cta" onClick={()=>add('checkin')}><Plus size={20}/>Добавить событие</button></>}</div>)}</>}</>}
