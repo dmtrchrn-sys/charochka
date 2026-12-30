@@ -1,7 +1,7 @@
 import {dayMugs,monthFill} from './meter'
 import {Mug,MugStack,Trend} from './MeterVisuals'
 import React,{useState} from 'react'
-import {ChevronLeft,ChevronRight,ChevronDown} from 'lucide-react'
+import {ChevronLeft,ChevronRight} from 'lucide-react'
 import type {Item,Member} from './club'
 import {periodRange} from './period'
 import {consumptionChart} from './chart'
@@ -41,10 +41,10 @@ export function Statistics({list,members,id}:{list:Item[],members:Member[],id:st
  const label=mode==='week'?date(start)+(start.getFullYear()!==last.getFullYear()?' '+start.getFullYear():'')+' – '+date(last)+' '+last.getFullYear():start.toLocaleDateString('ru',{month:'long',year:'numeric',day:mode==='day'?'numeric':undefined})
  const detail=(d:Date)=>{go(d);setMode('day')}
  return <section className="meter18">
- <div className="mtop"><button onClick={()=>dialog.current?.showModal()} aria-label="Участник, дата и тип пива">{members.find(m=>m.id===who)?.nickname}<ChevronDown size={15}/></button></div>
+
  <div className="mtabs">{(Object.keys(periods) as Mode[]).map(m=><button key={m} aria-pressed={mode===m} onClick={()=>setMode(m)}>{periods[m]}</button>)}</div>
  {type!=='all'&&<button onClick={()=>filter('all')}>{type==='alcoholic'?'Алкогольное':'Б/А'} ×</button>}
- <div className="mdate"><button aria-label="Назад по времени" onClick={()=>go(periodRange(mode,-1,'','',cursor).start!)}><ChevronLeft/></button><button aria-haspopup="dialog" onClick={()=>dialog.current?.showModal()}>{label}</button><button aria-label="Вперёд по времени" disabled={end>today} onClick={()=>go(end)}><ChevronRight/></button></div>
+ <div className="mdate"><button aria-label="Назад по времени" onClick={()=>go(periodRange(mode,-1,'','',cursor).start!)}><ChevronLeft/></button><button aria-haspopup="dialog" title="Участник, дата и тип пива" onClick={()=>dialog.current?.showModal()}>{who===id?label:members.find(m=>m.id===who)?.nickname+' · '+label}</button><button aria-label="Вперёд по времени" disabled={end>today} onClick={()=>go(end)}><ChevronRight/></button></div>
  {mode==='day'?<>
  <div className="meter-day">
  <div className="day-mugs" data-count={mugs.length}>

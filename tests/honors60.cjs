@@ -11,7 +11,7 @@ create table public.beer_catalog(id uuid,name text,brewery text,country text,sty
 create table public.club_events(id uuid,author uuid,created_at timestamptz,kind text,beer text,rating numeric,review_id uuid,note text,beer_type text,consumed_volume_ml int,quantity int,consumed_at timestamptz,parent_event_id uuid,drink_type text,beer_id uuid,client_request text,score_changed_at timestamptz);
 create table public.event_reactions(event_id uuid,author uuid,reaction text);
 create table public.favorite_honors(owner uuid,slot int,honor_id text);
-create table public.members(id uuid,nickname text,admin text,avatar text,avatar_photo text,last_seen_at timestamptz);
+create table public.members(id uuid primary key,nickname text,admin text,avatar text,avatar_photo text,last_seen_at timestamptz);
 create table public.reactions(review_id uuid,author uuid,reaction text);
 create table public.reviews(id uuid,author uuid,beer text,note text,rating numeric,created_at timestamptz,country text,brewery text,style text,abv text,volume_ml text,price numeric,expectation text,photo text,has_photo text,beer_type text,beer_id uuid,client_request text,score_changed_at timestamptz);
 create table public.user_achievements(user_id uuid,achievement_id text,earned_at timestamptz,seen_at timestamptz,rule_version int,evidence jsonb,primary key(user_id,achievement_id));
@@ -59,6 +59,54 @@ insert into public.reviews(id,author,beer,beer_type,note,rating,created_at) valu
 const p=await progress()
 for(let [id,n] of [['meter1',7],['meter10',5],['driver',7],['meter9',1],['001',1],['067',7]])assert.equal(Number(p.find(x=>x.code==='ach_'+id).done),n)
 assert.ok((await rows("select * from public.user_achievements where achievement_id='ach_meter1'")).length)
+
+await db.exec("insert into public.reviews(id,author,beer,beer_type,rating) values(gen_random_uuid(),auth.uid(),'legacy','alcoholic',8.5)")
+await db.exec(fs.readFileSync('migrations/honors_integer.sql','utf8'))
+const renamed=await rows("select id,name from club_private.achievement_definitions where id in ('ach_104','ach_105','ach_106','ach_short') and enabled")
+assert.deepEqual(Object.fromEntries(renamed.map(x=>[x.id,x.name])),{"ach_104":"Бельгийская вафля","ach_105":"Бритиш Петролиум","ach_106":"Лепрекон","ach_short":"Краткость — сестра таланта"})
+assert.equal((await progress()).length,61)
+assert.equal((await rows("select count(*)::int n from club_private.achievement_definitions where enabled and retired_at is null"))[0].n,61)
+await db.exec(`update public.reviews set note='edit' where beer='legacy';
+insert into public.club_events(id,author,kind,beer,beer_type,quantity,created_at)
+select gen_random_uuid(),auth.uid(),'checkin',s,'alcoholic',10,now() from unnest(array['OVI','Ovi Original','ОВИ','OVI','Novice']) s;
+insert into public.club_events(id,author,kind,beer,beer_type,rating,created_at)
+select gen_random_uuid(),auth.uid(),'rating',s,'alcoholic',0,now() from unnest(array['Жигулёвское','Жигулевское','Жигулевское','Zhigulevskoe 2','Жигули Барное','А Жигулевское']) s;
+insert into public.beer_wishlist(owner,beer_type,name) select auth.uid(),'nonalcoholic','name'||i from generate_series(1,9) i;
+delete from public.beer_wishlist where name='name1';
+insert into public.beer_wishlist(owner,beer_type,name) values(auth.uid(),'nonalcoholic','name1'),(auth.uid(),'other','cider');`)
+const metric=async code=>Number((await progress()).find(x=>x.code==='ach_'+code).done)
+assert.equal(await metric('ovi'),4);assert.equal(await metric('zhiga'),4);assert.equal(await metric('wish'),9);assert.equal(await metric('018'),2)
+await db.exec(`insert into public.club_events(id,author,kind,beer,beer_type,created_at) values(gen_random_uuid(),auth.uid(),'checkin','OVI','alcoholic',now());
+insert into public.reviews(id,author,beer,beer_type,rating,created_at) values(gen_random_uuid(),auth.uid(),'Жигулёвское 5','alcoholic',10,now());
+insert into public.beer_wishlist(owner,beer_type,name) values(auth.uid(),'alcoholic','name10');`)
+assert.equal((await rows("select * from public.user_achievements where achievement_id in ('ach_zhiga','ach_ovi','ach_wish')")).length,3)
+for(const r of [-1,0.5,7.5,11])await assert.rejects(db.query('update public.reviews set rating=$1 where beer=\'legacy\'',[r]),/целую оценку/)
+
+await db.exec(`insert into public.club_events(id,author,kind,beer,beer_type,created_at,consumed_at) values
+(gen_random_uuid(),auth.uid(),'checkin','Светлое','alcoholic',now(),'2026-12-29 20:59+00'),
+(gen_random_uuid(),auth.uid(),'checkin','Тёмное','alcoholic',now(),'2026-12-29 21:00+00'),
+(gen_random_uuid(),auth.uid(),'checkin','Светлое','other',now(),'2026-12-29 21:01+00');`)
+assert.equal(await metric('024'),1)
+await db.exec("insert into public.club_events(id,author,kind,beer,beer_type,created_at,consumed_at) values(gen_random_uuid(),auth.uid(),'checkin','Светлый лагер','nonalcoholic',now(),'2026-12-29 21:02+00')")
+assert.equal(await metric('024'),2)
+
+const egyptAward=async()=> (await rows("select * from public.user_achievements where achievement_id='ach_egypt'")).length
+const logVolume=(ml,qty,day,type='alcoholic',kind='checkin')=>db.query(
+ "insert into public.club_events(id,author,kind,beer,beer_type,created_at,consumed_at,quantity,consumed_volume_ml) values(gen_random_uuid(),auth.uid(),$1,'Test',$2,now(),$3,$4,$5)",[kind,type,day,qty,ml])
+const beforeMidnight='2025-08-02 20:59:00+00'
+await logVolume(500,5,beforeMidnight)
+await logVolume(499,1,beforeMidnight)
+await logVolume(500,1,'2025-08-02 21:00:00+00')
+await logVolume(500,1,beforeMidnight,'other')
+await logVolume(500,1,beforeMidnight,'alcoholic','rating')
+assert.equal(await metric('egypt'),5)
+assert.equal(await egyptAward(),0)
+await logVolume(1,1,beforeMidnight,'nonalcoholic')
+assert.equal(await metric('egypt'),6)
+assert.equal(await egyptAward(),1)
+await logVolume(1000,1,beforeMidnight)
+assert.equal(await metric('egypt'),6)
+assert.equal(await egyptAward(),1)
 }finally{await db.close()}})().catch(e=>{console.error(e.message,e.position,e.where);process.exitCode=1})
 
 
