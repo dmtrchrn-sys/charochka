@@ -44,7 +44,7 @@ export function ProductImage({src,alt,onError}:{src:string,alt:string,onError:()
  const canvas=React.useRef<HTMLCanvasElement>(null)
  const [plain,fallback]=React.useState(false),[cut,show]=React.useState(false)
  return <><img key={src+String(plain)} decoding="async" style={cut?{display:'none'}:undefined} crossOrigin={plain?undefined:'anonymous'} src={src} alt={alt} referrerPolicy="no-referrer" loading="lazy"
- onLoad={e=>{if(!plain&&canvas.current)try{show(isolate(e.currentTarget,canvas.current))}catch{show(false)}}}
+ onLoad={e=>{if(!plain&&!src.startsWith('data:')&&canvas.current)try{show(isolate(e.currentTarget,canvas.current))}catch{show(false)}}}
  onError={()=>plain?onError():fallback(true)}/>
  <canvas ref={canvas} style={{display:cut?'block':'none'}} role={alt?'img':undefined} aria-label={alt||undefined}/></>
 }

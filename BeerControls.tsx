@@ -9,27 +9,10 @@ import {offerIds} from './duplicates'
 function bestPhoto(id:string){
  return offerIds(id).filter(k=>photos[k]).sort((a,b)=>(detail[b]||0)-(detail[a]||0)).map(k=>photos[k])[0]
 }
-export async function compressPhoto(file:File){
- if(file.size>25*1024*1024)throw Error('Выберите фото до 25 МБ.')
- const bitmap=await createImageBitmap(file)
- try{
- const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')!
- for(const [limit,q] of [[1280,.82],[1080,.74],[880,.68],[640,.6]]){
- const scale=Math.min(1,limit/Math.max(bitmap.width,bitmap.height))
- canvas.width=Math.max(1,Math.round(bitmap.width*scale))
- canvas.height=Math.max(1,Math.round(bitmap.height*scale))
- ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height)
- ctx.drawImage(bitmap,0,0,canvas.width,canvas.height)
- const photo=canvas.toDataURL('image/jpeg',q)
- if(photo.startsWith('data:image/jpeg;base64,/9j/')&&photo.length<=400000)return photo
- }
- throw Error('Не удалось сжать фото. Выберите другое.')
- }finally{bitmap.close()}
-}
-export function DrinkType({value,change,initial,locked,searchOnly}:{locked?:boolean,searchOnly?:boolean,initial?:string,value:string,change:(v:string)=>void}){
+export function DrinkType({value,change,initial,locked,searchOnly,onDrinkType}:{onDrinkType?:(value:string)=>void,locked?:boolean,searchOnly?:boolean,initial?:string,value:string,change:(v:string)=>void}){
  return <><div className="filters drink-types">{[['alcoholic','Алкогольное пиво'],['nonalcoholic','Б/А пиво'],['other','Другое']].map(([id,label])=><button key={id} type="button" disabled={locked} aria-pressed={value===id} onClick={()=>change(id)}>{label}</button>)}</div>
  <input type="hidden" name="beer_type" value={value}/>
- {!searchOnly&&value==='other'&&<label>Тип напитка<input name="drink_type" defaultValue={initial} required pattern=".*\S.*" maxLength={60} placeholder="Например, лимонад"/></label>}</>
+ {!searchOnly&&value==='other'&&<label>Тип напитка<input name="drink_type" onChange={e=>onDrinkType?.(e.target.value)} defaultValue={initial} required pattern=".*\S.*" maxLength={60} placeholder="Например, лимонад"/></label>}</>
 }
 export async function autoPhoto(p:CatalogBeer){
  if(bestPhoto(p.id))return choosePhoto([bestPhoto(p.id),...offerIds(p.id).map(id=>photos[id])])
@@ -40,6 +23,6 @@ export async function autoPhoto(p:CatalogBeer){
 }
 export function BeerThumb({product}:{product?:CatalogBeer}){
  const [src,Src]=state(''),box=React.useRef<HTMLSpanElement>(null)
- useEffect(()=>{Src('');if(!product||!box.current)return;let active=true;const load=()=>product.created_by===null&&bestPhoto(product.id)?(Src(bestPhoto(product.id)),void autoPhoto(product).then(url=>{if(active&&url)Src(url)})):db.from('beer_catalog').select('photo').eq('id',product.id).maybeSingle().then(({data})=>{if(active&&data?.photo?.startsWith('data:image/jpeg;base64,/9j/'))Src(data.photo);else if(active)void autoPhoto(product).then(u=>{if(active)Src(u)})});if(!('IntersectionObserver' in window)){void load();return ()=>{active=false}}const observer=new IntersectionObserver(([entry])=>{if(entry.isIntersecting){observer.disconnect();void load()}},{rootMargin:'120px'});observer.observe(box.current);return ()=>{active=false;observer.disconnect()}},[product?.id])
+ useEffect(()=>{Src(product?.photo||'');if(!product||product.photo||!box.current)return;let active=true;const load=()=>product.created_by===null&&bestPhoto(product.id)?(Src(bestPhoto(product.id)),void autoPhoto(product).then(url=>{if(active&&url)Src(url)})):db.from('beer_catalog').select('photo').eq('id',product.id).maybeSingle().then(({data})=>{if(active&&data?.photo?.startsWith('data:image/jpeg;base64,/9j/'))Src(data.photo);else if(active)void autoPhoto(product).then(u=>{if(active)Src(u)})});if(!('IntersectionObserver' in window)){void load();return ()=>{active=false}}const observer=new IntersectionObserver(([entry])=>{if(entry.isIntersecting){observer.disconnect();void load()}},{rootMargin:'120px'});observer.observe(box.current);return ()=>{active=false;observer.disconnect()}},[product?.id,product?.updated_at,product?.photo])
  return <span className="beer-thumb" ref={box} aria-hidden>{src?<ProductImage key={src} src={src} alt="" onError={()=>Src('')}/>:'🍺'}</span>
 }

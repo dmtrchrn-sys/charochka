@@ -1,5 +1,5 @@
-const cacheName='charochka-187';
-const shell=['./','app.js?v=club187','app.css?v=club187','full130-180.png','full130-192.png','full130-512.png','manifest.webmanifest'];
+const cacheName='charochka-188';
+const shell=['./','app.js?v=club188','app.css?v=club188','full130-180.png','full130-192.png','full130-512.png','manifest.webmanifest'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(shell)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('charochka-')&&key!==cacheName).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{

@@ -1,16 +1,16 @@
 import {minimumPrices} from './duplicates'
 import {personalScores} from './personalScores'
 import {db,beerKey,beerScores,scoreText,type Member,type Item,type CatalogBeer,type Wish} from './club'
-import {DrinkType,BeerThumb,compressPhoto} from './BeerControls'
+import {BeerThumb} from './BeerControls'
+import {NewBeerForm} from './NewBeerForm'
 import {clubScroll} from './clubScroll'
 import React,{useState as state,useEffect} from 'react'
-import {Camera,ArrowRight} from 'lucide-react'
+import {ArrowRight} from 'lucide-react'
 import {matchesDrink,searchRank} from './search'
 const byName=new Intl.Collator("ru",{numeric:true})
-export function Catalog({cache,id,wishes,category,Category,list,members,select,catalog,refresh,query,Q}:{cache:React.MutableRefObject<any>,id:string,wishes:Wish[],category:string,Category:(v:string)=>void,query:string,Q:(v:string)=>void,list:Item[],members:Member[],select:(key:string,type?:string|null)=>void,catalog:CatalogBeer[],refresh:()=>Promise<void>}){
+export function Catalog({cache,id,wishes,category,Category,list,members,select,catalog,onCreated,query,Q}:{cache:React.MutableRefObject<any>,id:string,wishes:Wish[],category:string,Category:(v:string)=>void,query:string,Q:(v:string)=>void,list:Item[],members:Member[],select:(key:string,type?:string|null)=>void,catalog:CatalogBeer[],onCreated:(product:CatalogBeer)=>void}){
  const saved=cache.current
  React.useLayoutEffect(()=>{if(saved){clubScroll().scrollTo(0,saved.top);cache.current=null}},[])
- const [newType,NewType]=state(category)
  const [expanded,Expand]=state<boolean>(saved?.expanded??false),[limit,Limit]=state<number>(saved?.limit??24)
  const empty={country:'',style:'',brewery:'',min:'',max:'',rating:'',mode:'',sort:'',maxPrice:'',priced:''}
  const [filters,Filters]=state<typeof empty>(saved?.filters??empty)
@@ -18,9 +18,7 @@ export function Catalog({cache,id,wishes,category,Category,list,members,select,c
  const reset=()=>{Filters(empty);Limit(24)}
  const options=(key:'country'|'style'|'brewery')=>Array.from(new Set(catalog.filter(p=>p.beer_type===category).map(p=>p[key]).filter((v):v is string=>!!v))).sort((a,b)=>a.localeCompare(b,'ru'))
  const change=(key:keyof typeof empty,v:string)=>{Filters({...filters,[key]:v});Expand(true);Limit(24)}
- const [adding,A]=state(false),[error,E]=state(''),[saving,B]=state(false),[photo,Photo]=state(''),[reading,Reading]=state(false),[newName,NewName]=state('')
- async function photoFile(e:React.ChangeEvent<HTMLInputElement>){const file=e.target.files?.[0];if(!file)return;Reading(true);E('');try{Photo(await compressPhoto(file))}catch{E('Не удалось обработать фото. Выберите другое изображение.')}finally{Reading(false);e.target.value=''}}
- async function createBeer(e:React.FormEvent<HTMLFormElement>){e.preventDefault();const f=new FormData(e.currentTarget);const name=String(f.get('name')||'').trim();const get=(k:string)=>String(f.get(k)||'').trim()||null;const abv=get('abv');if(!name)return;B(true);E('');const {error}=await db.from('beer_catalog').insert({name,brewery:get('brewery'),country:get('country'),style:newType==='other'?get('drink_type'):get('style'),abv:abv?Number(abv.replace(',','.')):null,beer_type:get('beer_type'),photo:photo||null});if(error)E('Не удалось сохранить. Проверьте данные.');else{await refresh();Category(newType);A(false);Photo('');NewName('')}B(false)}
+ const [adding,A]=state(false)
  const [issue,Issue]=state('')
  const [prices,Prices]=state<{product:string,price:number}[]>(saved?.prices??[])
  useEffect(()=>{let live=true
@@ -38,8 +36,6 @@ export function Catalog({cache,id,wishes,category,Category,list,members,select,c
  }
  for(const item of catalog){const key=beerKey(item.name,item.beer_type);groups.set(key,{name:item.name,type:item.beer_type,added:item.created_at,count:groups.get(key)?.count||0})}
  const products=new Map(catalog.map(p=>[beerKey(p.name,p.beer_type),p])),scores=beerScores(list)
- const candidate=newName.trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU')
- const matches=candidate.length>=2?[...groups.values()].filter(x=>x.name.toLocaleLowerCase('ru-RU').includes(candidate)).slice(0,5):[]
  const ranks=new Map<string,number>()
  function rank(name:string){if(!query.trim())return 0;let value=ranks.get(name);if(value===undefined){value=searchRank(name,query);ranks.set(name,value)}return value}
  const beers=[...groups.entries()].filter(([key,v])=>{
@@ -57,7 +53,7 @@ export function Catalog({cache,id,wishes,category,Category,list,members,select,c
  {(searching||expanded)&&beers.length>limit&&<button type="button" className="rank-row" onClick={()=>Limit(limit+24)}>Показать ещё · осталось {beers.length-limit}</button>}
  {(searching||expanded)&&!beers.length&&<p className="rank-empty">{query||count?'Ничего не найдено':'Пока нет напитков'}{(query||count>0)&&<button type="button" className="rank-row" onClick={()=>{reset();Q('')}}>Сбросить всё</button>}</p>}
  </>
- return <section><div className="filters drink-types">{[["alcoholic","Пиво"],["nonalcoholic","Б/А пиво"],["other","Другое"]].map(([id,label])=><button key={id} aria-pressed={category===id} onClick={()=>{Category(id);NewType(id);A(false);reset();Expand(true)}}>{label}</button>)}</div><label>Поиск напитка<input type="search" enterKeyHint="search" value={query} onChange={e=>{Q(e.target.value);Limit(e.target.value.trim()?6:24)}} placeholder="Название или производитель"/></label>
+ return <section><div className="filters drink-types">{[["alcoholic","Пиво"],["nonalcoholic","Б/А пиво"],["other","Другое"]].map(([id,label])=><button key={id} aria-pressed={category===id} onClick={()=>{Category(id);A(false);reset();Expand(true)}}>{label}</button>)}</div><label>Поиск напитка<input type="search" enterKeyHint="search" value={query} onChange={e=>{Q(e.target.value);Limit(e.target.value.trim()?6:24)}} placeholder="Название или производитель"/></label>
  {searching&&results}
  {issue&&<p role="status">{issue}</p>}
  <details className="optional-beer-fields catalog-options"><summary>Фильтры {count?'· '+count:''}</summary>
@@ -68,7 +64,9 @@ export function Catalog({cache,id,wishes,category,Category,list,members,select,c
  {category!=='other'&&<div className="catalog-range">{([['min','Крепость от, %'],['max','До, %'],['rating','Оценка от']] as const).map(([k,label])=><label key={k}>{label}<input type="number" min="0" max={k==='rating'?10:100} step="0.1" inputMode="decimal" value={filters[k]} onChange={e=>change(k,e.target.value)}/></label>)}</div>}
  {filters.min&&filters.max&&+filters.min>+filters.max&&<p role="alert">Минимальная крепость выше максимальной</p>}
  <button type="button" onClick={()=>{reset();Q('');Expand(true)}}>Сбросить всё</button></details>
- <button type="button" onClick={()=>A(!adding)}>{adding?'Закрыть':'＋ Добавить напиток в каталог'}</button>{adding&&<form className="composer" onSubmit={createBeer}><DrinkType value={newType} change={NewType}/><div className="new-product-name"><label>Название напитка<input name="name" required maxLength={90} value={newName} onChange={e=>NewName(e.target.value)}/></label><label className="mini-photo" aria-label="Фото напитка">{photo?<img src={photo} alt="Фото напитка"/>:reading?'…':<Camera size={20}/>}<input type="file" accept="image/*" disabled={reading} onChange={photoFile}/></label></div>{photo&&<button type="button" onClick={()=>Photo('')}>Удалить фото</button>}{matches.length>0&&<div className="beer-suggestions"><p>Похожие напитки уже есть в клубе:</p>{matches.map(x=><button type="button" key={x.name+'|'+x.type} onClick={()=>select(x.name,x.type)}>{x.name}<small>{x.type==='other'?'Другое':x.type==='alcoholic'?'Алкогольное':x.type==='nonalcoholic'?'Б/А':'Тип не указан'}</small></button>)}</div>}{newType!=="other"&&<label>Сорт<input name="style" maxLength={60} placeholder="Например, лагер, IPA"/></label>}{newType!=='nonalcoholic'&&<label>Крепость, %<input name="abv" type="number" min="0" max="100" step="0.01"/></label>}<label>Производитель<input name="brewery" maxLength={90}/></label><label>Страна производства<input name="country" maxLength={60}/></label>{error&&<p role="alert">{error}</p>}<button className="cta" disabled={saving||reading}>{reading?'Обрабатываем фото…':'Добавить в каталог'}</button></form>}
+ <button type="button" onClick={()=>A(!adding)}>{adding?'Закрыть':'＋ Добавить напиток в каталог'}</button>{adding&&<NewBeerForm initialName="" initialType={category} userId={id} catalog={catalog} onCreated={product=>{
+   onCreated(product);A(false);Category(product.beer_type||'alcoholic');reset();Q(product.name);Expand(true)
+  }} onChooseExisting={select}/>}
  {!searching&&<button type="button" className="rank-row" aria-expanded={expanded} onClick={()=>Expand(!expanded)}><b>{query||count?'Найдено':'Все напитки'} · {beers.length}</b><span>{expanded?'−':'+'}</span></button>}
  {!searching&&results}</section>
 }

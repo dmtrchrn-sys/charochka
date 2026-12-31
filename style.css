@@ -121,7 +121,7 @@ nav button:nth-child(3) span{background:#ffb744;color:#241709}
 .facts span{background:#ffffff0b;padding:5px 10px;border-radius:9px;font-size:13px;color:#e6dccb}
 .picture{margin-top:16px;border-radius:14px;overflow:hidden;background:#151513;min-height:115px;font-size:13px;color:#bcb3a4}
 .picture button{width:100%;justify-content:center}
-.picture img{max-height:370px;object-fit:cover}
+.picture img{max-height:370px;object-fit:contain}
 .picture img.full{max-height:none;object-fit:contain}
 .verdict{margin-top:15px;font-size:14px;font-weight:600;color:#edbf79}
 .above{color:#aed7ac}.below{color:#f6ae99}
@@ -875,3 +875,83 @@ html.feed-active,html.feed-active body{overscroll-behavior-y:contain}
 @media(max-width:360px){
  .club .draft-fields .filters.drink-types{grid-template-columns:1.27fr 1fr 1fr;gap:4px}
 }
+
+/* The cropper lives in a native modal above the scroll mask and bottom navigation. */
+.photo-crop{
+ width:min(430px,calc(100% - 24px));max-width:none;margin:auto;
+ max-height:calc(100dvh - max(12px,env(safe-area-inset-top,0px)) - max(12px,env(safe-area-inset-bottom,0px)));
+ padding:16px 18px;border:1px solid #ffdb9b42;border-radius:24px;
+ color:#fff5e2;background:linear-gradient(145deg,#302a21,#1c1a17 55%);box-shadow:0 20px 70px #000a;overscroll-behavior:contain
+}
+.photo-crop::backdrop{background:#080704ce;backdrop-filter:blur(6px)}
+.crop-title,.crop-formats,.crop-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.crop-title h2{font-size:24px}
+.photo-crop button,.club .recrop{min-height:44px;justify-content:center;font-size:14px}
+.photo-crop p,.photo-error{font-size:13px;line-height:1.4}
+.photo-crop [role=alert],.photo-error{color:#ffac92;display:block;margin:8px 0}
+.crop-frame{
+ position:relative;display:grid;place-items:center;margin:14px auto;overflow:hidden;
+ touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+ outline:1px solid #ffe6ba88;cursor:grab;background:white;color:#453c30
+}
+.crop-frame:active{cursor:grabbing}
+.crop-frame:focus-visible{outline:2px solid #ffbf52}
+.crop-frame img{position:absolute;max-width:none;max-height:none;pointer-events:none}
+.crop-frame:not(.round):after{
+ content:'';position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(to right,transparent calc(100% - 1px),#ffffff59 0) 0 0/33.333% 100%,
+ linear-gradient(to bottom,transparent calc(100% - 1px),#ffffff59 0) 0 0/100% 33.333%
+}
+.crop-frame.round{border-radius:50%}
+.crop-formats{gap:4px;background:#12110f;border-radius:15px;padding:3px}
+.crop-formats button{flex:1;color:#ded1bd;border-radius:12px}
+.crop-formats button:first-child{flex:1.7}
+.crop-formats [aria-pressed=true]{color:#ffe5a6;background:#503c20;box-shadow:inset 0 0 0 1px #ffce7161}
+.photo-crop label{margin:14px 0 6px}
+.photo-crop label b{float:right;color:#ffc860;font-variant-numeric:tabular-nums}
+.photo-crop input[type=range]{margin:0;padding:0;height:40px;border:none;background:transparent}
+.crop-actions{display:grid;grid-template-columns:1fr 2fr}
+.crop-actions .cta{margin:0;padding:12px 6px}
+.pivatar-upload,.photo-tools,.photo-actions{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.club .photo-tools{gap:16px;margin:6px 0 14px;font-size:14px}
+.photo-tools img{width:68px;height:80px;object-fit:contain;border-radius:9px;background:#141412}
+.club .new-product-name{flex-wrap:wrap}
+.club .new-product-name>label:first-child{flex:1 1 calc(100% - 64px)}
+.club .new-product-name .recrop,.club .new-product-name button{font-size:14px;min-height:42px}
+.club .mini-photo input,.club .pick input{padding:0;margin:0;height:100%;width:100%}
+.club .mini-photo:focus-within{outline:2px solid #ffca78}
+.club .edit-photo>div{flex-wrap:wrap;padding:6px 12px;gap:8px 16px}
+@media(max-height:660px){.photo-crop{padding:10px 14px}.crop-frame{margin-block:10px}.photo-crop label{margin:6px 0}.photo-crop p{font-size:12px}}
+
+/* Review photos and the catalog image are independent. */
+.club .heading .review-attachment{flex-shrink:0;max-width:50%;margin-block:-4px}
+.club .review-attachment .pick{
+ font-size:14px;margin:0;min-height:42px;line-height:1.2;padding:8px 13px;
+ border:1px solid #ffc36550;color:#ffcd7a;background:#ffbb3910;box-shadow:var(--rim)
+}
+.club .review-attachment.attached{margin:0 0 14px;overflow:hidden;background:#151412;border:1px solid #fff1df1c;border-radius:16px}
+.club .review-attachment.attached img{width:100%;max-height:38dvh;object-fit:contain}
+.club .review-attachment .photo-actions{padding-inline:8px;background:#ffffff07;justify-content:space-between;gap:3px;font-size:14px}
+.club .photo-actions .pick,.club .photo-actions button{min-height:44px;min-width:36px;justify-content:center;padding:0 4px}
+.club .photo-actions .pick{background:none;border:0;box-shadow:none}
+.club .photo-actions button:last-child{color:#ddd0bd}
+.club .review-event:has(>.picture) .byline{border-bottom:0}
+.club .review-event>.picture{margin:0;min-height:100px;background:#0f0e0c;border-radius:16px 16px 0 0}
+.club .review-event>.picture img:not(.full){max-height:min(65dvh,580px)}
+.club .review-event>.picture+.beer-title{
+ margin-top:0;padding:10px;align-items:center;border-radius:0 0 16px 16px;
+ background:linear-gradient(110deg,#ffc46a0c,#fff7e307),#191815;
+ border:1px solid #ffe7bf21;border-top:0
+}
+.club .review-event>.picture+.beer-title .beer-title-link{min-height:54px}
+@media(max-width:360px){
+ .club .heading .review-attachment .pick{font-size:13px;padding-inline:10px}
+ .club .review-attachment .photo-actions :is(label,button){font-size:13px;gap:4px}
+ .club .review-event>.picture+.beer-title{padding:8px;grid-template-columns:minmax(0,1fr) 78px}
+}
+.discussion-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-bottom:10px}
+.club .discussion-head .my-5{margin:0}
+.review-link{margin-left:auto;min-width:0}
+.review-link button{min-height:44px;font-size:14px;color:#ffcd7a}
+.review-link input{max-width:100%;margin:0 0 6px}
+@media(max-width:365px){.review-link button{font-size:12px;gap:4px}.club .discussion-head .my-5{padding-inline:8px}}
