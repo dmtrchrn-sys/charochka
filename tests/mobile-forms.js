@@ -48,7 +48,7 @@ async function tabLayout(page,bottom){
  const layout=await page.evaluate(()=>{
   const nav=document.querySelector('nav'), viewport=document.querySelector('.club-scroll')
   const buttons=Array.from(nav.children)
-  const labels=buttons.map(btn=>{const r=document.createRange();r.selectNodeContents(btn.lastChild);return r.getBoundingClientRect().top})
+  const labels=buttons.map(btn=>{const r=document.createRange();r.selectNodeContents(btn.lastChild);return r.getBoundingClientRect().top-(btn.classList.contains("add-tab")?2:0)})
   const mask=getComputedStyle(viewport).maskImage
   return {mask,navMask:getComputedStyle(nav).maskImage,gap:innerHeight-nav.getBoundingClientRect().bottom,space:nav.getBoundingClientRect().top-viewport.getBoundingClientRect().bottom,
    overflow:viewport.scrollWidth-viewport.clientWidth,scroll:document.documentElement.scrollHeight-innerHeight,

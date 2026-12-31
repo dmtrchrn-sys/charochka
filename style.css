@@ -404,6 +404,7 @@ html.feed-active,html.feed-active body{overscroll-behavior-y:contain}
 .club .heading{margin:0 0 14px}
 .club nav button{display:grid;grid-template-rows:36px auto;align-content:center;justify-items:center;gap:3px;line-height:1.15;min-width:0;white-space:nowrap}
 .club nav button>span{height:36px}
+.club nav button:not(.add-tab){row-gap:1px;padding-bottom:2px}
 .club nav button:not(.add-tab)>span{padding-top:6px}
 .club nav button .avatar{width:25px;height:25px;border-radius:50%;overflow:hidden;font-size:12px;border:1px solid currentColor}
 .club nav button .avatar img{width:100%;height:100%;object-fit:cover}
