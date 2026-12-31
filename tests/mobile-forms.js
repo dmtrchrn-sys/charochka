@@ -9,7 +9,7 @@ const sessionKey = 'sb-' + fs.readFileSync(path.join(root,'club.ts'),'utf8').mat
 const local = 'http://localhost:4178/'
 const beer = {id:'b1',name:'OVI Original',brewery:'Пивоварни Бочкарёв',style:'Лагер',beer_type:'alcoholic',abv:4.7,country:'Россия',created_by:null}
 const now = '2026-12-30T19:00:00Z'
-async function setup(browser,width,height,top,bottom){
+async function setup(browser,width,height,top,bottom,standalone=false){
  const page = await browser.newPage({timezoneId:'Europe/Moscow',viewport:{width,height},isMobile:true,hasTouch:true,serviceWorkers:'block'})
  page.setDefaultTimeout(4200)
  const writes=[],errors=[]
@@ -27,6 +27,8 @@ async function setup(browser,width,height,top,bottom){
    if(table==='app.css'){
     const css=fs.readFileSync(path.join(root,table),'utf8')
      .replace(/env\(safe-area-inset-top[^)]*\)/g,top+'px').replace(/env\(safe-area-inset-bottom[^)]*\)/g,bottom+'px')
+    // Simulate a standalone launch with a stale dynamic height.
+    if(standalone)return route.fulfill({body:css.replace(/display-mode:\s*standalone/g,'min-width:0px').replaceAll('100dvh','calc(100vh - 50px)'),contentType:'text/css'})
     return route.fulfill({body:css,contentType:'text/css'})
    }
    return route.fulfill({status:404,body:''})
@@ -219,6 +221,13 @@ async function otherFlows(browser){
 async function main(){
  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined})
  try{
+  const {page}=await setup(browser,430,932,59,34,true)
+  for(const height of [932,844,932]){
+   await page.setViewportSize({width:430,height})
+   const nav=await page.locator('nav').boundingBox()
+   assert(Math.abs(height-nav.y-nav.height-34)<1,'Unexpected gap below standalone navigation')
+  }
+  await page.close()
   await otherFlows(browser)
   for(const view of [[430,932,59,34],[375,812,44,34],[393,852,59,34],[440,956,62,34],[320,568,20,0],[390,844,47,34],[1280,860,0,0]]){
    for(const mode of ['Обзор','Отметка','Оценка'])await formTest(browser,view,mode)
