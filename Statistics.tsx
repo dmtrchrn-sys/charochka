@@ -1,5 +1,6 @@
 import {dayMugs,monthFill} from './meter'
 import {Mug,MugStack,Trend} from './MeterVisuals'
+import {clubScroll} from './clubScroll'
 import React,{useState} from 'react'
 import {ChevronLeft,ChevronRight} from 'lucide-react'
 import type {Item,Member} from './club'
@@ -64,7 +65,7 @@ export function Statistics({list,members,id}:{list:Item[],members:Member[],id:st
  <Trend mode={mode} cursor={cursor} go={go} amount={(a,b)=>within(a,b).reduce((s,x)=>s+ml(x),0)}/>
  <section className="meter-members">
  <h2>Участники</h2><small>{label} · {type==='all'?'Всё пиво':type==='alcoholic'?'Алкогольное':'Б/А'}</small>
- {summary.map(({m,volume,missing,count})=><button key={m.id} aria-pressed={who===m.id} onClick={()=>{user(m.id);window.scrollTo(0,0)}}>
+ {summary.map(({m,volume,missing,count})=><button key={m.id} aria-pressed={who===m.id} onClick={()=>{user(m.id);clubScroll().scrollTo(0,0)}}>
  <span className="avatar">{m.avatar_photo?<img loading="lazy" alt="" src={m.avatar_photo}/>:m.nickname.slice(0,1).toUpperCase()}</span>
  <span>{m.nickname}{m.id===id&&<small> · Я</small>}{missing>0&&<small className="block">Без объёма · {missing}</small>}</span>
  <b>{count&&missing===count?'—':num(volume)+' л'}</b>

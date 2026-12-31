@@ -12,6 +12,7 @@ import {Catalog} from './Catalog'
 import {DotPrices} from './DotPrices'
 
 import {loginEmail} from './login.ts'
+import {clubScroll} from './clubScroll'
 import React,{useState as state,useEffect} from 'react'
 import {createRoot} from 'react-dom/client'
 import {HonorWall} from './HonorWall'
@@ -20,11 +21,15 @@ import {Ellipsis,X,Bell,Heart,ChevronDown,Camera,Star,Beer,MessageCircle,Noteboo
 const ratingDescriptions=["В раковину. Немедленно.","Даже врагу не пожелаю","Оскорбление солода","Зачем я это купил?","Деньги на ветер","Вода из-под пивного крана","Второго шанса не будет","Допью из принципа","Без претензий, как и без вкуса","Больше не поведусь","Сойдёт, чё уж там","Без претензий. Как и без вкуса","Не шедевр, но и не уголовное дело","Сойдёт, чё уж там","Крепкий середнячок","А пивовар-то молодец","Рекомендасьен!","Рекомендасьён!","Пивовара — к государственной награде!","Пивовара — к государственной награде","Жидкое золото"]
 const wholeRating=(v:unknown)=>Math.max(0,Math.min(10,Math.round(Number(v)||0)))
 const portionLabel=(v:number)=>v===1000?'1 л':v+' мл'
-function Portion({name='consumed_volume_ml',value,onSelect}:{name?:'consumed_volume_ml'|'quantity',value:number|null,onSelect:(n:number)=>void}){
+function Portion({name='consumed_volume_ml',value,onSelect,onCustom,onClear}:{
+ name?:'consumed_volume_ml'|'quantity'|'volume_ml',value:number|null,onSelect:(n:number)=>void,
+ onCustom?:()=>void,onClear?:()=>void
+}){
  const count=name==='quantity'
- const label=count?'Порций':'Объём порции'
+ const label=count?'Порций':name==='volume_ml'?'Объём':'Объём порции'
  const choices=count?portionCounts:portionSizes
  const format=count?String:portionLabel
+ const menuHeight=(choices.length+Number(!!onCustom)+Number(!!onClear))*46+10
  const box=React.useRef<HTMLDivElement>(null)
  const toggle=React.useRef<HTMLButtonElement>(null)
  const [menu,setMenu]=state<{above:boolean,height:number}|null>(null)
@@ -40,11 +45,12 @@ function Portion({name='consumed_volume_ml',value,onSelect}:{name?:'consumed_vol
  function show(){
   if(open)return close()
   const r=toggle.current!.getBoundingClientRect()
-  const nav=document.querySelector('nav')?.getBoundingClientRect()
-  const bottom=Math.min(window.innerHeight,nav?.top??window.innerHeight)
-  const safeTop=parseFloat(getComputedStyle(box.current!.closest('main')!).paddingTop)||14
-  const up=box.current!.getBoundingClientRect().top-safeTop,down=bottom-r.bottom-14
-  const above=down<choices.length*46+10&&up>down
+  const viewport=clubScroll().getBoundingClientRect()
+  const visible=window.visualViewport
+  const bottom=Math.min(viewport.bottom,visible?visible.offsetTop+visible.height:window.innerHeight)
+  const top=Math.max(viewport.top,visible?.offsetTop??0)
+  const up=box.current!.getBoundingClientRect().top-top-8,down=bottom-r.bottom-8
+  const above=down<menuHeight&&up>down
   setMenu({above,height:Math.max(64,Math.floor(above?up:down))})
  }
  function done(){close();toggle.current?.focus({preventScroll:true})}
@@ -65,8 +71,10 @@ function Portion({name='consumed_volume_ml',value,onSelect}:{name?:'consumed_vol
  <span>{label}</span><input type="hidden" name={name} value={value??''}/>
  <button ref={toggle} type="button" className="portion-toggle" aria-label={label+', '+(value?format(value):'не указан')} aria-expanded={open} onClick={show}>
  {value?format(value):'Выбрать'}<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg></button>
- {menu&&<div className="portion-options" role="group" aria-label={label} data-above={menu.above} data-compact={menu.height<choices.length*46+10} style={{maxHeight:menu.height}}>
+ {menu&&<div className="portion-options" role="group" aria-label={label} data-above={menu.above} data-compact={menu.height<menuHeight} style={{maxHeight:menu.height}}>
  {choices.map(v=><button type="button" key={v} aria-pressed={v===value} onClick={()=>{onSelect(v);done()}}>{format(v)}{v===value&&<span aria-hidden="true">✓</span>}</button>)}
+ {onCustom&&<button type="button" onClick={()=>{close();onCustom()}}>Другой…</button>}
+ {onClear&&<button type="button" onClick={()=>{onClear();done()}}>Не указан</button>}
  </div>}
  </div>
 }
@@ -161,11 +169,17 @@ function ReviewPhoto({id,beer}:{id:string,beer:string}){
  return <div ref={box} className="picture">{src==='error'?<button onClick={()=>{setSrc('');attempt(retry+1)}}>Загрузить фото ещё раз</button>:src?
  <button type="button" aria-expanded={full} aria-label={full?'Свернуть фото':'Показать фото целиком'} onClick={()=>expand(!full)}><img className={full?'full':''} src={src} alt={beer} onError={()=>setSrc('error')}/></button>:<span>Загружаем фото…</span>}</div>
 }
-function ReviewFields({active}:{active:boolean}){
- return <fieldset hidden={!active} disabled={!active}><div className="fields">
-  <label>Объём, мл<input name="volume_ml" inputMode="numeric" type="number" min="1" max="100000" placeholder="500"/></label>
- <label>Цена, ₽<input name="price" inputMode="decimal" pattern="[0-9]{1,7}([.,][0-9]{1,2})?" placeholder="240"/></label>
- </div></fieldset>
+function ReviewFields({volume,onVolume,price}:{volume:string,onVolume:(v:string)=>void,price?:number}){
+ const [custom,setCustom]=state(false)
+ const manual=custom||!!volume&&!portionSizes.includes(Number(volume))
+ return <>
+ {manual?<div className="custom-volume">
+  <label>Объём, мл<input autoFocus={custom} name="volume_ml" inputMode="numeric" type="number" min="1" max="100000" value={volume} onChange={e=>{setCustom(true);onVolume(e.target.value)}}/></label>
+  <button type="button" aria-label="Вернуться к выбору объёма" onClick={()=>{onVolume('');setCustom(false)}}><X size={16}/></button>
+ </div>:<Portion name="volume_ml" value={Number(volume)||null} onSelect={v=>onVolume(String(v))}
+   onCustom={()=>{onVolume('');setCustom(true)}} onClear={volume?()=>onVolume(''):undefined}/>}
+ <label>Цена, ₽<input name="price" inputMode="decimal" pattern="[0-9]{1,7}([.,][0-9]{1,2})?" placeholder="По желанию" defaultValue={price??''}/></label>
+ </>
 }
 
 const actions={review:'Выложил обзор',rating:'Оценил пиво',checkin:'Бахнул пивка',comment:'Оставил комментарий'}
@@ -395,6 +409,7 @@ function Pivatar({user,own,onSaved,status}:{status:React.ReactNode,user:Member,o
 }
 function EditEntry({item,onCancel,onSaved,approveScore,linked}:{linked:boolean,approveScore:(author:string,name:string,type:string|null,next:number)=>Promise<boolean>,item:Item,onCancel:()=>void,onSaved:(deleted?:boolean)=>Promise<void>}){
  const [busy,B]=state(false),[error,E]=state(''),[photo,P]=state<string|null|undefined>(undefined)
+ const [reviewVolume,setReviewVolume]=state(String(item.volume_ml??''))
  const [editCount,setEditCount]=state(item.quantity??1)
  const [editVolume,setEditVolume]=state<number|null>(item.consumed_volume_ml??null)
  const [working,W]=state(false),[rating,R]=state(Number(item.rating??7)),[ratingChanged,RatingChanged]=state(false),[confirmDelete,C]=state(false)
@@ -445,8 +460,7 @@ function EditEntry({item,onCancel,onSaved,approveScore,linked}:{linked:boolean,a
  <label>Производитель<input name="brewery" maxLength={90} defaultValue={item.brewery||''}/></label>
  <label>{item.beer_type==="other"?"Тип напитка":"Стиль"}<input required={item.beer_type==="other"} name="style" maxLength={60} defaultValue={item.style||''}/></label>
  {item.beer_type!=='nonalcoholic'&&<label>Крепость, %<input name="abv" inputMode="decimal" pattern="[0-9]{1,3}([.,][0-9]{1,2})?" defaultValue={item.abv??''}/></label>}</>}
- <label>Объём, мл<input name="volume_ml" type="number" min="1" max="100000" defaultValue={item.volume_ml??''}/></label>
- <label>Цена, ₽<input name="price" inputMode="decimal" pattern="[0-9]{1,7}([.,][0-9]{1,2})?" defaultValue={item.price??''}/></label></div>
+ <ReviewFields volume={reviewVolume} onVolume={setReviewVolume} price={item.price}/></div>
 
  {(!linked||item.has_photo)&&<div className="upload edit-photo">{photo&&<img src={photo} alt="Предпросмотр нового фото"/>}<div><label className="pick"><Camera size={19}/>{working?'Обработка…':'Выбрать фото'}<input type="file" accept="image/*" disabled={working} onChange={choose}/></label>
  {(item.has_photo||photo)&&photo!==null&&<button type="button" onClick={()=>P(null)}>Удалить фото</button>}
@@ -478,13 +492,13 @@ function FeedPull({refresh,busy}:{refresh:()=>Promise<void>,busy:boolean}){
   function cancel(){origin=null;delta=0;move(0)}
   function start(e:TouchEvent){
    cancel()
-   if(running||latest.current.busy||window.scrollY>0||e.touches.length!==1||document.querySelector('.feed-heading details[open]')||
+   if(running||latest.current.busy||clubScroll().scrollTop>0||e.touches.length!==1||document.querySelector('.feed-heading details[open]')||
     (e.target instanceof Element&&e.target.closest('nav,input,textarea,select,summary,button,a,[contenteditable]')))return
    origin=e.touches[0]
   }
   function drag(e:TouchEvent){
    if(!origin)return
-   if(e.touches.length!==1||window.scrollY>0)return cancel()
+   if(e.touches.length!==1||clubScroll().scrollTop>0)return cancel()
    const t=e.touches[0],dy=t.clientY-origin.clientY,dx=Math.abs(t.clientX-origin.clientX)
    if(dx<4&&Math.abs(dy)<4&&!delta)return
    if(dy<=0||dx>dy||!e.cancelable)return cancel()
@@ -706,21 +720,27 @@ function Club({id}:{id:string}){
   window.removeEventListener('online',refresh)
  }
  },[])
- const returns=React.useRef<Array<{key:string,restore:()=>void}>>([])
+ const returns=React.useRef<Array<{key:string,composer?:Draft,restore:()=>void}>>([])
  const restoring=React.useRef(false)
  function rememberPage(eventId?:string){
+  // Capture uncontrolled inputs before the product view unmounts the form.
+  const fromForm=page===2&&!selectedBeer&&!thread&&!!formRef.current
+  if(fromForm)remember()
+  const composer=fromForm?lastDraft.current??undefined:undefined
   const anchor=eventId?document.getElementById('entry-'+eventId):null
-  const top=anchor?.getBoundingClientRect().top,y=window.scrollY
+  const top=anchor?.getBoundingClientRect().top,y=clubScroll().scrollTop
   const key=crypto.randomUUID()
   history.pushState({...history.state,charochkaBack:key},'')
-  returns.current.push({key,restore(){
+  returns.current.push({key,composer,restore(){
    restoring.current=true
    P(page);W(who);T(thread);setBeer(selectedBeer);setSelectedType(selectedType);M('');setEditing(null)
+   if(composer)resume(composer)
    requestAnimationFrame(()=>{
     Limit(limit)
     requestAnimationFrame(()=>{
      const row=eventId?document.getElementById('entry-'+eventId):null
-     window.scrollTo(0,row&&top!=null?window.scrollY+row.getBoundingClientRect().top-top:y)
+     clubScroll().scrollTo(0,row&&top!=null?clubScroll().scrollTop+row.getBoundingClientRect().top-top:y)
+     if(composer)formRef.current?.querySelector<HTMLButtonElement>('.open-product')?.focus({preventScroll:true})
      restoring.current=false
     })
    })
@@ -750,9 +770,9 @@ function Club({id}:{id:string}){
   }
   return ()=>{window.removeEventListener('popstate',pop);window.removeEventListener('touchstart',begin);window.removeEventListener('touchend',finish)}
  },[])
- function go(i:number,user=id,force=false){if(i===3&&user!==id)rememberPage();else returns.current=[];catalogMemory.current=null;setAddingCard(false);setEditing(null);M('');P(i);W(user);T('');setBeer('');window.scrollTo(0,0);if(i!==2&&(force||(!loading&&(failed||Date.now()-refreshedAt.current>10000))))void load()}
+ function go(i:number,user=id,force=false){if(i===3&&user!==id)rememberPage();else returns.current=[];catalogMemory.current=null;setAddingCard(false);setEditing(null);M('');P(i);W(user);T('');setBeer('');clubScroll().scrollTo(0,0);if(i!==2&&(force||(!loading&&(failed||Date.now()-refreshedAt.current>10000))))void load()}
  function add(kind:typeof mode,item?:Item){pickBeer(item?.beer?beerKey(item.beer,item.beer_type):'');if(!item&&pendingDraft){go(2);resume(pendingDraft);return}resetPortions();Drink(item?.drink_type||item?.style||catalog.find(p=>p.name===item?.beer&&p.beer_type==="other")?.style||"");applied.current='';modeTo(kind);R(7);setBeerInput(item?.beer||'');setBeerType(item?.beer_type||'alcoholic');go(2)}
- function openBeer(name:string,type?:string|null,eventId?:string){rememberPage(eventId);setSelectedType(type||null);setBeer(name.trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU'));window.scrollTo(0,0)}
+ function openBeer(name:string,type?:string|null,eventId?:string){rememberPage(eventId);setSelectedType(type||null);setBeer(name.trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU'));clubScroll().scrollTo(0,0)}
  const prior=latestScores.get(id+'|'+beerKey(beerInput,beerType))
  const [pickedBeer,pickBeer]=state('')
  const queryBeer=beerInput.trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU')
@@ -770,10 +790,11 @@ function Club({id}:{id:string}){
   return [...found.entries()].map(([key,item])=>({key,item,rank:searchRank(item.beer!,queryBeer)})).sort((a,b)=>a.rank-b.rank)
  },[catalog,showSuggestions,beerType,queryBeer])
  const [portion,setPortion]=state(500)
+ const [reviewVolume,setReviewVolume]=state('')
  const [quantity,setQuantity]=state(defaultQuantity)
  const [toast,setToast]=state('')
  const manualPortion=React.useRef(false)
- function resetPortions(){manualPortion.current=false;setPortion(500);setQuantity(defaultQuantity)}
+ function resetPortions(){setReviewVolume('');manualPortion.current=false;setPortion(500);setQuantity(defaultQuantity)}
  function chooseRecent(item:Item){pickBeer(beerKey(item.beer!,item.beer_type));setBeerInput(item.beer||'');setBeerType(item.beer_type||'')}
  const recentCheckins=new Map<string,Item>()
  for(const item of list)if(item.author===id&&(item.kind==='checkin'||item.kind==='rating'||item.kind==='review')&&item.beer){
@@ -827,13 +848,14 @@ function Club({id}:{id:string}){
   const name=d.fields.beer||''
   applied.current=(d.fields.beer_type||'alcoholic')+'|'+name.trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU')
   pickBeer(beerKey(name,d.fields.beer_type||'alcoholic'));setBeerInput(name);setBeerType(d.fields.beer_type||'alcoholic');Drink(d.fields.drink_type||'')
+  setReviewVolume(d.mode==='review'?d.fields.volume_ml||'':'')
   setQuantity(draftQuantity(d.fields.quantity))
-  manualPortion.current=d.mode==='checkin';setPortion(portionSizes.includes(Number(d.fields.consumed_volume_ml))?Number(d.fields.consumed_volume_ml):500);modeTo(d.mode);R(wholeRating(d.rating));lastDraft.current=d;restore(d);pendingSet(null)
+  manualPortion.current=d.mode==='checkin';setPortion(portionSizes.includes(Number(d.fields.consumed_volume_ml))?Number(d.fields.consumed_volume_ml):500);modeTo(d.mode);R(wholeRating(d.rating));lastDraft.current=d;restore({...d});pendingSet(null)
  }
  React.useLayoutEffect(()=>{
   if(!seed)return
   for(const [k,value] of Object.entries(seed.fields)){
-   if(k==='consumed_volume_ml'||k==='quantity')continue
+   if(k==='consumed_volume_ml'||k==='quantity'||k==='volume_ml')continue
    const el=formRef.current?.elements.namedItem(k)
    if(el instanceof HTMLInputElement||el instanceof HTMLTextAreaElement||el instanceof HTMLSelectElement)el.value=value
   }
@@ -841,7 +863,7 @@ function Club({id}:{id:string}){
  React.useLayoutEffect(()=>{
   if(page!==2){if(lastDraft.current&&!sending.current){pendingSet(lastDraft.current);restore(null)}return}
   if(formRef.current&&(beerInput||lastDraft.current))remember()
- },[page,beerInput,beerType,rating,mode,pendingDraft,portion,quantity])
+ },[page,beerInput,beerType,rating,mode,pendingDraft,portion,quantity,reviewVolume])
  async function post(e:React.FormEvent<HTMLFormElement>){
  e.preventDefault()
  const form=e.currentTarget,f=new FormData(form),beer=String(f.get('beer')||'').trim(),note=String(f.get('note')||'').trim()
@@ -908,7 +930,7 @@ function Club({id}:{id:string}){
  comments.get(parent)!.push(r)
  }}
  function card(r:Item){return <div id={'entry-'+r.id} key={r.id}>{editing?.id===r.id?<EditEntry linked={!!r.beer&&productsByKey.has(beerKey(r.beer,r.beer_type))} approveScore={approveScore} item={r} onCancel={()=>setEditing(null)} onSaved={async deleted=>{await load();if(deleted&&thread===r.id)T('')}}/>:<><EventCard controls={(r.author===id||person(id)?.admin)?<EntryActions item={r} onEdit={()=>setEditing(r)} onRemoved={async()=>{await load();if(thread===r.id)T('')}}/>:null} key={r.id} r={r} name={person(r.author)?.nickname||'Участник'} avatar={person(r.author)?.avatar} photo={person(r.author)?.avatar_photo} product={r.beer?productsByKey.get(beerKey(r.beer,r.beer_type)):undefined} open={()=>go(3,r.author)} openProduct={()=>r.beer&&openBeer(r.beer,r.beer_type,r.id)} thread={!!thread} ownEvent={r.author===id}
- discuss={()=>{rememberPage(r.id);setBeer('');T(r.id);M('');window.scrollTo(0,0)}} parent={reviews.get(r.review_id||r.parent_event_id||'')} count={comments.get(r.id)?.length||0}/>
+ discuss={()=>{rememberPage(r.id);setBeer('');T(r.id);M('');clubScroll().scrollTo(0,0)}} parent={reviews.get(r.review_id||r.parent_event_id||'')} count={comments.get(r.id)?.length||0}/>
 </>}</div>}
  const repeatItem=list.find(r=>r.author===id&&r.kind==='checkin'&&r.beer&&r.beer_type===beerType)
  useEffect(()=>{
@@ -925,6 +947,11 @@ function Club({id}:{id:string}){
   ;(form.elements.namedItem('consumed_at') as HTMLInputElement).value=localDateTime(new Date())
   form.requestSubmit()
  }
+ const sourceDraft=selectedBeer?returns.current[returns.current.length-1]?.composer:undefined
+ function backFromBeer(){
+  previous(()=>{setBeer('');if(sourceDraft)resume(sourceDraft)})
+ }
+ const formLabels={review:'К обзору',rating:'К оценке',checkin:'К отметке'}
  const me=person(id)?.nickname||'Я'
  useEffect(()=>{if(!restoring.current)Limit(20)},[page,eventFilter,who])
  const notices=list.filter(x=>x.author===id).flatMap(x=>{
@@ -941,11 +968,14 @@ function Club({id}:{id:string}){
 
  useEffect(()=>{if(page!==0||thread)setAlerts(false)},[page,thread])
  useEffect(()=>{if(showAlerts&&unseen){const keys=notices.map(n=>n.key);Seen(keys);try{localStorage.setItem(seenKey,JSON.stringify(keys))}catch{}}},[showAlerts,unseen])
- return <ReactionsContext.Provider value={{viewer:id,rows:signals,reload:refreshReactions,error:signalError}}><main className="club">{toast&&<div className="pint-toast" role="status"><span>{toast}</span></div>}
+ return <ReactionsContext.Provider value={{viewer:id,rows:signals,reload:refreshReactions,error:signalError}}><main className="club"><div className="club-scroll">{toast&&<div className="pint-toast" role="status"><span>{toast}</span></div>}
 
  {copy&&page===0&&<p role="status" className="text-sm">Лента на {new Date(copy.at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})} · {loading?'обновляем…':'нет свежих данных'}</p>}
  {failed&&<button className="my-4" disabled={loading} onClick={load}>{loading?"Обновляем ленту…":"Не удалось обновить ленту. Повторить"}</button>}
- {selectedBeer?<BeerDetail openBeer={openBeer} catalog={catalog} backLabel={thread?'Обсуждение':page===0?'Лента':page===3?'Профиль':page===1&&clubTab==='Рейтинг'?'Рейтинг':'Каталог'} wish={wishes.some(x=>beerKey(x.name,x.beer_type)===beerKey(selectedBeer,selectedType))} wishBusy={wishBusy||!wishLoaded} wishError={wishError} toggleWish={toggleWish} userId={id} refresh={loadCatalog} key={selectedBeer} name={selectedBeer} beerType={selectedType} list={list} members={members} card={card} back={()=>previous(()=>setBeer(''))} add={add}/>:thread?<><button className="my-5" onClick={()=>previous(()=>{T('');M('')})}>← Назад</button>
+ {selectedBeer?<BeerDetail openBeer={openBeer} catalog={catalog} backLabel={sourceDraft?formLabels[sourceDraft.mode]:thread?'Обсуждение':page===2?'Назад':page===0?'Лента':page===3?'Профиль':page===1&&clubTab==='Рейтинг'?'Рейтинг':'Каталог'} wish={wishes.some(x=>beerKey(x.name,x.beer_type)===beerKey(selectedBeer,selectedType))} wishBusy={wishBusy||!wishLoaded} wishError={wishError} toggleWish={toggleWish} userId={id} refresh={loadCatalog} key={selectedBeer} name={selectedBeer} beerType={selectedType} list={list} members={members} card={card} back={backFromBeer} add={(kind,item)=>{
+  if(sourceDraft?.mode===kind)backFromBeer()
+  else add(kind,item)
+ }}/>:thread?<><button className="my-5" onClick={()=>previous(()=>{T('');M('')})}>← Назад</button>
  {reviews.has(thread)&&card(reviews.get(thread)!)}
  <h2 className="mt-6">Комментарии</h2>
  {comments.get(thread)?.map(card)}
@@ -954,7 +984,7 @@ function Club({id}:{id:string}){
  </>:<>
  <div key={'heading:'+page+':'+who} className={'heading'+(page===0?' feed-heading':'')}>{page===0&&eventMenu}{page===0&&<><h1>Лента</h1><button type="button" className={'refresh alerts150'+(unseen?' lit':'')} aria-label={'Ответы и реакции'+(unseen?' · новых '+unseen:'')} aria-expanded={showAlerts} onClick={e=>{e.currentTarget.parentElement?.querySelector('details')?.removeAttribute('open');setAlerts(!showAlerts)}}><Bell size={20}/>{unseen>0&&<span>{unseen>99?'99+':unseen}</span>}</button></>}{page===3&&user&&<Presence key={'presence:'+who} user={user} own={who===id}/>}{page!==0&&<h1>{page===3?user?.nickname||'Профиль':page===2?'Добавить':page===0?'Лента':page===4?'Каталог пива':page===5?'Пивомер':labels[page]}</h1>}{page===3&&user&&<span className="profile-role">{user.admin?"Администратор":"Участник"}</span>}{page===3&&person(id)?.admin&&user&&!user.admin&&who!==id&&<MemberPassword key={'password:'+who} member={user}/>}
  </div>{page===0&&<FeedPull busy={loading} refresh={()=>{M('');return load()}}/>}
- {page===0&&showAlerts&&<section className="market110 panel150"><h2>Ответы и реакции</h2>{!notices.length&&<p>{loading?'Загружаем…':'Пока нет ответов и реакций.'}</p>}{notices.map(n=><button key={n.key} onClick={()=>{setAlerts(false);T(n.parent);M('');window.scrollTo(0,0)}}>{n.text}</button>)}</section>}
+ {page===0&&showAlerts&&<section className="market110 panel150"><h2>Ответы и реакции</h2>{!notices.length&&<p>{loading?'Загружаем…':'Пока нет ответов и реакций.'}</p>}{notices.map(n=><button key={n.key} onClick={()=>{setAlerts(false);T(n.parent);M('');clubScroll().scrollTo(0,0)}}>{n.text}</button>)}</section>}
 
 
  {page===3&&<HonorWall db={db} header={status=><>{page===3&&user&&<Pivatar status={status} key={'pivatar:'+user.id} user={user} own={who===id} onSaved={load}/>}
@@ -978,13 +1008,20 @@ function Club({id}:{id:string}){
  {page===2?<><div hidden={addingCard}><div hidden={!!pendingDraft}><div className="filters modes" role="group" aria-label="Тип события">{(['checkin','rating','review'] as const).map((k,i)=><button key={k} disabled={busy} aria-pressed={mode===k} onClick={()=>{M('');modeTo(k);if(k!=='checkin'&&prior){R(wholeRating(prior.rating));setBeerType(prior.beer_type||'');}}}>{React.createElement([Beer,Star,NotebookPen][i],{size:18,'aria-hidden':true})}{['Отметка','Оценка','Обзор'][i]}</button>)}</div>
  </div>{pendingDraft&&<section className="card draft"><b>Черновик · {pendingDraft.fields.beer||"Без названия"}</b><button className="cta" onClick={()=>resume(pendingDraft)}>Продолжить</button><button onClick={()=>{clearDraft();resetPortions();setBeerInput('');pickBeer('');Drink('');R(7);modeTo('checkin');setBeerType('alcoholic')}}>Удалить черновик и начать новую запись</button></section>}{draftWarning&&<p role="alert">{draftWarning}</p>}<form style={pendingDraft?{display:"none"}:undefined} key={seed?.token||"new"} ref={formRef} className="composer" onInput={()=>queueMicrotask(remember)} onSubmit={post}><fieldset className="draft-fields" disabled={busy||!!pendingDraft}><DrinkType locked={!!matchedBeer} searchOnly value={beerType} initial={drink} change={type=>{if(type===beerType)return;resetPortions();pickBeer('');Drink('');setBeerType(type)}}/><label className={matchedBeer?'picked-label':''}>{beerType==='other'?'Название напитка':mode==='review'?'Название пива':'Какое пиво?'}<input required name="beer" maxLength={90} value={beerInput} onChange={e=>{pickBeer('');setBeerInput(e.target.value);}} placeholder={beerType==='other'?'Название напитка':mode==='review'?'Название пива':'Название пива и страна'}/></label>
 
- {matchedBeer&&<div className="matched-drink"><BeerThumb key={matchedBeer.id} product={matchedBeer}/><span>{matchedBeer.name}<small>{matchedBeer.brewery}</small></span><button type="button" className="clear-product" aria-label="Убрать напиток" onClick={e=>{const input=e.currentTarget.form?.querySelector<HTMLInputElement>('input[name=beer]');flushSync(()=>{pickBeer('');setBeerInput('');Drink('');R(7);resetPortions();M('');applied.current=''});input?.focus();remember()}}><X size={19}/></button></div>}
- {(showSuggestions||!matchedBeer&&!!queryBeer)&&<div className="beer-suggestions"><p>{!catalogLoaded?'Ищем в каталоге…':catalogError?'Не удалось загрузить каталог. Повторите загрузку.':suggestions.length?'Выберите напиток из клуба':'В клубе пока нет такого напитка'}</p>{suggestions.slice(0,moreQuery===showMoreKey?undefined:6).map(({key,item})=>{const product=productsByKey.get(beerKey(item.beer!,item.beer_type));return <button className="suggestion-card" key={key} type="button" onClick={()=>{pickBeer(beerKey(item.beer!,item.beer_type));setBeerInput(item.beer!);setBeerType(item.beer_type||'');if(mode==='checkin')chooseRecent(item);queueMicrotask(remember);}}><BeerThumb product={product}/><span className="suggestion-info"><b>{item.beer}</b><small>{[product?.brewery,product?.style,product?.abv!=null&&product?.beer_type!=='nonalcoholic'?formatAbv(product):null,item.beer_type==='other'?'Другое':item.beer_type==='nonalcoholic'?'Б/А':item.beer_type==='alcoholic'?'Алкогольное':'Тип не указан'].filter(Boolean).join(' · ')}</small></span><ArrowRight size={16}/></button>})}{suggestions.length>6&&moreQuery!==showMoreKey&&<button type="button" className="create-card-link" onClick={()=>moreSuggestions(showMoreKey)}>Все результаты · {suggestions.length}</button>}{catalogError&&<button type="button" onClick={()=>void loadCatalog()}>Повторить загрузку</button>}{catalogLoaded&&!catalogError&&<button type="button" className="create-card-link" onClick={()=>{setAddingCard(true);window.scrollTo(0,0)}}>＋ Не нашли товар? Создать карточку</button>}</div>}
+ {matchedBeer&&<div className="matched-drink">
+  <button type="button" className="open-product" aria-label={'Открыть карточку: '+matchedBeer.name} onClick={()=>openBeer(matchedBeer.name,matchedBeer.beer_type)}>
+   <BeerThumb key={matchedBeer.id} product={matchedBeer}/>
+   <span>{matchedBeer.name}<small>{matchedBeer.brewery}</small></span><ArrowRight size={17} aria-hidden="true"/>
+  </button>
+  <button type="button" className="clear-product" aria-label="Убрать напиток" onClick={e=>{const input=e.currentTarget.form?.querySelector<HTMLInputElement>('input[name=beer]');flushSync(()=>{pickBeer('');setBeerInput('');Drink('');R(7);resetPortions();M('');applied.current=''});input?.focus();remember()}}><X size={19}/></button></div>}
+ {(showSuggestions||!matchedBeer&&!!queryBeer)&&<div className="beer-suggestions"><p>{!catalogLoaded?'Ищем в каталоге…':catalogError?'Не удалось загрузить каталог. Повторите загрузку.':suggestions.length?'Выберите напиток из клуба':'В клубе пока нет такого напитка'}</p>{suggestions.slice(0,moreQuery===showMoreKey?undefined:6).map(({key,item})=>{const product=productsByKey.get(beerKey(item.beer!,item.beer_type));return <button className="suggestion-card" key={key} type="button" onClick={()=>{pickBeer(beerKey(item.beer!,item.beer_type));setBeerInput(item.beer!);setBeerType(item.beer_type||'');if(mode==='checkin')chooseRecent(item);queueMicrotask(remember);}}><BeerThumb product={product}/><span className="suggestion-info"><b>{item.beer}</b><small>{[product?.brewery,product?.style,product?.abv!=null&&product?.beer_type!=='nonalcoholic'?formatAbv(product):null,item.beer_type==='other'?'Другое':item.beer_type==='nonalcoholic'?'Б/А':item.beer_type==='alcoholic'?'Алкогольное':'Тип не указан'].filter(Boolean).join(' · ')}</small></span><ArrowRight size={16}/></button>})}{suggestions.length>6&&moreQuery!==showMoreKey&&<button type="button" className="create-card-link" onClick={()=>moreSuggestions(showMoreKey)}>Все результаты · {suggestions.length}</button>}{catalogError&&<button type="button" onClick={()=>void loadCatalog()}>Повторить загрузку</button>}{catalogLoaded&&!catalogError&&<button type="button" className="create-card-link" onClick={()=>{setAddingCard(true);clubScroll().scrollTo(0,0)}}>＋ Не нашли товар? Создать карточку</button>}</div>}
 
  {!queryBeer&&mode==='checkin'&&repeatItem&&canRepeatPortion(repeatItem)&&!seed&&(beerType!=='other'||repeatItem.drink_type)&&<button className="repeat110" type="button" disabled={busy} onClick={()=>repeat(repeatItem)}><b>Бахнул снова</b><span>{repeatItem.beer}</span><small>{repeatItem.quantity||1} × {portionLabel(Number(repeatItem.consumed_volume_ml))}</small></button>}
  {!queryBeer&&recentCheckins.size>0&&<div className="recent-drinks"><p>Недавние напитки</p><div>{[...recentCheckins.entries()].slice(0,6).map(([key,item])=><button type="button" key={key} onClick={()=>chooseRecent(item)}>{item.beer}{item.beer_type==='nonalcoholic'?' · Б/А':''}</button>)}</div></div>}
  {mode==='checkin'&&<div className="fields consumption-fields"><Portion value={portion} onSelect={v=>{manualPortion.current=true;setPortion(v)}}/><Portion name="quantity" value={quantity} onSelect={setQuantity}/><label className="consumption-date">Дата и время<input type="datetime-local" name="consumed_at" defaultValue={localDateTime(new Date())}/></label></div>}
- <ReviewFields active={mode==='review'}/>
+ <fieldset hidden={mode!=='review'} disabled={mode!=='review'}><div className="fields review-fields">
+  <ReviewFields volume={reviewVolume} onVolume={setReviewVolume}/>
+ </div></fieldset>
  <label hidden={mode!=='review'} style={{display:mode==='review'?'block':'none'}}>Обзор<textarea required={mode==='review'} name="note" rows={4} maxLength={800} placeholder="Чем запомнилось?"/></label>
  {mode!=='checkin'&&<label>Оценка <strong className="float-right">{rating} / 10</strong>
  <input type="range" min="0" max="10" step="1" value={wholeRating(rating)} onChange={e=>R(+e.target.value)}/><small style={{display:"block"}}>{ratingDescription(rating)}</small></label>}
@@ -997,7 +1034,13 @@ function Club({id}:{id:string}){
  <button className="cta" onClick={()=>add('checkin')}><Plus size={20}/>Добавить событие</button></>}</div>)}</>}</>}
  {page===3&&who===id&&!thread&&!selectedBeer&&<div className="profile-footer"><PersonalExport id={id}/><button onClick={()=>{clearDraft();void db.auth.signOut({scope:'local'})}}><LogOut size={16}/> Выйти</button><small className="release-label">Чарочка · версия {releaseVersion}</small></div>}
  {confirmScore&&<ScoreDialog prompt={confirmScore} close={()=>ScorePrompt(null)}/>}
- <nav aria-label="Разделы">{([{Icon:House,index:0,label:'Лента'},{Icon:Search,index:1,label:'Подборка'},{Icon:Plus,index:2,label:'Добавить'},{Icon:ChartColumn,index:5,label:'Пивомер'},{Icon:UserRound,index:3,label:'Профиль'}]).map(({Icon,index,label})=><button className={index===2?"add-tab":undefined} key={index} aria-current={page===index?'page':undefined} onClick={()=>index===2?page!==2&&add('checkin'):go(index)}><span>{index===3?<Avatar name={me} photo={person(id)?.avatar_photo}/>:<Icon size={22}/>}</span>{label}</button>)}</nav>
+ </div>
+ <nav aria-label="Разделы">{([{Icon:House,index:0,label:'Лента'},{Icon:Search,index:1,label:'Подборка'},{Icon:Plus,index:2,label:'Добавить'},{Icon:ChartColumn,index:5,label:'Пивомер'},{Icon:UserRound,index:3,label:'Профиль'}]).map(({Icon,index,label})=><button className={index===2?"add-tab":undefined} key={index} aria-current={page===index?'page':undefined} onClick={()=>{
+  if(index!==2)go(index)
+  else if(page!==2)add('checkin')
+  else if(selectedBeer)backFromBeer()
+  else if(thread)previous(()=>T(''))
+ }}><span>{index===3?<Avatar name={me} photo={person(id)?.avatar_photo}/>:<Icon size={22}/>}</span>{label}</button>)}</nav>
  </main></ReactionsContext.Provider>
 }
 function ChangePassword({required=false}:{required?:boolean}){

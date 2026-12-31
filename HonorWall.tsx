@@ -1,4 +1,5 @@
 import {Trophy,ChevronDown,Plus} from 'lucide-react'
+import {clubScroll} from './clubScroll'
 import React,{useEffect,useRef,useState} from 'react'
 import {newestEarned} from './honors'
 import {Badge} from './Badges'
@@ -20,9 +21,10 @@ function WallCard({item,own,onVisible}:{item:WallItem,own:boolean,onVisible:(id:
    const observer=new IntersectionObserver(entries=>{if(entries.some(x=>x.isIntersecting)){onVisible(item.achievement_id);observer.disconnect()}})
    observer.observe(element);return ()=>observer.disconnect()
   }
-  const check=()=>{const box=element.getBoundingClientRect();if(box.bottom>0&&box.top<innerHeight&&box.right>0&&box.left<innerWidth)onVisible(item.achievement_id)}
-  check();window.addEventListener('scroll',check,{passive:true});window.addEventListener('resize',check)
-  return ()=>{window.removeEventListener('scroll',check);window.removeEventListener('resize',check)}
+  const viewport=clubScroll()
+  const check=()=>{const box=element.getBoundingClientRect(),bounds=viewport.getBoundingClientRect();if(box.bottom>bounds.top&&box.top<bounds.bottom&&box.right>0&&box.left<innerWidth)onVisible(item.achievement_id)}
+  check();viewport.addEventListener('scroll',check,{passive:true});window.addEventListener('resize',check)
+  return ()=>{viewport.removeEventListener('scroll',check);window.removeEventListener('resize',check)}
  },[isNew,item.achievement_id,onVisible])
  return <article className={'honor-card'+(isNew?' honor-new':'')} ref={ref}>
   <HonorIcon item={item}/>

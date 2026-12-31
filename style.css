@@ -1,7 +1,7 @@
 @tailwind base;
 @tailwind utilities;
 body{background:radial-gradient(ellipse at top,#382812,transparent 55%) fixed,#141412;color:#fff6e8;font:16px/1.5 system-ui;overflow-wrap:anywhere}
-main,nav{max-width:580px;margin:auto;padding:24px;padding-top:max(30px,env(safe-area-inset-top))}
+main{max-width:580px;margin:auto;padding:24px;padding-top:max(30px,env(safe-area-inset-top))}
 h1,h2{font: bold 36px Georgia,serif;letter-spacing:-.04em}h2{font-size:26px}
 form,.card{background:#211f1b;border:1px solid #39362e;border-radius:24px;padding:23px;margin-top:20px}
 p,small{color:#bdb5a7}small{font-size:12px;letter-spacing:.1em}
@@ -13,7 +13,17 @@ strong{color:#ffb744}
 button{transition:background .15s,color .15s,transform .15s}
 button:active{transform:scale(.97)}
 button:focus-visible{outline:2px solid #ffce76;outline-offset:3px}
-.club{max-width:700px;padding: max(18px,env(safe-area-inset-top)) 18px calc(125px + env(safe-area-inset-bottom))}
+/* The bottom bar occupies its own row, including when the browser chrome resizes. */
+main.club{
+ display:grid;grid-template-rows:minmax(0,1fr) auto;gap:8px;
+ height:100vh;height:100dvh;max-width:none;min-width:0;
+ padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) max(10px,env(safe-area-inset-bottom,0px)) env(safe-area-inset-left,0px)
+}
+.club-scroll{
+ min-height:0;min-width:0;width:100%;max-width:700px;margin-inline:auto;
+ overflow-y:auto;overscroll-behavior-y:contain;scroll-padding-block:12px;
+ padding:20px 18px 16px
+}
 .club header,.heading,.byline,.beer-title{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .club header{border-bottom:1px solid #ffffff17;padding-bottom:18px}
 .brand{font:bold 27px Georgia,serif;color:#fff4dc;letter-spacing:-1px;gap:11px}
@@ -64,14 +74,14 @@ time{font-size:12px;color:#bcb3a4;flex:none}
 .member{margin:10px 0;padding:15px;border-radius:17px}
 .member svg{flex:none}
 .club [role=status]{padding:12px 0;color:#ffcf88}
-nav{position:fixed;z-index:2;bottom:0;left:0;right:0;max-width:664px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:9px 4px calc(10px + env(safe-area-inset-bottom));background:#24221fee;backdrop-filter:blur(20px);border:1px solid #ffffff16;box-shadow:0 -10px 36px #0003;border-radius:24px 24px 0 0}
+nav{margin:0 auto;max-width:664px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:#24221fee;backdrop-filter:blur(20px);border:1px solid #ffffff16;box-shadow:0 -10px 36px #0003;border-radius:24px 24px 0 0}
 nav button{flex-direction:column;gap:3px;font-size:12px;color:#bab3a8}
 nav button span{height:34px;width:46px;display:grid;place-items:center;border-radius:13px}
 nav [aria-current]{color:#ffbf58}
 nav [aria-current] span{background:#ffb74418}
 nav button:nth-child(3) span{background:#ffb744;color:#241709}
-@media(min-width:720px){nav{bottom:18px;border-radius:24px}.club{padding-top:34px}.review{padding:24px 28px}.review p{font-size:16px}}
-@media(max-width:370px){.club{padding-inline:12px}.review{padding:14px}.filters button{padding:0 13px}.beer-title h2{font-size:23px}}
+@media(min-width:720px){main.club{padding-bottom:max(18px,env(safe-area-inset-bottom,0px))}.review{padding:24px 28px}.review p{font-size:16px}}
+@media(max-width:370px){.club-scroll{padding-inline:12px}.review{padding:14px}.filters button{padding:0 13px}.beer-title h2{font-size:23px}}
 @media(hover:hover){.cta:hover{background:#ffca70}.member:hover,.refresh:hover,.filters button:hover{background:#ffffff12}.byline button:hover,nav button:hover{color:#ffd68f}}
 .action,.discuss{display:flex;align-items:center;gap:8px;margin-top:16px;font-size:14px;color:#e6bc7d}
 .action+.beer-title{margin-top:7px}
@@ -205,7 +215,7 @@ p,small{color:#d1c9bc}
 .filters [aria-pressed=true],.event-filter summary{color:#ffda86;background:linear-gradient(140deg,#ffce6338,#f19a1217);border-color:#ffd17369}
 input:not([type=checkbox],[type=radio],[type=range]),textarea{background:#0d0c0b80;box-shadow:inset 0 2px 5px #0002;border-color:#fff3d326}
 nav,.event-filter-menu{background:linear-gradient(135deg,#fff9df14,transparent 46%,#ffce7910),#201e1bf5;box-shadow:var(--rim),0 10px 32px #0006;border:1px solid #fff6e22e}
-nav{bottom:max(12px,env(safe-area-inset-bottom));width:calc(100% - 24px);padding:7px 5px;border-radius:36px;z-index:5}
+nav{width:calc(100% - 24px);padding:7px 5px;border-radius:36px;z-index:5}
 nav button{border-radius:28px;justify-content:center;min-height:57px;gap:1px;color:#e3dcd0;font-weight:500;font-size:clamp(10px,2.7vw,12px)}
 nav [aria-current]{background:linear-gradient(145deg,#fff6db24,#ffffff0d);box-shadow:var(--rim);color:#ffd377}
 nav [aria-current] span{background:none}
@@ -378,11 +388,9 @@ html.feed-active,html.feed-active body{overscroll-behavior-y:contain}
 .beer-hero-facts .price116 strong{color:#ffcc65;font-size:16px}
 .price116 small{display:block;font-size:11px;color:#cec5b8}
 
-main.club{padding-top:calc(20px + env(safe-area-inset-top,0px))}
 .club .heading{margin:0 0 14px}
-.club nav button{gap:0;line-height:1.15}
-.club nav button>span{height:29px;margin-bottom:2px}
-.club nav button.add-tab>span{height:34px;margin-bottom:1px}
+.club nav button{display:grid;grid-template-rows:36px auto;align-content:center;justify-items:center;gap:3px;line-height:1.15;min-width:0;white-space:nowrap}
+.club nav button>span{height:36px}
 .club nav button .avatar{width:25px;height:25px;border-radius:50%;overflow:hidden;font-size:12px;border:1px solid currentColor}
 .club nav button .avatar img{width:100%;height:100%;object-fit:cover}
 .club .wall-section,.club .friends115{margin:12px 0;width:100%;padding:0}
@@ -615,8 +623,13 @@ main.club{padding-top:calc(20px + env(safe-area-inset-top,0px))}
 .club .product-heading h1{margin:0;overflow-wrap:anywhere;min-width:0}
 .club .product-heading .wish-heart{flex:0 0 88px;display:grid;justify-items:center;gap:4px;font-size:11px;line-height:1.15;color:#ffca76;padding:4px 0;text-wrap:balance}
 .club .beer-tabs{display:grid;grid-template-columns:1fr 1fr}
-.club .matched-drink>span:nth-child(2){flex:1;min-width:0}
-.club .clear-product{width:40px;height:40px;display:grid;place-items:center;flex:none;border-radius:50%;background:#ffffff09;color:#ffcd7e}
+.club .matched-drink{padding:0 8px 0 0;gap:4px}
+.club .open-product{flex:1;min-width:0;padding:9px 4px 9px 10px;text-align:left;color:inherit;gap:10px;border-radius:14px}
+.open-product>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}
+.open-product>svg{flex:none;color:#ffca70}
+.club .open-product small{font-weight:400}
+.club .open-product:active{background:#ffca700b}
+.club .clear-product{width:44px;height:44px;display:grid;place-items:center;flex:none;border-radius:50%;background:#ffffff09;color:#ffcd7e}
 .club .drink-types button:disabled[aria-pressed=true]{opacity:1}
 .club .drink-types button:disabled[aria-pressed=false]{opacity:.48}
 .club .new-product-name{align-items:end;margin:12px 0}
@@ -811,6 +824,41 @@ main.club{padding-top:calc(20px + env(safe-area-inset-top,0px))}
 .month-labels span[data-active=true]{color:#321c0c;background:#ffe6ab}
 .mtabs button,.filters button,.honor-tabs button{transition:transform .15s}
 .club input:not([type=range]):focus-visible,.club textarea:focus-visible{outline:none;border-color:#ffbf55a6;box-shadow:0 0 0 2px #ffbf5526}
-.club input,.club textarea,.club .portion-toggle{scroll-margin-block:64px calc(108px + env(safe-area-inset-bottom,0px))}
+.club input,.club textarea,.club .portion-toggle{scroll-margin-block:32px}
+.club .review-fields,.club .edit-entry .fields{align-items:end}
+.club .fields input[name=price],.club .fields input[name=volume_ml]{height:48px}
+.club .custom-volume{position:relative;min-width:0}
+.club .fields .custom-volume input{padding-right:36px}
+.custom-volume button{position:absolute;bottom:2px;right:0;justify-content:center;width:36px;height:44px}
+@media(max-width:380px){
+ .club .fields input[name=price]::placeholder{font-size:13px}
+ .club .portion button{padding-inline:8px;font-size:14px}
+ .club .open-product{gap:7px}
+ .club .matched-drink .beer-thumb{width:42px;height:62px}
+}
+@media(max-height:1000px){
+ .club .modes.filters{margin-bottom:12px}
+ .club .composer:has(.draft-fields){margin-top:12px;padding-block:0 14px}
+ .club .draft-fields .drink-types{margin-bottom:12px}
+ .club .draft-fields>label{margin-block:12px}
+ .club .draft-fields textarea{height:clamp(78px,11dvh,104px);resize:vertical}
+ .club .draft-fields>.cta{margin-top:12px}
+ .club .composer .draft-fields>fieldset:not([hidden]){margin-bottom:12px}
+}
 
 .profile-trio .top-awards .no-pins{grid-column:1/-1;align-self:center;padding:12px 0;color:#c7bdaf;font-size:13px;line-height:1.35;text-align:center}
+
+/* Leave the full submit button visible on compact iPhones with a home indicator. */
+@media(max-height:875px){
+ .club-scroll:has(.draft-fields){padding-top:12px}
+ .club .heading:has(+div .modes){margin-bottom:9px}
+ .club .filters.modes button{min-height:50px;gap:2px}
+ .club .matched-drink .beer-thumb{height:58px;width:43px}
+ .club .draft-fields .drink-types{padding-top:9px;margin-bottom:9px}
+ .club .draft-fields textarea{height:78px}
+ .club .draft-fields>label{margin-block:8px}
+ .club .draft-fields>.cta{padding:11px;margin-top:8px}
+}
+@media(max-width:360px){
+ .club .draft-fields .filters.drink-types{grid-template-columns:1.27fr 1fr 1fr;gap:4px}
+}

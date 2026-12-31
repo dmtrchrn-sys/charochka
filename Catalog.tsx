@@ -2,13 +2,14 @@ import {minimumPrices} from './duplicates'
 import {personalScores} from './personalScores'
 import {db,beerKey,beerScores,scoreText,type Member,type Item,type CatalogBeer,type Wish} from './club'
 import {DrinkType,BeerThumb,compressPhoto} from './BeerControls'
+import {clubScroll} from './clubScroll'
 import React,{useState as state,useEffect} from 'react'
 import {Camera,ArrowRight} from 'lucide-react'
 import {matchesDrink,searchRank} from './search'
 const byName=new Intl.Collator("ru",{numeric:true})
 export function Catalog({cache,id,wishes,category,Category,list,members,select,catalog,refresh,query,Q}:{cache:React.MutableRefObject<any>,id:string,wishes:Wish[],category:string,Category:(v:string)=>void,query:string,Q:(v:string)=>void,list:Item[],members:Member[],select:(key:string,type?:string|null)=>void,catalog:CatalogBeer[],refresh:()=>Promise<void>}){
  const saved=cache.current
- React.useLayoutEffect(()=>{if(saved){window.scrollTo(0,saved.top);cache.current=null}},[])
+ React.useLayoutEffect(()=>{if(saved){clubScroll().scrollTo(0,saved.top);cache.current=null}},[])
  const [newType,NewType]=state(category)
  const [expanded,Expand]=state<boolean>(saved?.expanded??false),[limit,Limit]=state<number>(saved?.limit??24)
  const empty={country:'',style:'',brewery:'',min:'',max:'',rating:'',mode:'',sort:'',maxPrice:'',priced:''}
@@ -52,7 +53,7 @@ export function Catalog({cache,id,wishes,category,Category,list,members,select,c
  const searching=!!query.trim()
  const results=<>
  {(searching||expanded)&&beers.slice(0,limit).map(([key,b])=>{const p=products.get(key),score=scores.get(key)
- return <div className="catalog-product" key={key}><button className="rank-row beer-row" onClick={()=>{cache.current={filters,expanded,limit,prices,top:window.scrollY};select(b.name,b.type)}}><BeerThumb product={p}/><span className="rank-main"><b>{b.name}</b><small>{[p?.brewery,p?.style,b.type==='other'?'Другое':b.type==='nonalcoholic'?'Б/А':b.type==='alcoholic'?'Алкогольное':'Тип не указан'].filter(Boolean).join(' · ')}</small><small>{mine.has(key)?'Моя оценка: '+scoreText(mine.get(key)!):'Записей: '+b.count}{p&&cost.has(p.id)&&<strong className="inline-cost"> · От {cost.get(p.id)!.toLocaleString('ru-RU')} ₽</strong>}</small></span>{score?<strong>{scoreText(score.average)}<small>Оценок: {score.count}</small></strong>:<ArrowRight size={18}/>}</button></div>})}
+ return <div className="catalog-product" key={key}><button className="rank-row beer-row" onClick={()=>{cache.current={filters,expanded,limit,prices,top:clubScroll().scrollTop};select(b.name,b.type)}}><BeerThumb product={p}/><span className="rank-main"><b>{b.name}</b><small>{[p?.brewery,p?.style,b.type==='other'?'Другое':b.type==='nonalcoholic'?'Б/А':b.type==='alcoholic'?'Алкогольное':'Тип не указан'].filter(Boolean).join(' · ')}</small><small>{mine.has(key)?'Моя оценка: '+scoreText(mine.get(key)!):'Записей: '+b.count}{p&&cost.has(p.id)&&<strong className="inline-cost"> · От {cost.get(p.id)!.toLocaleString('ru-RU')} ₽</strong>}</small></span>{score?<strong>{scoreText(score.average)}<small>Оценок: {score.count}</small></strong>:<ArrowRight size={18}/>}</button></div>})}
  {(searching||expanded)&&beers.length>limit&&<button type="button" className="rank-row" onClick={()=>Limit(limit+24)}>Показать ещё · осталось {beers.length-limit}</button>}
  {(searching||expanded)&&!beers.length&&<p className="rank-empty">{query||count?'Ничего не найдено':'Пока нет напитков'}{(query||count>0)&&<button type="button" className="rank-row" onClick={()=>{reset();Q('')}}>Сбросить всё</button>}</p>}
  </>
