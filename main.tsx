@@ -1,3 +1,4 @@
+import {dailyFeed,dailyTotal} from './dailyFeed'
 import {portionSizes,portionCounts,draftQuantity,defaultQuantity,canRepeatPortion} from './portions'
 import {ProductImage} from './ProductImage'
 import {version as releaseVersion} from './package.json'
@@ -223,6 +224,16 @@ function Reactions({id,kind,ownEvent,discuss,count}:{id:string,kind:Item['kind']
  {((menu&&!ownEvent)||items.length>0)&&<div className="reaction-list">{shown.map(x=>{const n=items.filter(y=>y.reaction===x).length;return <button type="button" aria-label={x+(n?' · '+n:'')} aria-pressed={mine.has(x)} disabled={busy||ownEvent||unavailable} key={x} onClick={()=>choose(x)}>{labels[x]}{n>0&&<span>{n}</span>}</button>})}</div>}
  <div className="event-actions">{!ownEvent&&<button type="button" disabled={unavailable} onClick={()=>Q(!menu)} aria-expanded={menu}>Реакции</button>}<button type="button" onClick={discuss}>{count?'Комментарии · '+count:kind==='comment'?'Ответить':'Комментировать'}</button></div>
  {error&&<p role="alert">{error}</p>}</div>
+}
+function DailyTotal({entries,other=false}:{entries:Item[],other?:boolean}){
+ if(!entries.length)return null
+ const {portions,ml,missing,zero}=dailyTotal(entries)
+ const volume=(ml/1000).toLocaleString('ru-RU',{maximumFractionDigits:3})+' л'
+ return <div className="daily-total">
+  <b>{other?'Другие напитки':'Пиво за день'}</b>
+  <strong>{missing===portions?'Без объёма':(missing?'от ':'')+volume}</strong>
+  <span>Порций: {portions}{zero>0?' · из них Б/А: '+zero:''}{missing>0?' · без объёма: '+missing:''}</span>
+ </div>
 }
 function EventCard({controls,r,name,photo,avatar,open,openProduct,product,discuss,parent,count,thread,ownEvent}:{controls?:React.ReactNode,r:Item,name:string,photo?:string|null,avatar?:string,open:()=>void,openProduct:()=>void,product?:CatalogBeer,discuss:()=>void,parent?:Item,count:number,thread:boolean,ownEvent:boolean}){
  const [expanded,toggle]=state(false)
@@ -931,6 +942,7 @@ function Club({id}:{id:string}){
  const profileRows=list.filter(r=>r.author===who)
  const eventFilter=page===3?activityFilter:feedFilter, setEventFilter=page===3?setActivityFilter:setFeedFilter
  const rows=(page===3?profileRows:list).filter(r=>eventFilter.includes(r.kind))
+ const posts=page===0?dailyFeed(rows):rows.map(r=>({key:r.id,entries:[r]}))
  const reviews=new Map(list.map(r=>[r.id,r]))
  const linkedReview=!!thread&&thread===reviewFromUrl()
  const threadItem=reviews.get(thread)
@@ -939,9 +951,52 @@ function Club({id}:{id:string}){
  if(!comments.has(parent))comments.set(parent,[])
  comments.get(parent)!.push(r)
  }}
- function card(r:Item){return <div id={'entry-'+r.id} key={r.id}>{editing?.id===r.id?<EditEntry linked={!!r.beer&&productsByKey.has(beerKey(r.beer,r.beer_type))} approveScore={approveScore} item={r} onCancel={()=>setEditing(null)} onSaved={async deleted=>{await load();if(deleted&&thread===r.id)T('')}}/>:<><EventCard controls={(r.author===id||person(id)?.admin)?<EntryActions item={r} onEdit={()=>setEditing(r)} onRemoved={async()=>{await load();if(thread===r.id)T('')}}/>:null} key={r.id} r={r} name={person(r.author)?.nickname||'Участник'} avatar={person(r.author)?.avatar} photo={person(r.author)?.avatar_photo} product={r.beer?productsByKey.get(beerKey(r.beer,r.beer_type)):undefined} open={()=>go(3,r.author)} openProduct={()=>r.beer&&openBeer(r.beer,r.beer_type,r.id)} thread={!!thread} ownEvent={r.author===id}
+ function entryControls(r:Item){return (r.author===id||person(id)?.admin)?<EntryActions item={r} onEdit={()=>setEditing(r)} onRemoved={async()=>{await load();if(thread===r.id)T('')}}/>:null}
+ function card(r:Item){return <div id={'entry-'+r.id} key={r.id}>{editing?.id===r.id?<EditEntry linked={!!r.beer&&productsByKey.has(beerKey(r.beer,r.beer_type))} approveScore={approveScore} item={r} onCancel={()=>setEditing(null)} onSaved={async deleted=>{await load();if(deleted&&thread===r.id)T('')}}/>:<><EventCard controls={entryControls(r)} key={r.id} r={r} name={person(r.author)?.nickname||'Участник'} avatar={person(r.author)?.avatar} photo={person(r.author)?.avatar_photo} product={r.beer?productsByKey.get(beerKey(r.beer,r.beer_type)):undefined} open={()=>go(3,r.author)} openProduct={()=>r.beer&&openBeer(r.beer,r.beer_type,r.id)} thread={!!thread} ownEvent={r.author===id}
  discuss={()=>{rememberPage(r.id);setBeer('');T(r.id);M('');clubScroll().scrollTo(0,0)}} parent={reviews.get(r.review_id||r.parent_event_id||'')} count={comments.get(r.id)?.length||0}/>
 </>}</div>}
+ function feedPost({key,entries}:ReturnType<typeof dailyFeed>[number]){
+  const first=entries[0]
+  if(entries.length===1)return card(first)
+  const member=person(first.author)
+  const day=new Date(first.consumed_at||first.created_at)
+  const beer=entries.filter(x=>x.beer_type!=='other')
+  return <article className="review event160 daily-post" key={key}>
+   <div className="byline">
+    <button onClick={()=>go(3,first.author)}><Avatar name={member?.nickname||'Участник'} photo={member?.avatar_photo}/><span>{member?.nickname||'Участник'}</span></button>
+    <div className="action"><Beer size={16}/>{beer.length?'Бахнул пивка':'Напитки за день'}</div>
+    <div className="event-end"><time dateTime={day.toISOString()}>{day.toLocaleDateString('ru-RU',{day:'numeric',month:'short',...(day.getFullYear()!==new Date().getFullYear()?{year:'2-digit'}:{})})}</time></div>
+   </div>
+   {entries.map(r=>{
+    if(editing?.id===r.id)return card(r)
+    const stamp=r.consumed_at||r.created_at
+    const count=comments.get(r.id)?.length||0
+    const reactions=signals.get(r.id)||[]
+    return <div className="daily-entry" id={'entry-'+r.id} key={r.id}>
+     <div className="daily-line">
+      <button type="button" className="daily-product" onClick={()=>r.beer&&openBeer(r.beer,r.beer_type,r.id)}>
+       <BeerThumb product={r.beer?productsByKey.get(beerKey(r.beer,r.beer_type)):undefined}/>
+       <span><b>{r.beer||'Напиток'}</b>
+        <small><time dateTime={stamp}>{new Date(stamp).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</time>
+         {r.beer_type==='nonalcoholic'?' · Б/А':r.beer_type==='other'?' · Другое':''} · {r.quantity||1} × {r.consumed_volume_ml?r.consumed_volume_ml+' мл':'без объёма'}
+        </small>
+       </span>
+      </button>
+      {entryControls(r)}
+     </div>
+     {r.note&&<p>{r.note}</p>}
+     <details className="daily-social">
+      <summary aria-label={'Реакции и комментарии · '+r.beer}><MessageCircle size={17}/>{count||''}
+       {reactions.length>0&&<span>{[...new Set(reactions.map(x=>reactionIcons[x.reaction]))].slice(0,2).join('')}{reactions.length}</span>}
+      </summary>
+      <Reactions id={r.id} kind={r.kind} ownEvent={r.author===id} count={count} discuss={()=>{rememberPage(r.id);T(r.id);M('');clubScroll().scrollTo(0,0)}}/>
+     </details>
+    </div>
+   })}
+   <DailyTotal entries={beer}/>
+   <DailyTotal entries={entries.filter(x=>x.beer_type==='other')} other/>
+  </article>
+ }
  const repeatItem=list.find(r=>r.author===id&&r.kind==='checkin'&&r.beer&&r.beer_type===beerType)
  useEffect(()=>{
   if(page!==2||mode!=='checkin'||!beerInput||seed||manualPortion.current)return
@@ -1052,7 +1107,7 @@ function Club({id}:{id:string}){
  <input type="range" min="0" max="10" step="1" value={wholeRating(rating)} onChange={e=>R(+e.target.value)}/><small style={{display:"block"}}>{ratingDescription(rating)}</small></label>}
  {msg&&<p role="status">{msg}</p>}
  <button className="cta" disabled={busy}>{mode==='checkin'?'Бахнул':mode==='rating'?'Поставить оценку':'Опубликовать обзор'}</button></fieldset></form></div>{addingCard&&<NewBeerForm userId={id} initialName={beerInput} initialType={beerType} catalog={catalog} onCancel={()=>setAddingCard(false)} onChooseExisting={(name,type)=>{pickBeer(beerKey(name,type));setBeerInput(name);setBeerType(type||'');setAddingCard(false)}} onCreated={product=>{productSaved(product);pickBeer(beerKey(product.name,product.beer_type));setBeerInput(product.name);setBeerType(product.beer_type||'');setAddingCard(false)}}/>}</>:page!==1&&page!==5&&page!==6&&(page!==3||activity)&&<>
- {rows.slice(0,limit).map(card)}{rows.length>limit&&<button className="repeat110" onClick={()=>Limit(limit+20)}>Показать ещё</button>}
+ {posts.slice(0,limit).map(feedPost)}{posts.length>limit&&<button className="repeat110" onClick={()=>Limit(limit+20)}>Показать ещё</button>}
  {!rows.length&&(loading&&!copy&&!failed&&!refreshedAt.current?<p className="my-8 text-center">Загружаем события…</p>:(!failed||copy)&&<div className="empty"><ToastArt/>
  <h2>{eventFilter.length<eventTypes.length?'Нет событий по выбранным фильтрам':page===3?'Событий пока нет':'Что в бокале?'}</h2>
  {eventFilter.length<eventTypes.length?<p>Измените выбор в фильтре событий.</p>:(page===0||who===id)&&<><p>Отметь пиво, поставь оценку или напиши обзор.</p>

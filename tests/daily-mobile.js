@@ -1,0 +1,40 @@
+const {chromium}=require('playwright')
+const {setup}=require('./mobile-forms')
+const assert=require('node:assert/strict')
+async function run(){
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN})
+ try{
+ for(const width of [390,320]){
+  const {page:p,errors}=await setup(browser,width,844,47,34)
+  const log=(id,h,ml,q=1)=>({id,kind:'checkin',author:'u1',created_at:'2025-03-12T'+h+':15:00Z',beer:'OVI Original',beer_type:'alcoholic',quantity:q,consumed_volume_ml:ml})
+  const events=[log('a',10,500,2),{...log('b',18,330),beer:'Балтика 0',beer_type:'nonalcoholic'}]
+  await p.route('**/rest/v1/members*',r=>r.fulfill({json:[{id:'u1',nickname:'Митрич',club_events:events,reviews:[]}]}))
+  await p.reload()
+  const one=s=>p.locator(s)
+  await one('.daily-post').waitFor()
+  assert.equal(await one('.daily-total strong').innerText(),'1,33 л')
+  assert.equal(await one('.daily-entry').count(),2)
+  if(process.env.PHOTO_SHOTS)await p.screenshot({path:process.env.PHOTO_SHOTS+'/day'+width+'.png'})
+  await one('#entry-a .daily-product').click()
+  await one('.beer-hero').waitFor()
+  await p.goBack()
+  await one('#entry-b .daily-social summary').click()
+  await one('#entry-b .event-actions button').click()
+  await one('.reply').waitFor()
+  assert.equal(await one('.beer-title h2').innerText(),'Балтика 0')
+  await p.goBack()
+  events.push(log('c',19,500))
+  await p.evaluate(()=>window.dispatchEvent(new Event('online')))
+  await one('#entry-c').waitFor()
+  assert.equal(await one('.daily-post').count(),1)
+  assert.equal(await one('.daily-total strong').innerText(),'1,83 л')
+  await one('#entry-a .entry-more summary').click()
+  await one('#entry-a .entry-action-buttons button').first().click()
+  await one('#entry-a .edit-entry').waitFor()
+  assert.deepEqual(errors,[])
+  await p.close()
+  console.log(width,'OK')
+ }
+ }finally{await browser.close()}
+}
+run().catch(e=>{console.error(e);process.exitCode=1})

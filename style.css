@@ -957,3 +957,20 @@ html.feed-active,html.feed-active body{overscroll-behavior-y:contain}
 .review-link button{min-height:44px;font-size:14px;color:#ffcd7a}
 .review-link input{max-width:100%;margin:0 0 6px}
 @media(max-width:365px){.review-link button{font-size:12px;gap:4px}.club .discussion-head .my-5{padding-inline:8px}}
+
+/* Daily check-ins in the club feed. */
+.daily-entry{position:relative;padding:10px 0;border-bottom:1px solid #ffefd612}
+.daily-line,.daily-product,.daily-social summary{display:flex;align-items:center}
+.daily-product{flex:1;min-width:0;text-align:left;gap:10px;padding-right:50px;color:#fff3df;font-size:16px}
+.daily-product>span:last-child{min-width:0}
+.daily-product small{display:block;letter-spacing:normal;line-height:1.45;font-size:13px;font-weight:400;margin-top:4px}
+.club .daily-product .beer-thumb{width:36px;height:52px}
+.daily-social summary{position:absolute;right:0;top:13px;flex-wrap:wrap;justify-content:center;gap:3px;width:48px;min-height:44px;cursor:pointer;color:#e2ceae;font-size:12px;list-style:none}
+.daily-social summary::-webkit-details-marker{display:none}
+.daily-social summary span{width:100%;text-align:center;font-size:11px}
+.daily-social[open] summary{color:#ffbf57;background:#ffbd4612;border-radius:12px}
+.daily-entry:has(.entry-more) .daily-social summary{right:32px}
+.daily-total{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 10px;margin-top:12px;border-radius:16px;padding:12px 15px;background:linear-gradient(110deg,#ffbd4319,#ffbd4308);border:1px solid #ffc55a2b}
+.daily-total b{font-size:15px;color:#ffe6ba}
+.daily-total strong{font-size:20px;line-height:1.2}
+.daily-total span{grid-column:1/-1;font-size:13px;color:#d2c6b5}
