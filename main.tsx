@@ -200,7 +200,7 @@ async function readReactions(table:string,target:string){
   if(!data||data.length<500)return rows
  }
 }
-function Reactions({id,kind,ownEvent,discuss,count}:{id:string,kind:Item['kind'],ownEvent:boolean,discuss:()=>void,count:number}){
+function Reactions({id,kind,ownEvent,discuss,count,dayIds}:{dayIds?:string[],id:string,kind:Item['kind'],ownEvent:boolean,discuss:()=>void,count:number}){
  const {viewer,rows,reload:load,error:unavailable}=React.useContext(ReactionsContext),items=rows.get(id)||[]
  const [error,E]=state(''),[busy,B]=state(false),[menu,Q]=state(false)
  const options=['разъеб','угар','согласен','не согласен','клоун','провал']
@@ -212,7 +212,7 @@ function Reactions({id,kind,ownEvent,discuss,count}:{id:string,kind:Item['kind']
  B(true);E('')
  try{
  const result=mine.has(reaction)
- ?await db.from(table).delete().eq(target,id).eq('author',viewer).eq('reaction',reaction)
+ ?await db.from(table).delete().in(target,dayIds||[id]).eq('author',viewer).eq('reaction',reaction)
  :await db.from(table).insert({[target]:id,reaction})
  if(result.error&&result.error.code!=='23505')throw result.error
  await load()
@@ -914,7 +914,7 @@ function Club({id}:{id:string}){
  const {error}=mode==='review'&&!thread?await db.from('reviews').insert({client_request:token,beer,note,rating,
  country:matchedBeer?.country,brewery:matchedBeer?.brewery,style:matchedBeer?.style,abv:beerType==='nonalcoholic'?null:matchedBeer?.abv,price:number('price'),
  volume_ml:number('volume_ml'),beer_type:beerType,...(reviewPhoto?{photo:reviewPhoto}:{})})
- :await db.from('club_events').insert(thread?{client_request:token,kind:'comment',...(list.find(x=>x.id===thread)?.kind==='review'?{review_id:thread}:{parent_event_id:thread}),note}:mode==='rating'?{client_request:token,kind:mode,beer,rating,drink_type:beerType==='other'?matchedBeer?.style:null,beer_type:value('beer_type')}:{client_request:token,kind:mode,beer,drink_type:beerType==='other'?matchedBeer?.style:null,beer_type:value('beer_type'),consumed_volume_ml:number('consumed_volume_ml'),quantity:number('quantity'),consumed_at:value('consumed_at')?new Date(value('consumed_at')!).toISOString():null})
+ :await db.from('club_events').insert(thread?{client_request:token,kind:'comment',...(list.find(x=>x.id===thread)?.kind==='review'?{review_id:thread}:{parent_event_id:daily.anchors.get(thread)||thread}),note}:mode==='rating'?{client_request:token,kind:mode,beer,rating,drink_type:beerType==='other'?matchedBeer?.style:null,beer_type:value('beer_type')}:{client_request:token,kind:mode,beer,drink_type:beerType==='other'?matchedBeer?.style:null,beer_type:value('beer_type'),consumed_volume_ml:number('consumed_volume_ml'),quantity:number('quantity'),consumed_at:value('consumed_at')?new Date(value('consumed_at')!).toISOString():null})
  if(error){
  if(thread&&error.code==='42501'){M('Нет доступа к обсуждению. Обновите ленту и попробуйте снова.');return}
  if(thread&&error.code==='23503'){M('Запись уже удалена. Вернитесь в ленту.');return}
@@ -942,12 +942,40 @@ function Club({id}:{id:string}){
  const profileRows=list.filter(r=>r.author===who)
  const eventFilter=page===3?activityFilter:feedFilter, setEventFilter=page===3?setActivityFilter:setFeedFilter
  const rows=(page===3?profileRows:list).filter(r=>eventFilter.includes(r.kind))
- const posts=page===0?dailyFeed(rows):rows.map(r=>({key:r.id,entries:[r]}))
+ // Anchor new interactions to the first published check-in, even as newer ones arrive.
+ const daily=React.useMemo(()=>{
+  const groups=new Map<string,ReturnType<typeof dailyFeed>[number]>()
+  const anchors=new Map<string,string>()
+  for(const post of dailyFeed(list)){
+   if(post.entries.length<2)continue
+   const anchor=post.entries[post.entries.length-1].id
+   for(const entry of post.entries){
+    groups.set(entry.id,post)
+    anchors.set(entry.id,anchor)
+   }
+  }
+  return {groups,anchors}
+ },[list])
+ const posts=dailyFeed(rows)
+ const postSignals=React.useMemo(()=>{
+  const result=new Map<string,ReactionRow[]>()
+  for(const [key,items] of signals){
+   const anchor=daily.anchors.get(key)
+   if(!anchor){result.set(key,items);continue}
+   const unique=result.get(anchor)||[]
+   for(const item of items){
+    if(!unique.some(x=>x.author===item.author&&x.reaction===item.reaction))unique.push(item)
+   }
+   result.set(anchor,unique)
+  }
+  return result
+ },[signals,daily])
  const reviews=new Map(list.map(r=>[r.id,r]))
  const linkedReview=!!thread&&thread===reviewFromUrl()
  const threadItem=reviews.get(thread)
+ const threadGroup=daily.groups.get(thread)
  const comments=new Map<string,Item[]>()
- for(const r of list){const parent=r.review_id||r.parent_event_id;if(parent){
+ for(const r of list){const source=r.review_id||r.parent_event_id;const parent=source&&(daily.anchors.get(source)||source);if(parent){
  if(!comments.has(parent))comments.set(parent,[])
  comments.get(parent)!.push(r)
  }}
@@ -958,6 +986,7 @@ function Club({id}:{id:string}){
  function feedPost({key,entries}:ReturnType<typeof dailyFeed>[number]){
   const first=entries[0]
   if(entries.length===1)return card(first)
+  const anchor=entries[entries.length-1].id
   const member=person(first.author)
   const day=new Date(first.consumed_at||first.created_at)
   const beer=entries.filter(x=>x.beer_type!=='other')
@@ -970,8 +999,6 @@ function Club({id}:{id:string}){
    {entries.map(r=>{
     if(editing?.id===r.id)return card(r)
     const stamp=r.consumed_at||r.created_at
-    const count=comments.get(r.id)?.length||0
-    const reactions=signals.get(r.id)||[]
     return <div className="daily-entry" id={'entry-'+r.id} key={r.id}>
      <div className="daily-line">
       <button type="button" className="daily-product" onClick={()=>r.beer&&openBeer(r.beer,r.beer_type,r.id)}>
@@ -985,16 +1012,16 @@ function Club({id}:{id:string}){
       {entryControls(r)}
      </div>
      {r.note&&<p>{r.note}</p>}
-     <details className="daily-social">
-      <summary aria-label={'Реакции и комментарии · '+r.beer}><MessageCircle size={17}/>{count||''}
-       {reactions.length>0&&<span>{[...new Set(reactions.map(x=>reactionIcons[x.reaction]))].slice(0,2).join('')}{reactions.length}</span>}
-      </summary>
-      <Reactions id={r.id} kind={r.kind} ownEvent={r.author===id} count={count} discuss={()=>{rememberPage(r.id);T(r.id);M('');clubScroll().scrollTo(0,0)}}/>
-     </details>
+
     </div>
    })}
    <DailyTotal entries={beer}/>
    <DailyTotal entries={entries.filter(x=>x.beer_type==='other')} other/>
+   <Reactions id={anchor} dayIds={entries.map(x=>x.id)} kind="checkin" ownEvent={first.author===id}
+    count={comments.get(anchor)?.length||0} discuss={()=>{
+     if(thread){document.querySelector<HTMLTextAreaElement>('.reply textarea')?.focus();return}
+     rememberPage(first.id);T(anchor);M('');clubScroll().scrollTo(0,0)
+    }}/>
   </article>
  }
  const repeatItem=list.find(r=>r.author===id&&r.kind==='checkin'&&r.beer&&r.beer_type===beerType)
@@ -1022,7 +1049,7 @@ function Club({id}:{id:string}){
  const notices=list.filter(x=>x.author===id).flatMap(x=>{
   const label=x.beer||x.note?.slice(0,50)||'событие'
   return [...(comments.get(x.id)||[]).filter(r=>r.author!==id).map(r=>({key:r.id,parent:x.id,text:(person(r.author)?.nickname||'Участник')+' · ответ на «'+label+'»'})),
-  ...(signals.get(x.id)||[]).filter(r=>r.author!==id).map(r=>({key:x.id+r.author+r.reaction,parent:x.id,text:(person(r.author)?.nickname||'Участник')+' · '+(reactionIcons[r.reaction]||r.reaction)+' · '+label}))]
+  ...(postSignals.get(x.id)||[]).filter(r=>r.author!==id).map(r=>({key:x.id+r.author+r.reaction,parent:x.id,text:(person(r.author)?.nickname||'Участник')+' · '+(reactionIcons[r.reaction]||r.reaction)+' · '+label}))]
  })
  const seenKeys=React.useMemo(()=>new Set(seen),[seen])
  const unseen=notices.filter(n=>!seenKeys.has(n.key)).length
@@ -1033,7 +1060,7 @@ function Club({id}:{id:string}){
 
  useEffect(()=>{if(page!==0||thread)setAlerts(false)},[page,thread])
  useEffect(()=>{if(showAlerts&&unseen){const keys=notices.map(n=>n.key);Seen(keys);try{localStorage.setItem(seenKey,JSON.stringify(keys))}catch{}}},[showAlerts,unseen])
- return <ReactionsContext.Provider value={{viewer:id,rows:signals,reload:refreshReactions,error:signalError}}><main className="club">
+ return <ReactionsContext.Provider value={{viewer:id,rows:postSignals,reload:refreshReactions,error:signalError}}><main className="club">
  {toast&&<div className="pint-toast" role="status"><span>{toast}</span></div>}
  <div className="club-scroll">
 
@@ -1046,9 +1073,9 @@ function Club({id}:{id:string}){
  <button className="my-5" onClick={()=>previous(()=>{T('');M('')})}>← Назад</button>
  {threadItem?.kind==='review'&&<ReviewLink key={thread} id={thread}/>}
  </div>
- {threadItem&&(!linkedReview||threadItem.kind==='review')?<>{card(threadItem)}
+ {threadItem&&(!linkedReview||threadItem.kind==='review')?<>{threadGroup?feedPost(threadGroup):card(threadItem)}
  <h2 className="mt-6">Комментарии</h2>
- {comments.get(thread)?.map(card)}
+ {(threadGroup?comments.get(daily.anchors.get(thread)||thread)?.slice().reverse():comments.get(thread))?.map(card)}
  <form className="reply" onSubmit={post}><textarea name="note" aria-label="Комментарий" placeholder="Ваш комментарий" maxLength={800} required rows={2}/><button disabled={busy}>Отправить</button></form>
  {msg&&<p role="status">{msg}</p>}</>:<p role="status">{loading?'Открываем запись…':failed?'Не удалось загрузить запись.':linkedReview?'Обзор удалён или недоступен.':'Запись недоступна.'}</p>}
  </>:<>
