@@ -1198,6 +1198,24 @@ class StartupBoundary extends React.Component<{children:React.ReactNode}>{
   </main>:this.props.children
  }
 }
+// WebKit can retain a browser toolbar-sized gap even for fixed elements
+// after launching an installed iPhone app. Only compensate in full-screen portrait.
+if(/iPhone/.test(navigator.userAgent) && ((navigator as Navigator & {standalone?:boolean}).standalone || matchMedia('(display-mode: standalone)').matches)){
+ const root=document.documentElement
+ const syncScreen=()=>{
+  const view=window.visualViewport
+  const gap=screen.height-window.innerHeight
+  const portrait=screen.height>screen.width && Math.abs(screen.width-window.innerWidth)<=1
+  const full=portrait && gap>=0 && gap<=110 && (!view || (Math.abs(view.scale-1)<0.01 && screen.height-view.height<=110))
+  root.classList.toggle('iphone-full',full)
+  if(full)root.style.setProperty('--phone-height',screen.height+'px')
+  else root.style.removeProperty('--phone-height')
+ }
+ syncScreen()
+ for(const event of ['pageshow','resize','orientationchange','focus'])window.addEventListener(event,syncScreen)
+ window.visualViewport?.addEventListener('resize',syncScreen)
+ document.addEventListener('visibilitychange',syncScreen)
+}
 createRoot(document.getElementById('root')!).render(<StartupBoundary><App/></StartupBoundary>)
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>console.warn('Автономный режим недоступен'))
 

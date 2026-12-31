@@ -9,8 +9,13 @@ const sessionKey = 'sb-' + fs.readFileSync(path.join(root,'club.ts'),'utf8').mat
 const local = 'http://localhost:4178/'
 const beer = {id:'b1',name:'OVI Original',brewery:'Пивоварни Бочкарёв',style:'Лагер',beer_type:'alcoholic',abv:4.7,country:'Россия',created_by:null}
 const now = '2026-12-30T19:00:00Z'
-async function setup(browser,width,height,top,bottom,standalone=false){
+async function setup(browser,width,height,top,bottom,standalone=false,iphone=false){
  const page = await browser.newPage({timezoneId:'Europe/Moscow',viewport:{width,height},isMobile:true,hasTouch:true,serviceWorkers:'block'})
+ if(iphone)await page.addInitScript(()=>{
+  Object.defineProperty(navigator,'userAgent',{value:'iPhone'})
+  Object.defineProperty(navigator,'standalone',{value:true})
+  Object.defineProperty(screen,'height',{value:932})
+ })
  page.setDefaultTimeout(4200)
  const writes=[],errors=[]
  page.on('pageerror',e=>{console.error(e);errors.push(e.message)})
@@ -228,6 +233,19 @@ async function main(){
    assert(Math.abs(height-nav.y-nav.height-34)<1,'Unexpected gap below standalone navigation')
   }
   await page.close()
+  // Reproduce an 84px gap from either a short fixed viewport or an oversized inset.
+  for(const [height,inset] of [[882,34],[932,84]]){
+   const {page:p}=await setup(browser,430,height,59,inset,true,true)
+   const nav=await p.locator('nav').boundingBox()
+   assert.equal(Math.round(nav.y+nav.height),898)
+   await p.setViewportSize({width:430,height:550})
+   await p.waitForFunction(()=>!document.documentElement.classList.contains('iphone-full'))
+   assert((await p.locator('nav').boundingBox()).y<550)
+   await p.setViewportSize({width:430,height:932})
+   await p.waitForFunction(()=>document.documentElement.classList.contains('iphone-full'))
+   await p.close()
+  }
+  console.log('iPhone startup and keyboard OK')
   await otherFlows(browser)
   for(const view of [[430,932,59,34],[375,812,44,34],[393,852,59,34],[440,956,62,34],[320,568,20,0],[390,844,47,34],[1280,860,0,0]]){
    for(const mode of ['Обзор','Отметка','Оценка'])await formTest(browser,view,mode)

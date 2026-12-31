@@ -24,6 +24,11 @@ main.club{
 @media (display-mode: standalone){
  main.club{position:fixed;inset:0;height:auto;margin:0}
 }
+html.iphone-full main.club{
+ position:fixed;inset:0 0 auto;margin:0;height:var(--phone-height);
+ padding-bottom:clamp(10px,env(safe-area-inset-bottom,0px),34px)
+}
+html.iphone-full body:before{bottom:auto;height:var(--phone-height)}
 .club-scroll{
  /* Fade moving content only. At the end of the scroll, the fade covers empty padding. */
  --fade:clamp(32px,6vh,56px);
