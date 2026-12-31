@@ -20,10 +20,15 @@ main.club{
  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) max(10px,env(safe-area-inset-bottom,0px)) env(safe-area-inset-left,0px)
 }
 .club-scroll{
+ /* Fade moving content only. At the end of the scroll, the fade covers empty padding. */
+ --fade:clamp(32px,6vh,56px);
+ --edge:linear-gradient(to top,transparent 1px,rgba(0,0,0,.15) calc(var(--fade)*.25),rgba(0,0,0,.85) calc(var(--fade)*.75),#000 var(--fade));
+ -webkit-mask-image:var(--edge);mask-image:var(--edge);
  min-height:0;min-width:0;width:100%;max-width:700px;margin-inline:auto;
- overflow-y:auto;overscroll-behavior-y:contain;scroll-padding-block:12px;
- padding:20px 18px 16px
+ overflow-y:auto;overscroll-behavior-y:contain;scroll-padding-block:12px var(--fade);
+ padding:20px 18px var(--fade)
 }
+.club-scroll:has(.draft-fields){--fade:30px}
 .club header,.heading,.byline,.beer-title{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .club header{border-bottom:1px solid #ffffff17;padding-bottom:18px}
 .brand{font:bold 27px Georgia,serif;color:#fff4dc;letter-spacing:-1px;gap:11px}
@@ -204,7 +209,15 @@ nav button:nth-child(3) span{background:#ffb744;color:#241709}
 :root{--rim:inset 0 1px 0 #fff7df30,inset 0 -1px 0 #ffffff08;--glass:linear-gradient(145deg,#fff5d810,transparent 52%,#ffc46508),#201e1bbb}
 html{background-color:#141412}
 body{background:#141412;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;isolation:isolate}
-body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(to bottom,#141412 0,#141412 env(safe-area-inset-top,0px),rgba(20,20,18,.72) calc(env(safe-area-inset-top,0px) + 38px),rgba(20,20,18,0) calc(env(safe-area-inset-top,0px) + 170px)),radial-gradient(ellipse 430px 520px at calc(50% + 215px) 0%,#a866205c,transparent 85%),radial-gradient(ellipse 390px 430px at calc(50% - 240px) 44%,#60342466,transparent 83%),radial-gradient(ellipse 360px 240px at 55% 105%,#ae671737,transparent)}
+body:before{
+ content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+ background:
+  linear-gradient(to top,#141412 0,rgba(20,20,18,.9) 16px,rgba(20,20,18,.1) 78px,transparent 108px),
+  linear-gradient(to bottom,#141412 0,#141412 env(safe-area-inset-top,0px),rgba(20,20,18,.72) calc(env(safe-area-inset-top,0px) + 38px),rgba(20,20,18,0) calc(env(safe-area-inset-top,0px) + 170px)),
+  radial-gradient(ellipse 430px 520px at calc(50% + 215px) 0%,#a866205c,transparent 85%),
+  radial-gradient(ellipse 390px 430px at calc(50% - 240px) 44%,#60342466,transparent 83%),
+  radial-gradient(ellipse 360px 220px at 55% calc(100% - 60px),#ae671730,transparent)
+}
 .club header{padding-bottom:15px;border-color:#fff5df20}
 .brand{gap:12px;font-size:29px;letter-spacing:-1.2px;min-height:48px}
 .brand img,.club-logo{transform:none;border-radius:28%;box-shadow:0 4px 16px #ffad182b,0 1px 3px #0005}

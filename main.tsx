@@ -45,9 +45,10 @@ function Portion({name='consumed_volume_ml',value,onSelect,onCustom,onClear}:{
  function show(){
   if(open)return close()
   const r=toggle.current!.getBoundingClientRect()
-  const viewport=clubScroll().getBoundingClientRect()
+  const scroller=clubScroll(),viewport=scroller.getBoundingClientRect()
+  const fade=parseFloat(getComputedStyle(scroller).paddingBottom)||0
   const visible=window.visualViewport
-  const bottom=Math.min(viewport.bottom,visible?visible.offsetTop+visible.height:window.innerHeight)
+  const bottom=Math.min(viewport.bottom-fade,visible?visible.offsetTop+visible.height:window.innerHeight)
   const top=Math.max(viewport.top,visible?.offsetTop??0)
   const up=box.current!.getBoundingClientRect().top-top-8,down=bottom-r.bottom-8
   const above=down<menuHeight&&up>down
@@ -968,7 +969,9 @@ function Club({id}:{id:string}){
 
  useEffect(()=>{if(page!==0||thread)setAlerts(false)},[page,thread])
  useEffect(()=>{if(showAlerts&&unseen){const keys=notices.map(n=>n.key);Seen(keys);try{localStorage.setItem(seenKey,JSON.stringify(keys))}catch{}}},[showAlerts,unseen])
- return <ReactionsContext.Provider value={{viewer:id,rows:signals,reload:refreshReactions,error:signalError}}><main className="club"><div className="club-scroll">{toast&&<div className="pint-toast" role="status"><span>{toast}</span></div>}
+ return <ReactionsContext.Provider value={{viewer:id,rows:signals,reload:refreshReactions,error:signalError}}><main className="club">
+ {toast&&<div className="pint-toast" role="status"><span>{toast}</span></div>}
+ <div className="club-scroll">
 
  {copy&&page===0&&<p role="status" className="text-sm">Лента на {new Date(copy.at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})} · {loading?'обновляем…':'нет свежих данных'}</p>}
  {failed&&<button className="my-4" disabled={loading} onClick={load}>{loading?"Обновляем ленту…":"Не удалось обновить ленту. Повторить"}</button>}

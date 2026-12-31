@@ -49,11 +49,13 @@ async function tabLayout(page,bottom){
   const nav=document.querySelector('nav'), viewport=document.querySelector('.club-scroll')
   const buttons=Array.from(nav.children)
   const labels=buttons.map(btn=>{const r=document.createRange();r.selectNodeContents(btn.lastChild);return r.getBoundingClientRect().top})
-  return {gap:innerHeight-nav.getBoundingClientRect().bottom,space:nav.getBoundingClientRect().top-viewport.getBoundingClientRect().bottom,
+  const mask=getComputedStyle(viewport).maskImage
+  return {mask,navMask:getComputedStyle(nav).maskImage,gap:innerHeight-nav.getBoundingClientRect().bottom,space:nav.getBoundingClientRect().top-viewport.getBoundingClientRect().bottom,
    overflow:viewport.scrollWidth-viewport.clientWidth,scroll:document.documentElement.scrollHeight-innerHeight,
    aligned:Math.max(...labels)-Math.min(...labels),fit:buttons.every(btn=>btn.scrollWidth<=btn.clientWidth+1)}
  })
  assert(layout.space>=6 && layout.gap>=bottom && layout.gap<=Math.max(bottom,18)+1,JSON.stringify(layout))
+ assert(layout.mask.includes('linear-gradient') && layout.navMask==='none',JSON.stringify(layout))
  assert(layout.overflow<=1&&layout.scroll<=1&&layout.fit&&layout.aligned<=1,JSON.stringify(layout))
 }
 async function formTest(browser,view,mode){
@@ -62,12 +64,13 @@ async function formTest(browser,view,mode){
  const loc=s=>p.locator(s)
  const btn=(s,t)=>loc(s).getByRole('button',{name:t,exact:true})
  const scroll=()=>loc('.club-scroll').evaluate(el=>el.scrollTop)
+ const fadeStart=()=>loc('.club-scroll').evaluate(el=>el.getBoundingClientRect().bottom-parseFloat(getComputedStyle(el).paddingBottom))
  const waitLayout=()=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>r())))))
  const choose=async (name,label)=>{
   await loc('.portion:has(input[name='+name+']) .portion-toggle').click()
   const options=loc('.portion-options')
-  const bounds=await options.boundingBox(),nav=await loc('nav').boundingBox()
-  assert(bounds.y>=top-1 && bounds.y+bounds.height<nav.y,JSON.stringify({bounds,nav}))
+  const bounds=await options.boundingBox(),limit=await fadeStart()
+  assert(bounds.y>=top-1 && bounds.y+bounds.height<=limit+1,JSON.stringify({bounds,limit}))
   await btn('.portion-options',label).click()
  }
  try{
@@ -81,7 +84,7 @@ async function formTest(browser,view,mode){
  const submit=loc('.composer .cta')
  const initial=await submit.boundingBox(),nav=await loc('nav').boundingBox()
  console.log(width,mode,initial.y+initial.height<nav.y?'fits':'scrolls')
- if(height>=812)assert(initial.y+initial.height<nav.y)
+ if(height>=812)assert(initial.y+initial.height<=await fadeStart()+1)
  const isReview=mode==='Обзор', isCheckin=mode==='Отметка'
  if(isReview){
   await choose('volume_ml','330 мл')
@@ -120,7 +123,7 @@ async function formTest(browser,view,mode){
  if(isReview)await loc('input[name=price]').fill('')
  await loc('.club-scroll').evaluate(el=>el.scrollTop=el.scrollHeight)
  const last=await submit.boundingBox()
- assert(last.y+last.height<nav.y)
+ assert(last.y+last.height<=await fadeStart()+1)
  await submit.click()
  await loc('.feed-heading').waitFor()
  assert.equal(writes.length,1)
