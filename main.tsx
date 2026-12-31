@@ -1198,18 +1198,24 @@ class StartupBoundary extends React.Component<{children:React.ReactNode}>{
   </main>:this.props.children
  }
 }
-// WebKit can retain a browser toolbar-sized gap even for fixed elements
-// after launching an installed iPhone app. Only compensate in full-screen portrait.
+// The installed iPhone app may only be able to draw inside part of the screen.
+// Use the visible height as a ceiling. Never stretch the layout past the WebView.
 if(/iPhone/.test(navigator.userAgent) && ((navigator as Navigator & {standalone?:boolean}).standalone || matchMedia('(display-mode: standalone)').matches)){
  const root=document.documentElement
  const syncScreen=()=>{
   const view=window.visualViewport
-  const gap=screen.height-window.innerHeight
+  const height=Math.floor(Math.min(window.innerHeight,view?.height ?? window.innerHeight))
+  const gap=screen.height-height
   const portrait=screen.height>screen.width && Math.abs(screen.width-window.innerWidth)<=1
-  const full=portrait && gap>=0 && gap<=110 && (!view || (Math.abs(view.scale-1)<0.01 && screen.height-view.height<=110))
+  const full=portrait && gap>=0 && gap<=110 && (!view || Math.abs(view.scale-1)<0.01)
   root.classList.toggle('iphone-full',full)
-  if(full)root.style.setProperty('--phone-height',screen.height+'px')
-  else root.style.removeProperty('--phone-height')
+  if(full){
+   root.style.setProperty('--visible-limit',height+'px')
+   root.style.setProperty('--reserved-bottom',gap+'px')
+  }else{
+   root.style.removeProperty('--visible-limit')
+   root.style.removeProperty('--reserved-bottom')
+  }
  }
  syncScreen()
  for(const event of ['pageshow','resize','orientationchange','focus'])window.addEventListener(event,syncScreen)

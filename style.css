@@ -25,10 +25,11 @@ main.club{
  main.club{position:fixed;inset:0;height:auto;margin:0}
 }
 html.iphone-full main.club{
- position:fixed;inset:0 0 auto;margin:0;height:var(--phone-height);
- padding-bottom:clamp(10px,env(safe-area-inset-bottom,0px),34px)
+ position:fixed;inset:0;margin:0;height:auto;max-height:var(--visible-limit);
+ /* Avoid reserving the home indicator twice when iOS already excludes it. */
+ padding-bottom:max(10px,calc(min(34px,env(safe-area-inset-bottom,0px)) - var(--reserved-bottom)))
 }
-html.iphone-full body:before{bottom:auto;height:var(--phone-height)}
+html.iphone-full body:before{max-height:var(--visible-limit)}
 .club-scroll{
  /* Fade moving content only. At the end of the scroll, the fade covers empty padding. */
  --fade:clamp(32px,6vh,56px);
