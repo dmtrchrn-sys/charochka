@@ -26,8 +26,7 @@ main.club{
 }
 html.iphone-full main.club{
  position:fixed;inset:0;margin:0;height:auto;max-height:var(--visible-limit);
- /* Avoid reserving the home indicator twice when iOS already excludes it. */
- padding-bottom:max(10px,calc(min(34px,env(safe-area-inset-bottom,0px)) - var(--reserved-bottom)))
+ padding-bottom:8px
 }
 html.iphone-full body:before{max-height:var(--visible-limit)}
 .club-scroll{

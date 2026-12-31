@@ -1211,10 +1211,8 @@ if(/iPhone/.test(navigator.userAgent) && ((navigator as Navigator & {standalone?
   root.classList.toggle('iphone-full',full)
   if(full){
    root.style.setProperty('--visible-limit',height+'px')
-   root.style.setProperty('--reserved-bottom',gap+'px')
   }else{
    root.style.removeProperty('--visible-limit')
-   root.style.removeProperty('--reserved-bottom')
   }
  }
  syncScreen()

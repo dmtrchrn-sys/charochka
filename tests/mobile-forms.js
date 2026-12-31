@@ -234,10 +234,10 @@ async function main(){
   }
   await page.close()
   // The screen is 932px tall but iOS can clip the WebView at 873px.
-  for(const [height,inset,expectedGap] of [[873,34,10],[882,34,10],[932,84,34],[932,34,34]]){
+  for(const [height,inset] of [[873,34],[882,34],[932,84],[932,34],[932,0]]){
    const {page:p}=await setup(browser,430,height,59,inset,true,true)
    const nav=await p.locator('nav').boundingBox()
-   assert.equal(Math.round(nav.y+nav.height),height-expectedGap)
+   assert.equal(Math.round(nav.y+nav.height),height-8)
    const visible=await p.locator('nav button').evaluateAll(buttons=>buttons.map(button=>{
     const rect=button.getBoundingClientRect()
     return rect.bottom<=visualViewport.height && button.contains(document.elementFromPoint(rect.x+rect.width/2,rect.bottom-8))
@@ -248,12 +248,12 @@ async function main(){
    assert((await p.locator('nav').boundingBox()).y<550)
    await p.setViewportSize({width:430,height:932})
    await p.waitForFunction(()=>document.documentElement.classList.contains('iphone-full'))
-   await p.waitForFunction(()=>document.querySelector('nav').getBoundingClientRect().bottom===898)
+   await p.waitForFunction(()=>document.querySelector('nav').getBoundingClientRect().bottom===932-8)
    await p.evaluate(()=>{
     Object.defineProperty(visualViewport,'height',{value:873})
     visualViewport.dispatchEvent(new Event('resize'))
    })
-   await p.waitForFunction(()=>document.querySelector('nav').getBoundingClientRect().bottom===863)
+   await p.waitForFunction(()=>document.querySelector('nav').getBoundingClientRect().bottom===873-8)
    await p.close()
   }
   console.log('iPhone startup and keyboard OK')
