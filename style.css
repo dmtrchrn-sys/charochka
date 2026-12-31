@@ -924,7 +924,9 @@ html.feed-active,html.feed-active body{overscroll-behavior-y:contain}
 @media(max-height:660px){.photo-crop{padding:10px 14px}.crop-frame{margin-block:10px}.photo-crop label{margin:6px 0}.photo-crop p{font-size:12px}}
 
 /* Review photos and the catalog image are independent. */
-.club .heading .review-attachment{flex-shrink:0;max-width:50%;margin-block:-4px}
+.club .review-attachment:not(.attached){position:relative;display:flex;justify-content:flex-end}
+.club .draft-fields>.review-attachment:not(.attached)+input+label{margin-top:0}
+.club .review-attachment:not(.attached) .pick{position:absolute;right:0;top:-8px;min-height:36px;padding:5px 12px}
 .club .review-attachment .pick{
  font-size:14px;margin:0;min-height:42px;line-height:1.2;padding:8px 13px;
  border:1px solid #ffc36550;color:#ffcd7a;background:#ffbb3910;box-shadow:var(--rim)
@@ -945,7 +947,7 @@ html.feed-active,html.feed-active body{overscroll-behavior-y:contain}
 }
 .club .review-event>.picture+.beer-title .beer-title-link{min-height:54px}
 @media(max-width:360px){
- .club .heading .review-attachment .pick{font-size:13px;padding-inline:10px}
+ .club .review-attachment:not(.attached) .pick{font-size:13px;padding-inline:10px}
  .club .review-attachment .photo-actions :is(label,button){font-size:13px;gap:4px}
  .club .review-event>.picture+.beer-title{padding:8px;grid-template-columns:minmax(0,1fr) 78px}
 }

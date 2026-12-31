@@ -998,8 +998,6 @@ function Club({id}:{id:string}){
  {msg&&<p role="status">{msg}</p>}</>:<p role="status">{loading?'Открываем запись…':failed?'Не удалось загрузить запись.':linkedReview?'Обзор удалён или недоступен.':'Запись недоступна.'}</p>}
  </>:<>
  <div key={'heading:'+page+':'+who} className={'heading'+(page===0?' feed-heading':'')}>{page===0&&eventMenu}{page===0&&<><h1>Лента</h1><button type="button" className={'refresh alerts150'+(unseen?' lit':'')} aria-label={'Ответы и реакции'+(unseen?' · новых '+unseen:'')} aria-expanded={showAlerts} onClick={e=>{e.currentTarget.parentElement?.querySelector('details')?.removeAttribute('open');setAlerts(!showAlerts)}}><Bell size={20}/>{unseen>0&&<span>{unseen>99?'99+':unseen}</span>}</button></>}{page===3&&user&&<Presence key={'presence:'+who} user={user} own={who===id}/>}{page!==0&&<h1>{page===3?user?.nickname||'Профиль':page===2?'Добавить':page===0?'Лента':page===4?'Каталог пива':page===5?'Пивомер':labels[page]}</h1>}{page===3&&user&&<span className="profile-role">{user.admin?"Администратор":"Участник"}</span>}{page===3&&person(id)?.admin&&user&&!user.admin&&who!==id&&<MemberPassword key={'password:'+who} member={user}/>}
- {page===2&&mode==='review'&&!pendingDraft&&!addingCard&&!reviewPhoto&&
-  <div className="review-attachment"><PhotoPicker label="Своё фото" disabled={busy} onPick={setReviewPhoto}/></div>}
  </div>{page===0&&<FeedPull busy={loading} refresh={()=>{M('');return load()}}/>}
  {page===0&&showAlerts&&<section className="market110 panel150"><h2>Ответы и реакции</h2>{!notices.length&&<p>{loading?'Загружаем…':'Пока нет ответов и реакций.'}</p>}{notices.map(n=><button key={n.key} onClick={()=>{setAlerts(false);T(n.parent);M('');clubScroll().scrollTo(0,0)}}>{n.text}</button>)}</section>}
 
@@ -1024,14 +1022,6 @@ function Club({id}:{id:string}){
  {clubTab==='Для тебя'?<p className="card rank-empty">В разработке</p>:clubTab==='Каталог'?<><Catalog cache={catalogMemory} id={id} wishes={wishes} category={category} Category={Category} query={query} Q={Q} list={list} members={members} select={openBeer} catalog={catalog} onCreated={productSaved}/>{catalogError&&<p role="status">Не удалось загрузить карточки каталога.</p>}</>:loading&&list.length===0?<p>Загружаем рейтинг…</p>:!failed&&<Rankings list={list} catalog={catalog} kind={kind} setKind={setKind} openBeer={openBeer}/>}</>}
  {page===2?<><div hidden={addingCard}><div hidden={!!pendingDraft}><div className="filters modes" role="group" aria-label="Тип события">{(['checkin','rating','review'] as const).map((k,i)=><button key={k} disabled={busy} aria-pressed={mode===k} onClick={()=>{M('');modeTo(k);if(k!=='checkin'&&prior){R(wholeRating(prior.rating));setBeerType(prior.beer_type||'');}}}>{React.createElement([Beer,Star,NotebookPen][i],{size:18,'aria-hidden':true})}{['Отметка','Оценка','Обзор'][i]}</button>)}</div>
  </div>{pendingDraft&&<section className="card draft"><b>Черновик · {pendingDraft.fields.beer||"Без названия"}</b><button className="cta" onClick={()=>resume(pendingDraft)}>Продолжить</button><button onClick={()=>{clearDraft();resetPortions();setBeerInput('');pickBeer('');Drink('');R(7);modeTo('checkin');setBeerType('alcoholic')}}>Удалить черновик и начать новую запись</button></section>}{draftWarning&&<p role="alert">{draftWarning}</p>}<form style={pendingDraft?{display:"none"}:undefined} key={seed?.token||"new"} ref={formRef} className="composer" onInput={()=>queueMicrotask(remember)} onSubmit={post}><fieldset className="draft-fields" disabled={busy||!!pendingDraft}><DrinkType locked={!!matchedBeer} searchOnly value={beerType} initial={drink} change={type=>{if(type===beerType)return;resetPortions();pickBeer('');Drink('');setBeerType(type)}}/>
- <input type="hidden" name="photo" value={reviewPhoto}/>
- {mode==='review'&&reviewPhoto&&<div className="review-attachment attached">
-  <img src={reviewPhoto} alt="Фото обзора"/>
-  <div className="photo-actions">
-   <PhotoPicker value={reviewPhoto} disabled={busy} onPick={setReviewPhoto} label="Заменить"/>
-   <button type="button" disabled={busy} aria-label="Удалить фото" onClick={()=>setReviewPhoto('')}><X size={18}/></button>
-  </div>
- </div>}
  <label className={matchedBeer?'picked-label':''}>{beerType==='other'?'Название напитка':mode==='review'?'Название пива':'Какое пиво?'}<input required name="beer" maxLength={90} value={beerInput} onChange={e=>{pickBeer('');setBeerInput(e.target.value);}} placeholder={beerType==='other'?'Название напитка':mode==='review'?'Название пива':'Название пива и страна'}/></label>
 
  {matchedBeer&&<div className="matched-drink">
@@ -1048,6 +1038,15 @@ function Club({id}:{id:string}){
  <fieldset hidden={mode!=='review'} disabled={mode!=='review'}><div className="fields review-fields">
   <ReviewFields volume={reviewVolume} onVolume={setReviewVolume}/>
  </div></fieldset>
+ {mode==='review'&&!reviewPhoto&&<div className="review-attachment"><PhotoPicker label="Своё фото" disabled={busy} onPick={setReviewPhoto}/></div>}
+ <input type="hidden" name="photo" value={reviewPhoto}/>
+ {mode==='review'&&reviewPhoto&&<div className="review-attachment attached">
+  <img src={reviewPhoto} alt="Фото обзора"/>
+  <div className="photo-actions">
+   <PhotoPicker value={reviewPhoto} disabled={busy} onPick={setReviewPhoto} label="Заменить"/>
+   <button type="button" disabled={busy} aria-label="Удалить фото" onClick={()=>setReviewPhoto('')}><X size={18}/></button>
+  </div>
+ </div>}
  <label hidden={mode!=='review'} style={{display:mode==='review'?'block':'none'}}>Обзор<textarea required={mode==='review'} name="note" rows={4} maxLength={800} placeholder="Чем запомнилось?"/></label>
  {mode!=='checkin'&&<label>Оценка <strong className="float-right">{rating} / 10</strong>
  <input type="range" min="0" max="10" step="1" value={wholeRating(rating)} onChange={e=>R(+e.target.value)}/><small style={{display:"block"}}>{ratingDescription(rating)}</small></label>}
