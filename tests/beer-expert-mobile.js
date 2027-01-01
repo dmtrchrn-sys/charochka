@@ -4,8 +4,8 @@ const day='2027-01-01'
 const questions=[
  {position:496,kind:'country',beer_id:'b1',clue:'OVI Original',options:['Германия','Россия','Чехия','Бельгия']},
  {position:497,kind:'style',beer_id:'b1',clue:'OVI Original',options:['Лагер','IPA','Пшеничное','Саур']},
- {position:498,kind:'abv',beer_id:'b1',clue:'OVI Original',options:['4%','5%','6%','4,7%']},
- {position:499,kind:'brewery',beer_id:'b1',clue:'OVI Original',options:['Пивоварня с очень длинным названием для проверки мобильного экрана','Пивоварни Бочкарёв','Тестовая','Бета']},
+ {position:498,kind:'finish',beer_id:'b1',clue:'OVI Original',options:['4%','5%','6%','4,7%']},
+ {position:499,kind:'odd',beer_id:'b1',clue:'OVI Original',options:['Пивоварня с очень длинным названием для проверки мобильного экрана','Пивоварни Бочкарёв','Тестовая','Бета']},
  {position:500,kind:'label',beer_id:'b1',clue:'Пивоварни Бочкарёв · Россия · Лагер',options:['OVI Original','Другой сорт','Напиток','Другой 2']}
 ]
 const correct=[2,1,4,2,1]
@@ -22,7 +22,7 @@ async function run(){
   await p.route('**/rest/v1/rpc/beer_expert_answer*',r=>{
    const {p_day,p_position,p_choice}=r.request().postDataJSON()
    assert.equal(p_day,day);assert.equal(p_position,answers.size+496)
-   const res={choice:p_choice,correct_index:correct[p_position-496],correct:p_choice===correct[p_position-496],beer_name:'OVI Original',beer_type:'alcoholic'}
+   const actual=p_choice-([498,499].includes(p_position)?4:0);const res={choice:actual,correct_index:correct[p_position-496],correct:actual===correct[p_position-496],beer_name:'OVI Original',beer_type:'alcoholic'}
    answers.set(p_position,res)
    return r.fulfill({json:{...res,state:state(true)}})
   })

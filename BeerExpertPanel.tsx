@@ -4,11 +4,11 @@ import {Brain,Check,X,ChevronRight,Trophy,RefreshCw,ArrowRight,HelpCircle} from 
 import {db,type CatalogBeer} from './club'
 import {BeerThumb} from './BeerControls'
 
-type Question={position:number;kind:'country'|'style'|'abv'|'brewery'|'label';beer_id:string;clue:string;options:string[]}
+type Question={position:number;kind:'country'|'style'|'finish'|'odd'|'label';beer_id:string;clue:string;options:string[]}
 type Leader={place:number;member_id:string;nickname:string;points:number;answered:number}
 type QuizState={day:string;total:number;answered:number;points:number;question:Question|null;leaders:Leader[]}
-type Answer={choice:number;correct_index:number;correct:boolean;beer_name:string;beer_type:string;state:QuizState}
-const prompts:Record<Question['kind'],string>={country:'В какой стране производят это пиво?',style:'К какому семейству стилей относится это пиво?',abv:'Какая крепость указана в каталоге?',brewery:'Кто производит это пиво?',label:'Угадай напиток по этикетке и подсказкам'}
+type Answer={explanation?:string;choice:number;correct_index:number;correct:boolean;beer_name:string;beer_type:string;state:QuizState}
+const prompts:Record<Question['kind'],string>={country:'В какой стране производят это пиво?',style:'К какому семейству стилей относится это пиво?',finish:'Каким словом заканчивается название?',odd:'Какое пиво лишнее?',label:'Угадай напиток по этикетке и подсказкам'}
 export function BeerExpertPanel({catalog,user,openBeer}:{catalog:CatalogBeer[];user:string;openBeer:(name:string,type?:string|null)=>void}){
  const [quiz,setQuiz]=React.useState<QuizState|null>(null),[result,setResult]=React.useState<Answer|null>(null)
  const [busy,setBusy]=React.useState(false),[error,setError]=React.useState(''),[expanded,setExpanded]=React.useState(false)
@@ -37,7 +37,7 @@ export function BeerExpertPanel({catalog,user,openBeer}:{catalog:CatalogBeer[];u
   if(!quiz||!question||lock.current||result)return
   lock.current=true;setBusy(true);setError('')
   try{
-   const {data,error}=await db.rpc('beer_expert_answer',{p_day:quiz.day,p_position:question.position,p_choice:i+1})
+   const {data,error}=await db.rpc('beer_expert_answer',{p_day:quiz.day,p_position:question.position,p_choice:i+1+(['finish','odd'].includes(question.kind)?4:0)})
    if(error||!data)throw error||Error('missing answer')
    if(mounted.current)setResult(data as Answer)
   }catch{if(mounted.current)setError('Ответ не получен. Попробуй снова или обнови викторину.')}
@@ -58,7 +58,7 @@ export function BeerExpertPanel({catalog,user,openBeer}:{catalog:CatalogBeer[];u
     <span className="expert-question-count">Вопрос {question.position} из {total}</span>
     <h3>{prompts[question.kind]}</h3>
     <div className={'expert-clue'+(question.kind==='label'?' expert-label':'')}>
-     {product&&<BeerThumb key={product.id} product={product}/>}
+     {product&&!['finish','odd'].includes(question.kind)&&<BeerThumb key={product.id} product={product}/>}
      <strong>{question.clue}</strong>
     </div>
     <div className="expert-options">{question.options.map((option,i)=>{
@@ -67,7 +67,7 @@ export function BeerExpertPanel({catalog,user,openBeer}:{catalog:CatalogBeer[];u
     })}</div>
     {result&&<div className={'expert-answer '+(result.correct?'correct':'wrong')} role="status">
      <strong>{result.correct?'Верно! +1 балл':'Не угадал'}</strong>
-     <p>Правильный ответ: {question.options[result.correct_index-1]}</p>
+     <p>Правильный ответ: {question.options[result.correct_index-1]}</p>{result.explanation&&<p>{result.explanation}</p>}
      <button className="expert-open" type="button" onClick={()=>openBeer(result.beer_name,result.beer_type)}>Подробнее о напитке <ArrowRight size={14}/></button>
      <button className="expert-primary" type="button" onClick={()=>{setQuiz(result.state);setResult(null)}}>{result.state.answered>=result.state.total?'Результат':'Следующий вопрос'} <ChevronRight size={17}/></button>
     </div>}
