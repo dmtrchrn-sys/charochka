@@ -31,3 +31,13 @@ assert.deepEqual(approx('без горечи').map(x=>x.b.id),['1','0'])
 assert.equal(approx('с цитрусом')[0].approx,true)
 assert.equal(approx('с цитрусом до 200 рублей').length,0)
 assert.equal(approx('без горечи до 4%').length,1)
+// A newly verified reading must affect results immediately, without guessing missing axes.
+const readings={0:{sensory:{bitterness:2}},1:{sensory:{bitterness:3}},2:{sensory:{bitterness:2}}}
+const withDot=s=>navigate(parse(s,cat,'alcoholic'),cat,[],'u',readings,new Map(),{}).map(x=>x.b.id)
+assert.deepEqual(withDot('лагер с умеренной горечью').sort(),['0','2'])
+assert.deepEqual(withDot('низкая горечь'),[])
+assert.deepEqual(withDot('как Niksicko'),['2','1'])
+readings[1].sensory.bitterness=1
+assert.deepEqual(withDot('лагер с лёгкой горчинкой'),['1'])
+assert.deepEqual(withDot('без горечи'),['1'])
+assert.deepEqual(withDot('безалкогольное с низкой горечью'),[])

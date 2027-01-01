@@ -24,6 +24,15 @@ export function parse(text:string,cat:CatalogBeer[],type:ProfileKind){
  const less=!!reference&&/менее креп|послабее|полегче|слабее/.test(s)
  if(less&&(reference?.abv==null||reference.abv_ceiling))throw Error('У образца нет точной крепости. Укажи предел в процентах.')
  s=s.replace(/менее креп[а-я]*|не крепче|без алкоголя|крепкост[а-я]*/g,' ')
+ const intensity:{axis:string,value:number,label:string}[]=[]
+ for(const [axis,word,title] of [['bitterness','гореч|горчин','Горечь'],['sweetness','сладост','Сладость'],['acidity','кислотн|кислин','Кислотность'],['body','тел','Полнота тела']]){
+  const regex=new RegExp('(слаб|низк|легк|минимальн|умеренн|средн|выраженн|высок|сильн|плотн)[а-я]* +(?:'+word+')[а-я]*')
+  const hit=s.match(regex)
+  if(!hit||/без +$/.test(s.slice(0,hit.index)))continue
+  const value=/слаб|низк|легк|минимальн/.test(hit[1])?1:/умеренн|средн/.test(hit[1])?2:3
+  intensity.push({axis,value,label:title+' · '+['','низкая','средняя','высокая'][value]})
+  s=s.replace(hit[0],' ')
+ }
  const yes:string[]=[],no:string[]=[],soft:string[]=[]
  const preferred=s.search(/желательно|предпочтительно|в идеале|хорошо бы/)
  const range=s.match(/(?:от *)?(\d+(?:\.\d+)?) *%? *(?:до|[-–]) *(\d+(?:\.\d+)?) *%/)
@@ -33,13 +42,13 @@ export function parse(text:string,cat:CatalogBeer[],type:ProfileKind){
   const match=s.match(new RegExp('(?:^|[^а-яa-z])(?:(без|не|кроме|исключи|не хочу|не люблю|минимум|мало) +)?(?:'+pattern+')','i'))
   if(match)(match[1]?no:preferred>=0&&(match.index??0)>=preferred?soft:yes).push(id)
  }
- const tags=[...soft.map(k=>"Желательно · "+(desc[k]||countries[k])),...yes.map(k=>desc[k]||countries[k]),...no.map(k=>'Исключить · '+(desc[k]||countries[k]))]
+ const tags=[...intensity.map(x=>x.label),...soft.map(k=>"Желательно · "+(desc[k]||countries[k])),...yes.map(k=>desc[k]||countries[k]),...no.map(k=>'Исключить · '+(desc[k]||countries[k]))]
  if(reference)tags.push('Как '+reference.name)
  if(less)tags.push('Слабее образца')
  if(price)tags.push('До '+price[1]+' ₽')
  if(range)tags.push(range[0]);else if(abv)tags.push(abv[0].trim())
  if(!tags.length&&!ba&&!/удиви|на мой вкус|любое|что угодно/.test(s))throw Error('Не понял запрос. Укажи стиль, вкус, крепость или цену.')
- return {yes,no,soft,range,type,price:price?Number(price[1]):null,abv,less,reference,tags:[type==='alcoholic'?'Пиво':'Б/А',...tags]}
+ return {intensity,yes,no,soft,range,type,price:price?Number(price[1]):null,abv,less,reference,tags:[type==='alcoholic'?'Пиво':'Б/А',...tags]}
 }
 function countriesAsPatterns(){return Object.fromEntries(Object.keys(countries).map(k=>[k,k]))}
 export function navigate(q:ReturnType<typeof parse>,cat:CatalogBeer[],items:Item[],user:string,facts:Record<string,Facts>,votes:Map<string,boolean>,prices:Prices,estimate=false){
@@ -69,6 +78,7 @@ export function navigate(q:ReturnType<typeof parse>,cat:CatalogBeer[],items:Item
  }
  const rows=[]
  for(const {b,attrs,axes} of products){
+  if(q.intensity.some(x=>axes[x.axis]!==x.value))continue
   const price=prices[b.id],a=b.abv
   if(b.id===ref?.b.id||votes.get(b.id)===false||q.price!=null&&(!price||price.rub>q.price))continue
   if(q.less&&(a==null||a>=ref!.b.abv!))continue
@@ -85,14 +95,18 @@ export function navigate(q:ReturnType<typeof parse>,cat:CatalogBeer[],items:Item
   if(inferred.some(k=>!estimate||!likely(k))||q.no.some(k=>has(k)||likely(k)||(k==='bitter'&&mild?false:['bitter','sweet','acid'].includes(k)&&axes[({bitter:'bitterness',sweet:'sweetness',acid:'acidity'} as Record<string,string>)[k]]!==1)))continue
   const common=ref?attrs.filter(k=>ref.attrs.includes(k)&&!['light','strong','filtered','pasteurized'].includes(k)):[]
   if(ref&&!common.length)continue
+  const sharedAxes=ref?['bitterness','sweetness','acidity','body'].filter(k=>axes[k]!=null&&ref.axes[k]!=null):[]
+  const axisFit=sharedAxes.reduce((sum,k)=>sum+({0:4,1:0,2:-4} as Record<number,number>)[Math.abs(axes[k]-ref!.axes[k])],0)
   const personal=attrs.flatMap(k=>prefs.get(k)||[]),others=[...(club.get(b.id)?.values()||[])].map(x=>x.rating!)
   const avg=(xs:number[])=>(xs.reduce((a,b)=>a+b,0)+15)/(xs.length+3)
   const matched=q.soft.filter(has)
   const own=scores.get(b.id)?.rating
   const similarity=common.reduce((n,k)=>n+(k in flavors?5:['pale','amber','dark','unfiltered','unpasteurized'].includes(k)?1:4),0)
   const proximity=ref&&a!=null&&ref.b.abv!=null&&!b.abv_ceiling&&!ref.b.abv_ceiling?Math.max(0,2-Math.abs(ref.b.abv-a)):0
-  const score=-(inferred.length+Number(mild))*500+matched.length*100+similarity*4+proximity+avg(personal)*2+avg(others)+(votes.get(b.id)?3:0)+(own==null?1:own-6)
+  const score=-(inferred.length+Number(mild))*500+matched.length*100+similarity*4+axisFit+proximity+avg(personal)*2+avg(others)+(votes.get(b.id)?3:0)+(own==null?1:own-6)
   const why=[...matched,...common,...q.yes].map(k=>desc[k]||countries[k]).filter(Boolean)
+  why.unshift(...q.intensity.map(x=>x.label))
+  if(sharedAxes.length&&axisFit>0)why.push('Близкий вкусовой профиль')
   if(q.no.includes('bitter')&&!mild)why.push('Низкая горечь')
   if(votes.get(b.id))why.push('Твой лайк')
   if(avg(personal)>6)why.push('Похоже на твои фавориты')
