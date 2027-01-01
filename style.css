@@ -1187,3 +1187,5 @@ html.feed-active,html.feed-active body{overscroll-behavior-y:contain}
 .fold-copy small{font:400 12px/1.35 system-ui;color:#c9bead}
 .personal-fold>summary>svg{flex:none;color:#ffca76}
 .personal-fold[open]>summary>svg{transform:rotate(180deg)}
+
+.expert-steps{background:#ffffff16;border-radius:8px;overflow:hidden}

@@ -44,16 +44,16 @@ export function BeerExpertPanel({catalog,user,openBeer}:{catalog:CatalogBeer[];u
   finally{lock.current=false;if(mounted.current)setBusy(false)}
  }
  const live=result?.state||quiz
- const total=live?.total??5
+ const total=live?.total??500
  const answered=live?.answered??0
  const points=live?.points??0
  const completed=!!quiz&&total>0&&quiz.answered>=total&&!question
  const leaders=live?.leaders||[]
  return <details className="card beer-expert personal-fold" open={foldOpen('BeerExpertPanel')} onToggle={e=>rememberFold('BeerExpertPanel',e.currentTarget.open)}>
-  <summary className="match-title"><span className="match-title-icon"><Brain size={23}/></span><span className="fold-copy"><strong>Пивной эксперт</strong><small>Пять вопросов в день из банка на 500 вопросов. Соревнуйся с клубом.</small></span><FoldChevron size={18}/></summary>
+  <summary className="match-title"><span className="match-title-icon"><Brain size={23}/></span><span className="fold-copy"><strong>Пивной эксперт</strong><small>500 вопросов в случайном порядке. Играй в своём темпе.</small></span><FoldChevron size={18}/></summary>
   <div className="expert-game">
-   <div className="expert-meta"><span>Викторина дня</span><span><Trophy size={15}/> {points} / {total}</span></div>
-   <div className="expert-steps" aria-label={'Ответов '+answered+' из '+total}>{Array.from({length:total},(_,i)=><i key={i} className={i<answered?'done':i===answered&&question?'current':''}/>)}</div>
+   <div className="expert-meta"><span>Верных ответов</span><span><Trophy size={15}/> {points} / {total}</span></div>
+   <div className="expert-steps" aria-label={'Ответов '+answered+' из '+total}><i className="done" style={{flex:"none",width:(total?answered/total*100:0)+"%"}}/></div>
    {question?<div className="expert-question" key={quiz?.day+':'+question.position}>
     <span className="expert-question-count">Вопрос {question.position} из {total}</span>
     <h3>{prompts[question.kind]}</h3>
@@ -73,8 +73,8 @@ export function BeerExpertPanel({catalog,user,openBeer}:{catalog:CatalogBeer[];u
     </div>}
    </div>:<div className="expert-intro">
     <div className="expert-symbol">{completed?<Trophy size={33}/>:<HelpCircle size={33}/>}</div>
-    <h3>{completed?'Викторина пройдена!':quiz&&total===0?'Вопросы пока недоступны':'Проверь свои пивные знания'}</h3>
-    <p>{completed?'Твой результат: '+points+' из '+total+'. Новые вопросы завтра в 00:00 МСК.':quiz&&total===0?'В каталоге недостаточно подходящих данных.':'5 вопросов каждый день по данным каталога. Один ответ — одна попытка.'}</p>
+    <h3>{completed?'Все 500 вопросов пройдены!':quiz&&total===0?'Вопросы пока недоступны':'Проверь свои пивные знания'}</h3>
+    <p>{completed?'Твой результат: '+points+' из '+total+'. Скоро будут новые вопросы.':quiz&&total===0?'В каталоге недостаточно подходящих данных.':'За каждый верный ответ — один балл. Прогресс сохраняется автоматически.'}</p>
     {!completed&&(!quiz||total>0)&&<button type="button" className="expert-primary" disabled={busy} onClick={()=>void load(true)}>{busy?'Загрузка…':'Начать викторину'} <ChevronRight size={17}/></button>}
     {completed&&<button className="expert-open" type="button" disabled={busy} onClick={()=>void load(false)}><RefreshCw size={14}/> Проверить новые вопросы</button>}
    </div>}
