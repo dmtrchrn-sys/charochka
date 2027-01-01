@@ -1189,3 +1189,10 @@ html.feed-active,html.feed-active body{overscroll-behavior-y:contain}
 .personal-fold[open]>summary>svg{transform:rotate(180deg)}
 
 .expert-steps{background:#ffffff16;border-radius:8px;overflow:hidden}
+.nav-beer textarea{width:100%;font-size:16px;resize:vertical;min-height:82px}
+.navigator-ideas{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 14px}
+.navigator-ideas button{padding:8px 11px;border:1px solid #ffc26940;border-radius:20px;color:#ffd28a;font-size:12px}
+.nav-beer p,.navigator-result small,.navigator-result em{display:block;font-size:12px;line-height:1.4;color:#c7bcad;margin-top:6px}
+.navigator-result{display:flex;width:100%;align-items:center;gap:10px;text-align:left;padding:12px 9px;background:linear-gradient(130deg,#372c20,#191815);margin:10px 0;border-radius:16px;border:1px solid #efbc6838;color:#fff4df}
+.navigator-result>span:nth-child(2){min-width:0;flex:1;overflow-wrap:anywhere;font-size:15px;white-space:normal}
+.navigator-result em{color:#ffd28a;font-style:normal}.navigator-result .beer-thumb{width:52px;height:76px;flex:none}

@@ -8,7 +8,7 @@ import type {ProfileKind} from './beerDna'
 import {primaryId} from './duplicates'
 import {canonicalVotes,tinderDeck,tinderRank,swipeDirection,type SwipeVote,type SwipeTotal} from './beerTinder'
 
-async function ownVotes(user:string,signal:AbortSignal){
+export async function ownVotes(user:string,signal:AbortSignal){
  const rows:SwipeVote[]=[]
  for(let offset=0;;offset+=500){
   const {data,error}=await db.from('beer_swipes').select('beer_id,liked,voted_at').eq('owner',user).order('beer_id').range(offset,offset+499).abortSignal(signal)

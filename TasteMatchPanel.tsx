@@ -32,7 +32,7 @@ export function TasteMatchPanel({members,items,catalog,user,ready,error,read,sta
  const message=error?'Не удалось загрузить оценки.':!partner?'Выбери собутыльника':loading?'Ищем совпадения…':lack?'Пока мало оценок у одного из вас.':'Пока нет подходящего варианта для вас обоих.'
  const preliminary=!!selected&&[selected.left,selected.right].some(p=>!p.direct&&p.n<3)
  return <details className="card taste-match personal-fold" open={foldOpen('TasteMatchPanel')} onToggle={e=>rememberFold('TasteMatchPanel',e.currentTarget.open)}>
-  <summary className="match-title"><span className="match-title-icon"><HeartHandshake size={23}/></span><span className="fold-copy"><strong>Вкусовой мэтч</strong><small>Выбери собутыльника и найди пиво по вкусу обоим.</small></span><FoldChevron size={18}/></summary>
+  <summary className="match-title"><span className="match-title-icon"><HeartHandshake size={23}/></span><span className="fold-copy"><strong>Пивной мэтч</strong><small>Выбери собутыльника и найди пиво по вкусу обоим.</small></span><FoldChevron size={18}/></summary>
   <div className="match-type" role="group" aria-label="Тип пива для мэтча">
    <button type="button" aria-pressed={type==='alcoholic'} onClick={()=>onChange({...state,type:'alcoholic',index:0})}>Пиво</button>
    <button type="button" aria-pressed={type==='nonalcoholic'} onClick={()=>onChange({...state,type:'nonalcoholic',index:0})}>Б/А</button>
@@ -56,7 +56,7 @@ export function TasteMatchPanel({members,items,catalog,user,ready,error,read,sta
     </label>
    </div>
    {selected&&<div className="match-context" aria-live="polite">
-    <strong>{preliminary?'Предварительный мэтч':'Вкусовой мэтч'}</strong><p>{matchExplanation(selected)}</p>
+    <strong>{preliminary?'Предварительный мэтч':'Пивной мэтч'}</strong><p>{matchExplanation(selected)}</p>
    </div>}
    {!others.length&&<p className="match-note">Других участников пока нет.</p>}
    {partner&&facts?.failed&&<p className="match-note" role="status">Подбор по стилям: вкусовые характеристики недоступны.</p>}

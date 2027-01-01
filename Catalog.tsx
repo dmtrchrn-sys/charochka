@@ -53,10 +53,7 @@ export function Catalog({cache,id,wishes,category,Category,list,members,select,c
  {(searching||expanded)&&beers.length>limit&&<button type="button" className="rank-row" onClick={()=>Limit(limit+24)}>Показать ещё · осталось {beers.length-limit}</button>}
  {(searching||expanded)&&!beers.length&&<p className="rank-empty">{query||count?'Ничего не найдено':'Пока нет напитков'}{(query||count>0)&&<button type="button" className="rank-row" onClick={()=>{reset();Q('')}}>Сбросить всё</button>}</p>}
  </>
- return <section><div className="filters drink-types">{[["alcoholic","Пиво"],["nonalcoholic","Б/А пиво"],["other","Другое"]].map(([id,label])=><button key={id} aria-pressed={category===id} onClick={()=>{Category(id);A(false);reset();Expand(true)}}>{label}</button>)}</div><label>Поиск напитка<input type="search" enterKeyHint="search" value={query} onChange={e=>{Q(e.target.value);Limit(e.target.value.trim()?6:24)}} placeholder="Название или производитель"/></label>
- {searching&&results}
- {issue&&<p role="status">{issue}</p>}
- <details className="optional-beer-fields catalog-options"><summary>Фильтры {count?'· '+count:''}</summary>
+ return <section><div className="filters drink-types">{[["alcoholic","Пиво"],["nonalcoholic","Б/А пиво"],["other","Другое"]].map(([id,label])=><button key={id} aria-pressed={category===id} onClick={()=>{Category(id);A(false);reset();Expand(true)}}>{label}</button>)}</div><details className="optional-beer-fields catalog-options"><summary>Фильтры {count?'· '+count:''}</summary>
  <label>Моя коллекция<select value={filters.mode} onChange={e=>change('mode',e.target.value)}><option value="">Все напитки</option><option value="yes">Уже пробовал</option><option value="unrated">Пробовал без оценки</option><option value="no">Ещё не пробовал</option><option value="wish">Хочу попробовать</option></select></label>
  <label>Сортировка<select value={filters.sort} onChange={e=>{change('sort',e.target.value)}}><option value="">По названию</option><option value="pop">По числу записей</option>{category!=='other'&&<><option value="score">По оценке</option><option value="price">По цене за упаковку</option></>}</select></label>
  {category!=='other'&&<><label>Наличие цены<select value={filters.priced} onChange={e=>change('priced',e.target.value)}><option value="">Все напитки</option><option value="yes">Только с ценой</option></select></label><label>Цена упаковки до, ₽<input type="number" min="0" inputMode="decimal" value={filters.maxPrice} onChange={e=>change('maxPrice',e.target.value)}/></label><small>Минимальная из медиан по фасовкам за 30 дней</small></>}
@@ -64,6 +61,10 @@ export function Catalog({cache,id,wishes,category,Category,list,members,select,c
  {category!=='other'&&<div className="catalog-range">{([['min','Крепость от, %'],['max','До, %'],['rating','Оценка от']] as const).map(([k,label])=><label key={k}>{label}<input type="number" min="0" max={k==='rating'?10:100} step="0.1" inputMode="decimal" value={filters[k]} onChange={e=>change(k,e.target.value)}/></label>)}</div>}
  {filters.min&&filters.max&&+filters.min>+filters.max&&<p role="alert">Минимальная крепость выше максимальной</p>}
  <button type="button" onClick={()=>{reset();Q('');Expand(true)}}>Сбросить всё</button></details>
+ <label>Поиск напитка<input type="search" enterKeyHint="search" value={query} onChange={e=>{Q(e.target.value);Limit(e.target.value.trim()?6:24)}} placeholder="Название или производитель"/></label>
+ {searching&&results}
+ {issue&&<p role="status">{issue}</p>}
+ 
  <button type="button" onClick={()=>A(!adding)}>{adding?'Закрыть':'＋ Добавить напиток в каталог'}</button>{adding&&<NewBeerForm initialName="" initialType={category} userId={id} catalog={catalog} onCreated={product=>{
    onCreated(product);A(false);Category(product.beer_type||'alcoholic');reset();Q(product.name);Expand(true)
   }} onChooseExisting={select}/>}
