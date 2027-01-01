@@ -9,6 +9,8 @@ import {version as releaseVersion} from './package.json'
 import {uniqueCatalog,primaryId,primaryName} from './duplicates'
 import {flushSync} from 'react-dom'
 import {BeerDnaPanel} from './BeerDnaPanel'
+import {TasteMatchPanel} from './TasteMatchPanel'
+import type {MatchState} from './tasteMatch'
 import {matchesDrink,searchRank} from './search'
 import {db,beerKey,beerScores,scoreText,type Member,type Item,type CatalogBeer,type Wish,type BeerKind} from './club'
 import {DrinkType,BeerThumb,autoPhoto} from './BeerControls'
@@ -585,6 +587,7 @@ function Club({id}:{id:string}){
  const [category,Category]=state('alcoholic')
  const [kind,setKind]=state<BeerKind>('alcoholic'),[query,Q]=state('')
  const [dnaCatalog,setDnaCatalog]=state<CatalogBeer[]>([])
+ const [tasteMatch,setTasteMatch]=state<MatchState>({partner:'',type:'alcoholic',index:0})
  const [clubTab,setClubTab]=state<typeof collectionTabs[number]>('Рейтинг'),[catalog,setCatalog]=state<CatalogBeer[]>([]),[catalogError,setCatalogError]=state(false),[catalogLoaded,setCatalogLoaded]=state(false),[addingCard,setAddingCard]=state(false)
  const productsByKey=React.useMemo(()=>new Map(catalog.map(p=>[beerKey(p.name,p.beer_type),p])),[catalog])
  const byId=React.useMemo(()=>new Map(catalog.map(p=>[p.id,p])),[catalog])
@@ -1072,7 +1075,7 @@ function Club({id}:{id:string}){
 
  {copy&&page===0&&<p role="status" className="text-sm">Лента на {new Date(copy.at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})} · {loading?'обновляем…':'нет свежих данных'}</p>}
  {failed&&<button className="my-4" disabled={loading} onClick={load}>{loading?"Обновляем ленту…":"Не удалось обновить ленту. Повторить"}</button>}
- {selectedBeer?<BeerDetail openBeer={openBeer} catalog={catalog} backLabel={sourceDraft?formLabels[sourceDraft.mode]:thread?'Обсуждение':page===2?'Назад':page===0?'Лента':page===3?'Профиль':page===1&&clubTab==='Рейтинг'?'Рейтинг':'Каталог'} wish={wishes.some(x=>beerKey(x.name,x.beer_type)===beerKey(selectedBeer,selectedType))} wishBusy={wishBusy||!wishLoaded} wishError={wishError} toggleWish={toggleWish} userId={id} onSaved={productSaved} key={selectedBeer} name={selectedBeer} beerType={selectedType} list={list} members={members} card={card} back={backFromBeer} add={(kind,item)=>{
+ {selectedBeer?<BeerDetail openBeer={openBeer} catalog={catalog} backLabel={sourceDraft?formLabels[sourceDraft.mode]:thread?'Обсуждение':page===2?'Назад':page===0?'Лента':page===3?'Профиль':page===1?clubTab:'Каталог'} wish={wishes.some(x=>beerKey(x.name,x.beer_type)===beerKey(selectedBeer,selectedType))} wishBusy={wishBusy||!wishLoaded} wishError={wishError} toggleWish={toggleWish} userId={id} onSaved={productSaved} key={selectedBeer} name={selectedBeer} beerType={selectedType} list={list} members={members} card={card} back={backFromBeer} add={(kind,item)=>{
   if(sourceDraft?.mode===kind)backFromBeer()
   else add(kind,item)
  }}/>:thread?<><div className="discussion-head">
@@ -1107,7 +1110,7 @@ function Club({id}:{id:string}){
  {page===5&&<Statistics list={list} members={members} id={id}/>}
 
  {page===1&&<><div className="filters club-filters" role="group" aria-label="Разделы подборки">{collectionTabs.map(tab=><button key={tab} aria-pressed={clubTab===tab} onClick={()=>setClubTab(tab)}>{tab}</button>)}</div>
- {clubTab==='Для тебя'?<BeerDnaPanel read={readBeerFacts} items={rawList} catalog={dnaCatalog} user={id} ready={catalogLoaded&&!loading} error={failed||catalogError}/>:clubTab==='Каталог'?<><Catalog cache={catalogMemory} id={id} wishes={wishes} category={category} Category={Category} query={query} Q={Q} list={list} members={members} select={openBeer} catalog={catalog} onCreated={productSaved}/>{catalogError&&<p role="status">Не удалось загрузить карточки каталога.</p>}</>:loading&&list.length===0?<p>Загружаем рейтинг…</p>:!failed&&<Rankings list={list} catalog={catalog} kind={kind} setKind={setKind} openBeer={openBeer}/>}</>}
+ {clubTab==='Для тебя'?<><TasteMatchPanel members={members} items={normalizedList} catalog={catalog} user={id} ready={catalogLoaded&&!loading} error={failed||catalogError} read={readBeerFacts} state={tasteMatch} onChange={setTasteMatch} openBeer={openBeer}/><BeerDnaPanel read={readBeerFacts} items={rawList} catalog={dnaCatalog} user={id} ready={catalogLoaded&&!loading} error={failed||catalogError}/></>:clubTab==='Каталог'?<><Catalog cache={catalogMemory} id={id} wishes={wishes} category={category} Category={Category} query={query} Q={Q} list={list} members={members} select={openBeer} catalog={catalog} onCreated={productSaved}/>{catalogError&&<p role="status">Не удалось загрузить карточки каталога.</p>}</>:loading&&list.length===0?<p>Загружаем рейтинг…</p>:!failed&&<Rankings list={list} catalog={catalog} kind={kind} setKind={setKind} openBeer={openBeer}/>}</>}
  {page===2?<><div hidden={addingCard}><div hidden={!!pendingDraft}><div className="filters modes" role="group" aria-label="Тип события">{(['checkin','rating','review'] as const).map((k,i)=><button key={k} disabled={busy} aria-pressed={mode===k} onClick={()=>{M('');modeTo(k);if(k!=='checkin'&&prior){R(wholeRating(prior.rating));setBeerType(prior.beer_type||'');}}}>{React.createElement([Beer,Star,NotebookPen][i],{size:18,'aria-hidden':true})}{['Отметка','Оценка','Обзор'][i]}</button>)}</div>
  </div>{pendingDraft&&<section className="card draft"><b>Черновик · {pendingDraft.fields.beer||"Без названия"}</b><button className="cta" onClick={()=>resume(pendingDraft)}>Продолжить</button><button onClick={()=>{clearDraft();resetPortions();setBeerInput('');pickBeer('');Drink('');R(7);modeTo('checkin');setBeerType('alcoholic')}}>Удалить черновик и начать новую запись</button></section>}{draftWarning&&<p role="alert">{draftWarning}</p>}<form style={pendingDraft?{display:"none"}:undefined} key={seed?.token||"new"} ref={formRef} className="composer" onInput={()=>queueMicrotask(remember)} onSubmit={post}><fieldset className="draft-fields" disabled={busy||!!pendingDraft}><DrinkType locked={!!matchedBeer} searchOnly value={beerType} initial={drink} change={type=>{if(type===beerType)return;resetPortions();pickBeer('');Drink('');setBeerType(type)}}/>
  <label className={matchedBeer?'picked-label':''}>{beerType==='other'?'Название напитка':mode==='review'?'Название пива':'Какое пиво?'}<input required name="beer" maxLength={90} value={beerInput} onChange={e=>{pickBeer('');setBeerInput(e.target.value);}} placeholder={beerType==='other'?'Название напитка':mode==='review'?'Название пива':'Название пива и страна'}/></label>

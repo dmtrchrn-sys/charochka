@@ -1066,3 +1066,38 @@ html.feed-active,html.feed-active body{overscroll-behavior-y:contain}
 .dna-style-circle>b{font-size:12px;line-height:1.2;color:#f1e6d4;overflow-wrap:anywhere}
 .dna-style-average{font-size:11px;color:#f4c47d;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(min-width:550px){.dna-style-circle{flex-basis:calc((100% - 21px)/4)}}
+
+/* Taste match: a shared catalogue discovery, not a drinking statistic. */
+.taste-match{padding:clamp(12px,4vw,18px);margin-bottom:14px}
+.match-title{display:flex;align-items:center;gap:10px}
+.match-title h2{margin:0}
+.match-title-icon{display:grid;place-items:center;width:39px;height:39px;flex:0 0 39px;border:1px solid #efb35b4d;border-radius:13px;background:linear-gradient(140deg,#ffc06426,#ffc06408);color:#ffcb77}
+.match-type{display:flex;background:#161512;border-radius:16px;padding:4px;margin:13px 0}
+.match-type button{flex:1;min-height:40px;border-radius:13px;justify-content:center;color:#ddd4c6}
+.match-type button[aria-pressed=true]{color:#251800;background:linear-gradient(140deg,#ffe59a,#ffb134)}
+.match-hero{padding:13px 9px 10px;border:1px solid #f8bf6240;border-radius:19px;background:radial-gradient(ellipse at 50% 25%,#ac712b33,transparent 65%),linear-gradient(135deg,#34291e,#1c1b18 78%);text-align:center}
+.match-people{display:grid;grid-template-columns:minmax(42px,1fr) minmax(0,2.55fr) minmax(42px,1fr);gap:6px;align-items:center}
+.match-person{min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;position:relative;text-align:center}
+.match-avatar{width:clamp(38px,11vw,58px);aspect-ratio:1;display:grid;place-items:center;position:relative;color:#ffcf82;border:1.5px solid #f6c47d;border-radius:50%;background:linear-gradient(145deg,#79532b,#251c14);font-size:21px;font-weight:700;flex:none}
+.match-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.match-avatar i{display:grid;place-items:center;background:#ffca76;color:#35230f;border-radius:50%;width:17px;height:17px;position:absolute;right:-3px;bottom:-3px;border:1px solid #302217}
+.match-avatar-select{border-style:dashed}
+.match-person>b{max-width:100%;font-size:11px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f4e8d4}
+.match-person>small{font-size:9px;color:#bdb5a7;line-height:1.1;overflow-wrap:anywhere}
+.match-choice{cursor:pointer;margin:0;padding:8px 0}
+.match-choice select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.match-choice:focus-within .match-avatar{outline:2px solid #ffe5a4;outline-offset:3px}
+.match-product,.match-placeholder{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:10px 6px;min-height:165px;width:100%;border:1px solid #f5c16b49;background:linear-gradient(160deg,#3e3224,#201d18);border-radius:16px;color:#f5e7d2;text-align:center}
+.match-product .beer-thumb{width:72px;height:86px;max-width:100%;border-radius:9px;margin:0;font-size:38px}
+.match-product .beer-thumb img{object-fit:contain;max-height:100%;max-width:100%}
+.match-product>strong{font-size:14px;line-height:1.2;font-weight:750;overflow-wrap:anywhere;white-space:normal}
+.match-product>small,.match-product>span:not(.beer-thumb){font-size:10px;line-height:1.2;overflow-wrap:anywhere;white-space:normal;color:#c8bcab}
+.match-product>.match-open{display:flex;align-items:center;gap:3px;color:#ffc879!important;margin-top:4px;font-weight:650}
+.match-placeholder{color:#d5c4aa;gap:10px;min-height:165px;border-style:dashed;font-size:12px;line-height:1.3}
+.match-placeholder svg{color:#e3b36d}
+.match-context{padding:12px 4px 8px}
+.match-context strong{font-size:12px;color:#f8c774}
+.match-context p,.match-note{font-size:11px;line-height:1.35;color:#c5b9a9;margin:5px 0 0}
+.match-refresh{display:flex;justify-content:center;align-items:center;gap:7px;width:100%;min-height:44px;margin-top:7px;border-radius:13px;background:linear-gradient(145deg,#ffe39a,#ffb338);color:#30200d;font-weight:700;font-size:14px}
+.match-refresh:disabled{opacity:.4;cursor:default}
+@media(min-width:550px){.match-people{max-width:450px;margin:auto}.match-person>b{font-size:13px}.match-product .beer-thumb{width:90px;height:100px}}
