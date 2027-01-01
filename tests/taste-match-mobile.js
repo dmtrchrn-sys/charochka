@@ -25,6 +25,7 @@ async function run(){
    await p.reload()
    await p.locator('nav button').nth(1).click()
    await p.getByRole('button',{name:'Для тебя',exact:true}).click()
+  await p.locator('.taste-match > summary').click()
    const panel=p.locator('.taste-match'),select=panel.getByRole('combobox',{name:'Выбрать собутыльника'}),refresh=panel.getByRole('button',{name:'Обновить выбор'})
    await panel.waitFor()
    assert.deepEqual(await p.locator('.dna,.beer-tinder,.taste-match').evaluateAll(nodes=>nodes.map(e=>e.classList.contains('dna')?'dna':e.classList.contains('beer-tinder')?'tinder':'match')),['dna','tinder','match'])

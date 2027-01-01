@@ -1,3 +1,4 @@
+import {foldOpen,rememberFold,FoldChevron} from './personalFold'
 import React from 'react'
 import {Dna, Sparkles, Star, Layers3} from 'lucide-react'
 import {useBeerFacts,type Reader} from './useBeerFacts'
@@ -31,8 +32,8 @@ export function BeerDnaPanel({items,catalog,user,ready,error,facts,read}:{read?:
   </div>
   return <section key={name}><h3>{name} <span>{coverage.get(name)}/{count}</span></h3>{data.map(line)}</section>
  }
- return <article className="card dna">
-  <div className="dna-title"><span className="dna-title-icon"><Dna size={23}/></span><h2>Пивное ДНК</h2></div>
+ return <details className="card dna personal-fold" open={foldOpen('BeerDnaPanel')} onToggle={e=>rememberFold('BeerDnaPanel',e.currentTarget.open)}>
+  <summary className="dna-title"><span className="dna-title-icon"><Dna size={23}/></span><span className="fold-copy"><strong>Пивное ДНК</strong><small>Узнай, какие стили и вкусы ты оцениваешь выше.</small></span><FoldChevron size={18}/></summary>
   <div role="group" aria-label="Вид пива">{(['alcoholic','nonalcoholic'] as const).map(k=><button key={k} aria-pressed={type===k} onClick={()=>set(k)}>{k==='alcoholic'?'Пиво':'Б/А'}</button>)}</div>
   {error?<p>Не удалось загрузить данные для профиля.</p>:!ready?<p>Собираем твои оценки…</p>:<>
    <div className="dna-hero">
@@ -86,5 +87,5 @@ export function BeerDnaPanel({items,catalog,user,ready,error,facts,read}:{read?:
    <p>Архетип определяется по группам стилей и сглаженной оценке: добавляем три условные оценки на уровне личной средней. Для выделения лидера его сглаженная оценка должна превышать среднюю и следующую доступную группу как минимум на 0,25. При трёх устойчивых направлениях с разбросом меньше 0,65 возможен «Всеядный критик».</p>
    <p>Круги показывают число сортов по отдельным семействам стилей и их долю среди всех оценённых, а под кругом — среднюю оценку, даже если она единичная. В разделе вкусов приводим оценки и количество сортов с соответствующими описаниями.</p></details>
   </>}
- </article>
+ </details>
 }

@@ -1,3 +1,4 @@
+import {foldOpen,rememberFold,FoldChevron} from './personalFold'
 import React from 'react'
 import {ArrowRight,Heart,ThumbsDown,RotateCcw,Layers3,Beer,Check,RefreshCw} from 'lucide-react'
 import {db,type CatalogBeer} from './club'
@@ -94,8 +95,8 @@ export function BeerTinderPanel({catalog,user,ready,error,openBeer,type,onType}:
   <h3>{kind==='likes'?<Heart size={17}/>:<ThumbsDown size={17}/>} {kind==='likes'?'Топ-5 лайков':'Топ-5 дизлайков'}</h3>
   {ranked[kind].length?<table><tbody>{ranked[kind].map((r,i)=><tr key={r.product.id}><td>{i+1}</td><td><button type="button" onClick={()=>openBeer(r.product.name,r.product.beer_type)}>{r.product.name}</button></td><td>{r[kind]}</td></tr>)}</tbody></table>:<p>{totals?'Пока нет голосов.':totalError?'Не удалось загрузить рейтинг.':'Загружаем рейтинг…'}</p>}
  </section>
- return <article className="card beer-tinder">
-  <div className="match-title"><span className="match-title-icon"><Layers3 size={23}/></span><h2>Пивной тиндер</h2></div>
+ return <details className="card beer-tinder personal-fold" open={foldOpen('BeerTinderPanel')} onToggle={e=>rememberFold('BeerTinderPanel',e.currentTarget.open)}>
+  <summary className="match-title"><span className="match-title-icon"><Layers3 size={23}/></span><span className="fold-copy"><strong>Пивной тиндер</strong><small>Листай карточки и голосуй за напитки.</small></span><FoldChevron size={18}/></summary>
   <div className="match-type" role="group" aria-label="Вид пива в тиндере">
    <button type="button" aria-pressed={type==='alcoholic'} disabled={busy} onClick={()=>onType('alcoholic')}>Пиво</button>
    <button type="button" aria-pressed={type==='nonalcoholic'} disabled={busy} onClick={()=>onType('nonalcoholic')}>Б/А</button>
@@ -124,5 +125,5 @@ export function BeerTinderPanel({catalog,user,ready,error,openBeer,type,onType}:
   <div className="tinder-club-title"><h3>Выбор клуба</h3><button type="button" title="Обновить рейтинг клуба" aria-label="Обновить рейтинг клуба" onClick={()=>void refreshTotals()}><RefreshCw size={15}/></button></div>
   {totalError&&totals&&<p className="tinder-error" role="status">Не удалось обновить рейтинг. Показаны последние данные.</p>}
   {rows('likes')}{rows('dislikes')}
- </article>
+ </details>
 }

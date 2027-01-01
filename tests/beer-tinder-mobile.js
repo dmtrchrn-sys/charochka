@@ -23,6 +23,7 @@ async function run(){
  })
  await p.route('**/rest/v1/rpc/beer_tinder_totals*',r=>r.fulfill({json:totals()}))
  await p.reload();await p.locator('nav button').nth(1).click();await p.getByRole('button',{name:'Для тебя',exact:true}).click()
+  await p.locator('.beer-tinder > summary').click()
  const panel=p.locator('.beer-tinder'),card=panel.locator('.tinder-swipecard')
  await card.waitFor()
  const first=await card.getAttribute('data-beer-id')

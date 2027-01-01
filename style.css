@@ -1179,3 +1179,11 @@ html.feed-active,html.feed-active body{overscroll-behavior-y:contain}
 .expert-ranking{border:1px solid #ffffff14;border-radius:14px;padding:7px 9px;background:#17161180}
 .expert-ranking table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px;color:#f4e8d5}.expert-ranking td,.expert-ranking th{text-align:left;padding:8px 3px;border-bottom:1px solid #ffffff10;overflow-wrap:anywhere}.expert-ranking th{font-size:10px;color:#bdae98;font-weight:500}.expert-ranking td:first-child,.expert-ranking th:first-child{width:42px}.expert-ranking td:last-child,.expert-ranking th:last-child{text-align:right;width:45px}.expert-ranking td:last-child{font-weight:700;color:#ffd28a}.expert-ranking tr:last-child td{border-bottom:0}.expert-ranking .me td{color:#ffd28a}
 .expert-rank-empty{font-size:12px;color:#bdae98;margin:7px 0 0}
+.club details.personal-fold{padding:clamp(12px,4vw,18px);margin:0 0 14px}
+.club .personal-fold>summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;padding:0;color:#fff4df;min-height:50px}
+.personal-fold>summary::-webkit-details-marker{display:none}
+.fold-copy{display:grid;gap:4px;flex:1;min-width:0}
+.fold-copy strong{font:700 clamp(18px,5vw,22px)/1.15 Georgia,serif}
+.fold-copy small{font:400 12px/1.35 system-ui;color:#c9bead}
+.personal-fold>summary>svg{flex:none;color:#ffca76}
+.personal-fold[open]>summary>svg{transform:rotate(180deg)}

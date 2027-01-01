@@ -1,3 +1,4 @@
+import {foldOpen,rememberFold,FoldChevron} from './personalFold'
 import React from 'react'
 import {ChevronDown,HeartHandshake,RefreshCw,UserRoundPlus,ArrowRight,Beer} from 'lucide-react'
 import type {CatalogBeer,Item,Member} from './club'
@@ -30,8 +31,8 @@ export function TasteMatchPanel({members,items,catalog,user,ready,error,read,sta
  const lack=!profiles?.left.scores.size||!profiles?.right.scores.size
  const message=error?'Не удалось загрузить оценки.':!partner?'Выбери собутыльника':loading?'Ищем совпадения…':lack?'Пока мало оценок у одного из вас.':'Пока нет подходящего варианта для вас обоих.'
  const preliminary=!!selected&&[selected.left,selected.right].some(p=>!p.direct&&p.n<3)
- return <article className="card taste-match">
-  <div className="match-title"><span className="match-title-icon"><HeartHandshake size={23}/></span><h2>Вкусовой мэтч</h2></div>
+ return <details className="card taste-match personal-fold" open={foldOpen('TasteMatchPanel')} onToggle={e=>rememberFold('TasteMatchPanel',e.currentTarget.open)}>
+  <summary className="match-title"><span className="match-title-icon"><HeartHandshake size={23}/></span><span className="fold-copy"><strong>Вкусовой мэтч</strong><small>Выбери собутыльника и найди пиво по вкусу обоим.</small></span><FoldChevron size={18}/></summary>
   <div className="match-type" role="group" aria-label="Тип пива для мэтча">
    <button type="button" aria-pressed={type==='alcoholic'} onClick={()=>onChange({...state,type:'alcoholic',index:0})}>Пиво</button>
    <button type="button" aria-pressed={type==='nonalcoholic'} onClick={()=>onChange({...state,type:'nonalcoholic',index:0})}>Б/А</button>
@@ -62,5 +63,5 @@ export function TasteMatchPanel({members,items,catalog,user,ready,error,read,sta
    <button type="button" className="match-refresh" disabled={!selected||matches.length<2} onClick={()=>onChange({...state,index:index+1})}><RefreshCw size={17}/> Обновить выбор</button>
    {selected&&matches.length===1&&<p className="match-note">Пока найден один подходящий вариант.</p>}
   </div>
- </article>
+ </details>
 }

@@ -96,7 +96,7 @@ function ratingDescription(value:number|null|undefined){return value!=null&&Numb
 let ticket=new URLSearchParams(location.hash.slice(1)).get('invite')
 if(ticket||new URLSearchParams(location.search).has('v'))history.replaceState(null,'',location.pathname+(reviewFromUrl()?'?review='+reviewFromUrl():''))
 const labels=['Лента','Подборка','Добавить','Профиль']
-const collectionTabs=['Рейтинг','Для тебя','Каталог'] as const
+const collectionTabs=['Для тебя','Рейтинг','Каталог'] as const
 function Login(){
  const [join,J]=state(!!ticket),[msg,M]=state(''),[busy,B]=state(false)
  async function submit(e:React.FormEvent<HTMLFormElement>){
@@ -592,7 +592,7 @@ function Club({id}:{id:string}){
  const [dnaCatalog,setDnaCatalog]=state<CatalogBeer[]>([])
  const [tasteMatch,setTasteMatch]=state<MatchState>({partner:'',type:'alcoholic',index:0})
  const [tinderType,setTinderType]=state<ProfileKind>('alcoholic')
- const [clubTab,setClubTab]=state<typeof collectionTabs[number]>('Рейтинг'),[catalog,setCatalog]=state<CatalogBeer[]>([]),[catalogError,setCatalogError]=state(false),[catalogLoaded,setCatalogLoaded]=state(false),[addingCard,setAddingCard]=state(false)
+ const [clubTab,setClubTab]=state<typeof collectionTabs[number]>('Для тебя'),[catalog,setCatalog]=state<CatalogBeer[]>([]),[catalogError,setCatalogError]=state(false),[catalogLoaded,setCatalogLoaded]=state(false),[addingCard,setAddingCard]=state(false)
  const productsByKey=React.useMemo(()=>new Map(catalog.map(p=>[beerKey(p.name,p.beer_type),p])),[catalog])
  const byId=React.useMemo(()=>new Map(catalog.map(p=>[p.id,p])),[catalog])
  const normalizedList=React.useMemo(()=>rawList.map(x=>{const p=x.beer_id&&byId.get(primaryId(x.beer_id));return p?{...x,beer_id:p.id,beer:p.name,beer_type:(p.beer_type||x.beer_type) as Item["beer_type"]}:x.beer?{...x,beer:primaryName(x.beer,x.beer_type)}:x}),[rawList,byId])

@@ -1,3 +1,4 @@
+import {foldOpen,rememberFold,FoldChevron} from './personalFold'
 import React from 'react'
 import {Brain,Check,X,ChevronRight,Trophy,RefreshCw,ArrowRight,HelpCircle} from 'lucide-react'
 import {db,type CatalogBeer} from './club'
@@ -48,8 +49,8 @@ export function BeerExpertPanel({catalog,user,openBeer}:{catalog:CatalogBeer[];u
  const points=live?.points??0
  const completed=!!quiz&&total>0&&quiz.answered>=total&&!question
  const leaders=live?.leaders||[]
- return <article className="card beer-expert">
-  <div className="match-title"><span className="match-title-icon"><Brain size={23}/></span><h2>Пивной эксперт</h2></div>
+ return <details className="card beer-expert personal-fold" open={foldOpen('BeerExpertPanel')} onToggle={e=>rememberFold('BeerExpertPanel',e.currentTarget.open)}>
+  <summary className="match-title"><span className="match-title-icon"><Brain size={23}/></span><span className="fold-copy"><strong>Пивной эксперт</strong><small>Пять вопросов в день из банка на 500 вопросов. Соревнуйся с клубом.</small></span><FoldChevron size={18}/></summary>
   <div className="expert-game">
    <div className="expert-meta"><span>Викторина дня</span><span><Trophy size={15}/> {points} / {total}</span></div>
    <div className="expert-steps" aria-label={'Ответов '+answered+' из '+total}>{Array.from({length:total},(_,i)=><i key={i} className={i<answered?'done':i===answered&&question?'current':''}/>)}</div>
@@ -81,5 +82,5 @@ export function BeerExpertPanel({catalog,user,openBeer}:{catalog:CatalogBeer[];u
   </div>
   <div className="expert-ranking-title"><h3><Trophy size={17}/> Знатоки клуба</h3><small>Эта неделя</small></div>
   {leaders.length?<div className="expert-ranking"><table><thead><tr><th scope="col">Место</th><th scope="col">Участник</th><th scope="col">Баллы</th></tr></thead><tbody>{leaders.slice(0,expanded?10:5).map(l=><tr key={l.member_id} className={l.member_id===user?'me':''}><td>{l.place}</td><td>{l.nickname}{l.member_id===user?' · ты':''}</td><td>{l.points}</td></tr>)}</tbody></table>{leaders.length>5&&<button className="expert-open" type="button" onClick={()=>setExpanded(v=>!v)}>{expanded?'Свернуть':'Показать топ-10'}</button>}</div>:<p className="expert-rank-empty">{quiz?'Пока нет ответов за эту неделю.':'Загружаем рейтинг…'}</p>}
- </article>
+ </details>
 }
