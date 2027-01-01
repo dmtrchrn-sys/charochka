@@ -981,3 +981,31 @@ html.feed-active,html.feed-active body{overscroll-behavior-y:contain}
 .daily-total b{font-size:15px;color:#ffe6ba}
 .daily-total strong{font-size:20px;line-height:1.2}
 .daily-total span{grid-column:1/-1;font-size:13px;color:#d2c6b5}
+
+.club .beer-hero .product-heading{flex-wrap:wrap;align-items:start}
+.club .beer-hero .product-heading h1{flex:1 1 275px;font-size:clamp(21px,6.3vw,28px);text-wrap:balance;overflow-wrap:break-word}
+.club .beer-hero .product-heading .wish-heart{display:flex;flex:0 0 auto;min-height:44px;gap:7px;font-size:13px}
+.beer-spec .beer-hero-facts>div{flex-wrap:wrap;gap:2px 12px;font-size:14px}
+.beer-spec dd{margin-left:auto}
+.beer-spec details,.dna details{border-top:1px solid #ffffff1a;margin-top:14px}
+.beer-spec summary,.dna summary{cursor:pointer;color:#ffd182;font-size:15px;padding:12px 0;font-weight:600}
+.spec-tags{display:flex;gap:6px;flex-wrap:wrap}
+.spec-tags span{border-radius:20px;background:#ffffff0c;color:#e6ddcf;padding:5px 10px;font-size:13px}
+.spec-tags .taste{background:#ffc05318;color:#ffce76}
+.beer-spec .spec-note{margin-top:10px;font-size:13px}
+.beer-spec section{margin:12px 0}
+.beer-spec section dl{margin-top:6px}
+.beer-hero>dl:empty{display:none}
+.dna{padding:18px}
+.dna>[role=group]{display:flex;background:#161512;border-radius:16px;padding:4px;margin:16px 0}
+.dna>[role=group] button{flex:1;justify-content:center;min-height:44px;border-radius:13px;color:#ddd4c6}
+.dna>[role=group] button[aria-pressed=true]{color:#251800;background:linear-gradient(140deg,#ffe59a,#ffb134)}
+.dna p{font-size:14px;margin-top:10px}
+.dna section{margin:18px 0}
+.dna h3,.dna-line>div:first-child{display:flex;justify-content:space-between;flex-wrap:wrap;align-items:baseline;gap:6px}
+.dna h3{font-weight:700}
+.dna h3 span{color:#bdb5a7;font-size:13px;font-weight:400}
+.dna-line{font-size:14px;margin:10px 0}
+.dna-line b{color:#ffca76;font-size:13px}
+.dna-track{height:5px;background:#ffffff15;margin-top:6px;border-radius:8px}
+.dna-track div{height:100%;background:linear-gradient(90deg,#f1a337,#ffdf92);border-radius:8px}
