@@ -1,7 +1,7 @@
 import aliases from './styleAliases'
 export const dictionaryVersion='2027-01-01.1'
 export const flavors={malty:'Солодовое',grainy:'Зерновое / хлебное',hoppy:'Хмелевое',herbal:'Травянистое',citrus:'Цитрусовое',tropical:'Тропическое',fruity:'Фруктовое',berry:'Ягодное',caramel:'Карамельное',roasted:'Жареное',coffee_chocolate:'Кофе / шоколад',spicy:'Пряное',yeasty:'Дрожжевое',sour:'Кислое',sweet:'Сладкое',bitter:'Горькое',dry:'Сухое',creamy:'Сливочное'}
-const key=(s:string)=>s.normalize('NFC').toLowerCase().replaceAll('ё','е').replace(/[–—]/g,'-').replace(/\s+/g,' ').trim()
+const key=(s:string)=>s.normalize('NFC').toLowerCase().replace(/ё/g,'е').replace(/[–—]/g,'-').replace(/\s+/g,' ').trim()
 const dict=new Map<string,(string|null)[]>()
 for(const [name,value] of Object.entries(aliases)){
  const old=dict.get(key(name))
