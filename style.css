@@ -1009,3 +1009,51 @@ html.feed-active,html.feed-active body{overscroll-behavior-y:contain}
 .dna-line b{color:#ffca76;font-size:13px}
 .dna-track{height:5px;background:#ffffff15;margin-top:6px;border-radius:8px}
 .dna-track div{height:100%;background:linear-gradient(90deg,#f1a337,#ffdf92);border-radius:8px}
+
+/* Personal taste passport */
+.dna{padding:clamp(12px,4vw,18px)}
+.dna-title{display:flex;align-items:center;gap:10px}
+.dna-title h2{margin:0}
+.dna-title-icon{display:grid;place-items:center;width:39px;height:39px;flex:0 0 39px;border:1px solid #efb35b4d;border-radius:13px;background:linear-gradient(140deg,#ffc06426,#ffc06408);color:#ffcb77}
+.dna>[role=group]{margin:13px 0}
+.dna-hero{padding:clamp(11px,3vw,16px);text-align:center;border:1px solid #f8bf6240;border-radius:19px;background:radial-gradient(ellipse at 50% 34%,#ac712b2c,transparent 62%),linear-gradient(135deg,#34291e,#1c1b18 78%);overflow:hidden}
+.dna-archetype-label{display:flex;align-items:center;justify-content:center;gap:6px;color:#e8bf82;font-size:12px;font-weight:600}
+.dna .dna-hero h3{display:block;margin:8px 0 0;font:700 clamp(22px,6vw,30px)/1.06 Georgia,serif;letter-spacing:-.035em;color:#fff2dd;text-wrap:balance}
+.dna .dna-hero p{color:#c9bdab;font-size:12px;line-height:1.35;margin:8px 0 0;text-wrap:balance}
+.dna-provisional{font-size:11px;color:#dbbd8d;display:inline-block;margin-top:6px}
+.dna-stat-pair{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:15px 0 7px}
+.dna-stat-pair>div{min-width:0;border:1px solid #ffffff12;background:#17151270;border-radius:13px;padding:8px 5px}
+.dna-stat-pair>div>span{color:#bdb5a7;font-size:11px;display:flex;gap:4px;align-items:center;justify-content:center;flex-wrap:wrap}
+.dna-stat-pair strong{display:block;font-size:25px;color:#ffcf82;line-height:1.15;margin-top:3px;font-variant-numeric:tabular-nums}
+.dna-stat-pair strong small,.dna-tastes strong small{font-size:11px;letter-spacing:0;white-space:nowrap;color:#bdb5a7}
+.dna-pentagram{margin-inline:-5px}
+.dna-radar{display:block;width:100%;height:auto;overflow:visible;font-family:system-ui,sans-serif}
+.dna-radar-area{filter:drop-shadow(0 0 10px #ffbb4738)}
+.dna-radar-caption{color:#bdb5a7;font-size:11px;line-height:1.4;margin:1px 0}
+.dna-infographic{margin-top:12px;padding:13px 12px;background:#15141155;border:1px solid #ffffff14;border-radius:17px}
+.dna-infographic h3{font-size:15px;color:#f3e8d6;line-height:1.2;margin:0 0 13px}
+.dna-donut-layout{display:grid;grid-template-columns:clamp(74px,25%,96px) 1fr;align-items:center;gap:13px}
+.dna-donut{width:100%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center}
+.dna-donut>div{width:73%;height:73%;background:#24211d;border-radius:50%;display:grid;align-content:center;justify-items:center;line-height:1.1}
+.dna-donut strong{font-size:23px;color:#fff0d7;font-variant-numeric:tabular-nums}
+.dna-donut span{font-size:10px;color:#bdb5a7;margin-top:3px}
+.dna-legend{display:grid;gap:5px}
+.dna-legend>div{display:grid;grid-template-columns:8px 1fr auto;align-items:center;gap:6px;font-size:11px;line-height:1.25}
+.dna-legend i{width:8px;height:8px;border-radius:3px}
+.dna-legend b{color:#f9d69a;font-variant-numeric:tabular-nums}
+.dna-coverage{margin-bottom:10px;font-size:11px;color:#bdb5a7}
+.dna-tastes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.dna-tastes>div{min-width:0;display:flex;flex-direction:column;gap:5px;align-items:start;padding:9px 6px;background:linear-gradient(150deg,#f7b75c1c,#ffffff04);border:1px solid #ffc36426;border-radius:12px}
+.dna-tastes svg{color:#f5c177}
+.dna-tastes b{font-size:12px;line-height:1.2;overflow-wrap:anywhere}
+.dna-tastes strong{font-size:19px;line-height:1.1;color:#ffcd78}
+.dna-tastes span{font-size:10px;color:#bdb5a7;line-height:1.25}
+.dna-detail summary{min-height:44px}
+@media(max-width:360px){.dna-tastes{grid-template-columns:1fr}.dna-tastes>div{display:grid;grid-template-columns:16px 1fr auto;align-items:center}.dna-tastes span{grid-column:2/-1}.dna-donut-layout{gap:9px}}
+.dna-strength{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;text-align:center;padding:0 0 7px}
+.dna-strength>div{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.dna-strength strong{color:#ffcd78;font-size:17px;font-variant-numeric:tabular-nums}
+.dna-strength-bar{width:55%;height:64px;background:#ffffff0c;border:1px solid #ffffff12;border-radius:7px;display:flex;align-items:end;overflow:hidden}
+.dna-strength-bar>div{width:100%;background:linear-gradient(0deg,#a56d33,#ffce7a);border-radius:5px}
+.dna-strength b{font-size:10px;color:#e4d9c7;white-space:nowrap}
+.dna-strength span{font-size:9px;color:#bdb5a7;line-height:1.2}

@@ -2,6 +2,30 @@ import type {CatalogBeer,Item} from './club'
 import {derive,labels,flavors,axes,level,type Facts} from './beerCharacteristics'
 export type ProfileKind='alcoholic'|'nonalcoholic'
 type Product=CatalogBeer&{dot_parent?:string|null}
+// Five mutually exclusive directions. Other or unclassified styles stay outside the radar.
+export const dnaDirections=[
+ {id:'ipa',label:'IPA',families:['ipa'],archetype:'Хмельной профессор',description:'Твои оценки особенно выделяют семейство IPA.',color:'#ffc35d'},
+ {id:'lager',label:'Лагеры',families:['lager'],archetype:'Лагерный консерватор',description:'В личных оценках особенно выделяются лагеры.',color:'#eb9f62'},
+ {id:'stout',label:'Стауты и портеры',families:['stout_porter'],archetype:'Стаутовый эстет',description:'Ты выше оцениваешь стауты и портеры.',color:'#a88cce'},
+ {id:'sour',label:'Сауры',families:['sour'],archetype:'Кислотный аристократ',description:'Твои оценки выделяют семейство кислых стилей.',color:'#89b6a0'},
+ {id:'ale',label:'Эли и пшеничное',families:['pale_ale','strong_ale','belgian','wheat'],archetype:'Элевый ценитель',description:'Твои оценки выделяют эли и пшеничные стили.',color:'#e5d398'}
+] as const
+export function stylePortrait(values:Map<string,number[]>,count:number,mean:number|null){
+ const directions=dnaDirections.map(d=>{
+  const samples=values.get(d.id)||[],n=samples.length,sum=samples.reduce((a,b)=>a+b,0)
+  return {...d,n,average:count>=5&&n>=3?sum/n:null,rank:count>=5&&n>=3?(sum+3*(mean??0))/(n+3):null,stable:count>=10&&n>=5}
+ })
+ const ranked=directions.filter(d=>d.rank!==null).sort((a,b)=>b.rank!-a.rank!||b.n-a.n)
+ const top=ranked[0],next=ranked[1]
+ let archetype={title:'Портрет формируется',description:'ДНК уточняется по мере появления оценок разных сортов.',preliminary:true}
+ if(top&&mean!==null&&top.rank!>=mean+.25&&(!next||top.rank!-next.rank!>=.25)){
+  archetype={title:top.archetype,description:top.description,preliminary:!top.stable}
+ }else if(ranked.length>=3&&ranked.filter(d=>d.stable).length>=3&&ranked[0].rank!-ranked[ranked.length-1].rank!<.65){
+  archetype={title:'Всеядный критик',description:'Несколько разных семейств стилей получают сопоставимые оценки.',preliminary:false}
+ }
+ const known=directions.reduce((s,d)=>s+d.n,0)
+ return {directions,archetype,known}
+}
 const norm=(s:string)=>s.normalize('NFC').trim().replace(/\s+/g,' ').toLowerCase()
 export function selectScores(items:Item[],catalog:Product[],user:string,type:ProfileKind){
  const byId=new Map(catalog.map(p=>[p.id,p]))
@@ -46,6 +70,7 @@ export function summarize({scores,byId,type}:ReturnType<typeof selectScores>,fac
  const mean=count?[...scores.values()].reduce((s,x)=>s+x.rating,0)/count:null
  const groups=new Map<string,Map<string,number[]>>()
  const coverage=new Map<string,number>()
+ const directions=new Map<string,number[]>()
  for(const [id,{rating}] of scores){
   const p=byId.get(id)!,f=facts[id]||{},d=derive(p.style||'',p.name,type)
   function add(group:string,...values:(string|null|undefined)[]){
@@ -58,6 +83,8 @@ export function summarize({scores,byId,type}:ReturnType<typeof selectScores>,fac
   }
   const family=f.style_family||d.style_family
   add('Стили',family&&labels[family])
+  const direction=dnaDirections.find(d=>(d.families as readonly string[]).includes(family||''))
+  if(direction)directions.set(direction.id,[...(directions.get(direction.id)||[]),rating])
   const sub=f.style_subtype||(!f.style_family?d.style_subtype:null)
   if(sub&&labels[sub])add('Подстили',labels[sub])
   add('Вкусы',...(f.flavor_tags||[]).map(k=>flavors[k]))
@@ -73,5 +100,5 @@ export function summarize({scores,byId,type}:ReturnType<typeof selectScores>,fac
    return {label,n,average:sum/n,rank:(sum+3*(mean??0))/(n+3),stable:count>=10&&n>=5}
   }).filter(r=>count>=5&&r.n>=3).sort((a,b)=>b.rank-a.rank||b.n-a.n||a.label.localeCompare(b.label,'ru'))
  }
- return {count,mean,coverage,rows}
+ return {count,mean,coverage,rows,portrait:stylePortrait(directions,count,mean)}
 }
