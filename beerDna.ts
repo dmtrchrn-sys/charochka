@@ -2,7 +2,7 @@ import type {CatalogBeer,Item} from './club'
 import {derive,labels,flavors,axes,level,type Facts} from './beerCharacteristics'
 export type ProfileKind='alcoholic'|'nonalcoholic'
 type Product=CatalogBeer&{dot_parent?:string|null}
-// Five mutually exclusive directions. Other or unclassified styles stay outside the radar.
+// Style directions used only for the archetype.
 export const dnaDirections=[
  {id:'ipa',label:'IPA',families:['ipa'],archetype:'Хмельной профессор',description:'Твои оценки особенно выделяют семейство IPA.',color:'#ffc35d'},
  {id:'lager',label:'Лагеры',families:['lager'],archetype:'Лагерный консерватор',description:'В личных оценках особенно выделяются лагеры.',color:'#eb9f62'},
@@ -25,6 +25,25 @@ export function stylePortrait(values:Map<string,number[]>,count:number,mean:numb
  }
  const known=directions.reduce((s,d)=>s+d.n,0)
  return {directions,archetype,known}
+}
+// Taste axes use only explicit catalog flavor tags, not assumptions from styles.
+export const tasteDirections=[
+ {id:'hops',label:'Хмелевое',tags:['hoppy','herbal']},
+ {id:'fruit',label:'Фруктовое',tags:['fruity','berry','citrus','tropical']},
+ {id:'acid',label:'Кислое',tags:['sour']},
+ {id:'roast',label:'Жареное',tags:['roasted','coffee_chocolate']},
+ {id:'malt',label:'Солодовое',tags:['malty','grainy','caramel']}
+] as const
+export function tastePortrait(values:Map<string,number[]>,count:number){
+ return {directions:tasteDirections.map(d=>{
+  const samples=values.get(d.id)||[],n=samples.length
+  return {...d,n,average:count>=5&&n>=3?samples.reduce((a,b)=>a+b,0)/n:null,stable:count>=10&&n>=5}
+ })}
+}
+const styleColors:Record<string,string>={
+ ipa:'#ffc35d',lager:'#eb9f62',stout_porter:'#a88cce',sour:'#89b6a0',
+ wheat:'#e5d398',pale_ale:'#d9aa78',belgian:'#d0a5c6',strong_ale:'#c9867c',
+ other_beer:'#96a7ae',unknown:'#90877a'
 }
 const norm=(s:string)=>s.normalize('NFC').trim().replace(/\s+/g,' ').toLowerCase()
 export function selectScores(items:Item[],catalog:Product[],user:string,type:ProfileKind){
@@ -71,6 +90,8 @@ export function summarize({scores,byId,type}:ReturnType<typeof selectScores>,fac
  const groups=new Map<string,Map<string,number[]>>()
  const coverage=new Map<string,number>()
  const directions=new Map<string,number[]>()
+ const tastes=new Map<string,number[]>()
+ const styleSamples=new Map<string,number[]>()
  for(const [id,{rating}] of scores){
   const p=byId.get(id)!,f=facts[id]||{},d=derive(p.style||'',p.name,type)
   function add(group:string,...values:(string|null|undefined)[]){
@@ -83,6 +104,12 @@ export function summarize({scores,byId,type}:ReturnType<typeof selectScores>,fac
   }
   const family=f.style_family||d.style_family
   add('Стили',family&&labels[family])
+  const familyKey=family&&Object.prototype.hasOwnProperty.call(styleColors,family)?family:'unknown'
+  styleSamples.set(familyKey,[...(styleSamples.get(familyKey)||[]),rating])
+  const tags=new Set(f.flavor_tags||[])
+  for(const axis of tasteDirections){
+   if(axis.tags.some(tag=>tags.has(tag)))tastes.set(axis.id,[...(tastes.get(axis.id)||[]),rating])
+  }
   const direction=dnaDirections.find(d=>(d.families as readonly string[]).includes(family||''))
   if(direction)directions.set(direction.id,[...(directions.get(direction.id)||[]),rating])
   const sub=f.style_subtype||(!f.style_family?d.style_subtype:null)
@@ -100,5 +127,9 @@ export function summarize({scores,byId,type}:ReturnType<typeof selectScores>,fac
    return {label,n,average:sum/n,rank:(sum+3*(mean??0))/(n+3),stable:count>=10&&n>=5}
   }).filter(r=>count>=5&&r.n>=3).sort((a,b)=>b.rank-a.rank||b.n-a.n||a.label.localeCompare(b.label,'ru'))
  }
- return {count,mean,coverage,rows,portrait:stylePortrait(directions,count,mean)}
+ const styleCircles=[...styleSamples].map(([id,values])=>({
+  id,label:id==='unknown'?'Стиль не уточнён':labels[id],
+  color:styleColors[id],n:values.length,average:values.reduce((a,b)=>a+b,0)/values.length
+ })).sort((a,b)=>b.n-a.n||a.label.localeCompare(b.label,'ru'))
+ return {count,mean,coverage,rows,portrait:stylePortrait(directions,count,mean),tastePortrait:tastePortrait(tastes,count),styleCircles}
 }

@@ -1,16 +1,16 @@
 import React from 'react'
-import type {stylePortrait} from './beerDna'
-type Portrait=ReturnType<typeof stylePortrait>
+import type {tastePortrait} from './beerDna'
+type Portrait=ReturnType<typeof tastePortrait>
 const center=[160,135],radius=100
 const point=(index:number,r:number)=>[center[0]+Math.cos(-Math.PI/2+2*Math.PI*index/5)*r,center[1]+Math.sin(-Math.PI/2+2*Math.PI*index/5)*r]
 const coord=(i:number,r:number)=>point(i,r).map(n=>n.toFixed(2)).join(',')
 const vertices=(r:number)=>Array.from({length:5},(_,i)=>coord(i,r)).join(' ')
 const anchor=[
- {x:160,y:16,align:'middle',lines:['IPA']},
- {x:306,y:69,align:'end',lines:['Лагеры']},
- {x:264,y:230,align:'middle',lines:['Стауты','и портеры']},
- {x:56,y:230,align:'middle',lines:['Сауры']},
- {x:12,y:59,align:'start',lines:['Эли и','пшеничное']}
+ {x:160,y:16,align:'middle',lines:['Хмелевое']},
+ {x:306,y:69,align:'end',lines:['Фруктовое']},
+ {x:264,y:230,align:'middle',lines:['Кислое']},
+ {x:56,y:230,align:'middle',lines:['Жареное']},
+ {x:12,y:59,align:'start',lines:['Солодовое']}
 ] as const
 const format=(n:number)=>n.toFixed(1).replace('.',',')
 export function BeerDnaRadar({portrait}:{portrait:Portrait}){

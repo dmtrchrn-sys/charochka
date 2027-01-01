@@ -12,16 +12,15 @@ export function BeerDnaPanel({items,catalog,user,ready,error,facts,read}:{read?:
  const loaded=useBeerFacts(ready&&!error?[...selected.scores.keys()]:[],'profile',read)
  const dna=React.useMemo(()=>summarize(selected,facts||loaded?.data),[selected,facts,loaded?.data])
  const {count,coverage,rows,portrait}=dna
- const {directions,archetype,known}=portrait
+ const {archetype}=portrait
+ const {directions}=dna.tastePortrait
+ const pendingFacts=!!read&&count>0&&!facts&&!loaded
  const tasteCount=coverage.get('Вкусы')||0
  const hasTaste=rows('Вкусы').length>0&&!loaded?.failed
  const hasAxes=directions.some(d=>d.average!==null)
  const strength=rows('Крепость')
  const bands=['До 4,5%','4,5–<5,5%','5,5–<7%','От 7%']
  const extra=[...coverage.keys()].filter(k=>!['Стили','Вкусы','Крепость'].includes(k)&&rows(k).length)
- const composition=[...directions.map(d=>({label:d.label,n:d.n,color:d.color})),{label:'Прочее / не уточнено',n:count-known,color:'#655d56'}].filter(d=>d.n>0)
- let start=0
- const stops=composition.map(d=>{const a=start;start+=d.n/(count||1)*100;return d.color+' '+a+'% '+start+'%'})
  function section(name:string){
   const data=rows(name)
   if(!data.length)return null
@@ -37,7 +36,7 @@ export function BeerDnaPanel({items,catalog,user,ready,error,facts,read}:{read?:
   <div role="group" aria-label="Вид пива">{(['alcoholic','nonalcoholic'] as const).map(k=><button key={k} aria-pressed={type===k} onClick={()=>set(k)}>{k==='alcoholic'?'Пиво':'Б/А'}</button>)}</div>
   {error?<p>Не удалось загрузить данные для профиля.</p>:!ready?<p>Собираем твои оценки…</p>:<>
    <div className="dna-hero">
-    <div className="dna-archetype-label"><Sparkles size={14}/> Твой вкусовой архетип</div>
+    <div className="dna-archetype-label"><Sparkles size={14}/> Твой пивной архетип</div>
     <h3>{archetype.title}</h3>
     <p>{archetype.description}</p>
     {archetype.preliminary&&count>=5&&archetype.title!=='Портрет формируется'&&<span className="dna-provisional">Предварительный портрет</span>}
@@ -45,23 +44,26 @@ export function BeerDnaPanel({items,catalog,user,ready,error,facts,read}:{read?:
      <div><span><Layers3 size={14}/> Оценено сортов</span><strong>{count}</strong></div>
      <div><span><Star size={14}/> Средняя оценка</span><strong>{dna.mean==null?'—':score(dna.mean)}{dna.mean!=null&&<small> / 10</small>}</strong></div>
     </div>
-    <div className="dna-pentagram"><BeerDnaRadar portrait={portrait}/></div>
-    <div className="dna-radar-caption">{count<5?'Нужны оценки пяти разных сортов.':hasAxes?'Средние оценки по пяти направлениям (0–10)':'Пока нет трёх оценённых сортов в одном направлении.'}</div>
+    <div className="dna-pentagram"><BeerDnaRadar portrait={dna.tastePortrait}/></div>
+    <div className="dna-radar-caption">{pendingFacts?'Загружаем характеристики…':count<5?'Для ДНК пока мало оценок.':hasAxes?'Средние оценки по вкусовым направлениям (0–10)':tasteCount===0?'Характеристики вкуса пока не заполнены.':'Недостаточно оценок сортов с общими вкусовыми нотами.'}</div>
     {hasAxes&&directions.some(d=>d.average===null)&&<div className="dna-radar-caption">— мало данных для направления</div>}
     {directions.some(d=>d.average!==null&&!d.stable)&&<div className="dna-radar-caption">* предварительная оценка</div>}
    </div>
    {loaded?.failed&&<p role="status">Дополнительные характеристики недоступны. Используем данные каталога.</p>}
    {count>0&&<div className="dna-infographic">
-    <h3>Палитра оценённых сортов</h3>
-    <div className="dna-donut-layout">
-     <div role="img" aria-label={composition.map(d=>d.label+': '+d.n).join('; ')} className="dna-donut" style={{background:'conic-gradient('+stops.join(',')+')'}}><div><strong>{count}</strong><span>{sorts(count)}</span></div></div>
-     <div className="dna-legend">{composition.map(d=><div key={d.label}><i style={{background:d.color}}/><span>{d.label}</span><b>{d.n}</b></div>)}</div>
-    </div>
+    <h3>Палитра стилей</h3>
+    <div className="dna-style-circles">{dna.styleCircles.map(d=><div className="dna-style-circle" key={d.id}>
+     <div className="dna-style-ring" role="img" aria-label={d.label+': '+d.n+' '+sorts(d.n)+' из '+count} style={{background:'conic-gradient('+d.color+' '+(d.n/count*100)+'%, #ffffff10 0)'}}>
+      <div><strong>{d.n}</strong><span>{sorts(d.n)}</span></div>
+     </div>
+     <b>{d.label}</b><span className="dna-style-average">{score(d.average)} / 10</span>
+    </div>)}</div>
+    <div className="dna-radar-caption">Дуга — доля оценённых сортов, под кругом — средняя оценка.</div>
    </div>}
    {count>0&&<div className="dna-infographic">
-    <h3>Вкусовой портрет</h3>
+    <h3>Любимые вкусовые ноты</h3>
     <div className="dna-coverage"><div><span>{tasteCount}/{count} сортов с описанием вкуса</span><div className="dna-track"><div style={{width:tasteCount/count*100+'%'}}/></div></div></div>
-    {hasTaste?<div className="dna-tastes">{rows('Вкусы').slice(0,3).map(t=><div key={t.label}><Sparkles size={15}/><b>{t.label}</b><strong>{score(t.average)}<small> / 10</small></strong><span>{t.n} {sorts(t.n)}{!t.stable?' · предварительно':''}</span></div>)}</div>:<p>Вкусы появятся, когда накопятся оценки сортов с подтверждёнными характеристиками.</p>}
+    {hasTaste?<div className="dna-tastes">{rows('Вкусы').slice(0,3).map(t=><div key={t.label}><Sparkles size={15}/><b>{t.label}</b><strong>{score(t.average)}<small> / 10</small></strong><span>{t.n} {sorts(t.n)}{!t.stable?' · предварительно':''}</span></div>)}</div>:<p>Пока мало оценок сортов с общими подтверждёнными вкусовыми нотами.</p>}
    </div>}
    {type==='alcoholic'&&strength.length>0&&<div className="dna-infographic">
     <h3>Оценки по крепости</h3>
@@ -80,9 +82,9 @@ export function BeerDnaPanel({items,catalog,user,ready,error,facts,read}:{read?:
     {!hasAxes&&!hasTaste&&!rows('Крепость').length&&!extra.length&&<p>Пока мало данных для подробного сравнения.</p>}
    </details>}
    <details><summary>Как рассчитан профиль</summary><p>Для каждого сорта берём последнюю твою оценку. Количество порций не влияет. Оценки пива и Б/А учитываются отдельно.</p>
-   <p>Пять осей — IPA, лагеры, стауты и портеры, сауры, а также группа пейл-элей, крепких и бельгийских элей и пшеничных сортов. Другие стили не включены в оси. Значения показывают среднюю оценку, если есть минимум пять сортов в профиле и три в направлении. До десяти сортов в профиле или пяти в направлении вывод предварительный.</p>
-   <p>Архетип определяется по сглаженной оценке: добавляем три условные оценки на уровне личной средней. Для выделения лидера его сглаженная оценка должна превышать среднюю и следующую доступную группу как минимум на 0,25. При трёх устойчивых направлениях с разбросом меньше 0,65 возможен «Всеядный критик».</p>
-   <p>Диаграмма распределения показывает число сортов. В разделе вкусов приводим оценки и количество сортов с соответствующими описаниями.</p></details>
+   <p>Пять осей ДНК — хмелевые, фруктовые, кислые, жареные и солодовые ноты. Учитываем только явные вкусовые теги каталога: IPA не автоматически хмелевое, а стаут не автоматически жареное. Один сорт может относиться к нескольким направлениям, но внутри каждого учитывается один раз. Значение — средняя оценка сортов с этими нотами, а не интенсивность вкуса. Ось появляется при пяти оценённых сортах в профиле и трёх в направлении; до десяти сортов в профиле или пяти в направлении помечаем результат как предварительный.</p>
+   <p>Архетип определяется по группам стилей и сглаженной оценке: добавляем три условные оценки на уровне личной средней. Для выделения лидера его сглаженная оценка должна превышать среднюю и следующую доступную группу как минимум на 0,25. При трёх устойчивых направлениях с разбросом меньше 0,65 возможен «Всеядный критик».</p>
+   <p>Круги показывают число сортов по отдельным семействам стилей и их долю среди всех оценённых, а под кругом — среднюю оценку, даже если она единичная. В разделе вкусов приводим оценки и количество сортов с соответствующими описаниями.</p></details>
   </>}
  </article>
 }
