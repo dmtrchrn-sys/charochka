@@ -1147,3 +1147,35 @@ html.feed-active,html.feed-active body{overscroll-behavior-y:contain}
 .tinder-top p,.tinder-error{color:#c7bcab;font-size:11px;line-height:1.35;margin:7px 0}
 .tinder-error button{color:#ffca78;display:block;margin-top:4px}
 @media(max-width:350px){.tinder-game{padding:10px}.tinder-actions button{font-size:11px;gap:4px}.tinder-actions svg{width:17px}}
+
+/* Daily catalog quiz, independent from ratings and drinking statistics. */
+.beer-expert{padding:clamp(12px,4vw,18px);margin-bottom:14px}
+.expert-game{margin-top:13px;padding:13px 12px 12px;border:1px solid #f8bf6245;border-radius:19px;background:radial-gradient(ellipse at 50% 20%,#ac712b26,transparent 70%),linear-gradient(135deg,#32271d,#1c1b18 80%)}
+.expert-meta,.expert-ranking-title{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.expert-meta{font-size:12px;color:#d6c3a6;font-weight:650}
+.expert-meta>span:last-child{display:flex;align-items:center;gap:5px;color:#ffd389;font-variant-numeric:tabular-nums}
+.expert-steps{display:flex;gap:4px;margin:10px 0 16px}
+.expert-steps i{display:block;flex:1;height:5px;border-radius:8px;background:#ffffff16}
+.expert-steps i.done{background:#f4b750}.expert-steps i.current{background:#f4b75055}
+.expert-intro{text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;padding:4px 0 2px}
+.expert-symbol{background:#ffbc4f18;color:#ffca77;width:62px;height:62px;border:1px solid #f8bf6255;border-radius:20px;display:grid;place-items:center}
+.expert-intro h3,.expert-question h3{font-size:18px;color:#f8eedd;line-height:1.25;margin:3px 0}
+.expert-intro p,.expert-answer p{font-size:12px;color:#cabca8;line-height:1.4;margin:0}
+.expert-primary{width:100%;min-height:43px;background:linear-gradient(145deg,#ffe39a,#ffb338);border-radius:13px;color:#30200d;font-size:14px;font-weight:750;display:flex;justify-content:center;align-items:center;gap:5px;margin-top:7px;padding:8px}
+.expert-primary:disabled{opacity:.5}
+.expert-question-count{font-size:11px;color:#eebd75}
+.expert-clue{display:flex;align-items:center;gap:9px;background:#17161185;border:1px solid #f5c16b25;border-radius:12px;padding:9px;margin:12px 0;min-width:0}
+.expert-clue .beer-thumb{width:54px;height:67px;flex:0 0 54px;margin:0;overflow:hidden}
+.expert-clue strong{color:#f4e8d4;font-size:14px;line-height:1.25;overflow-wrap:anywhere}
+.expert-label{flex-direction:column;text-align:center}.expert-label .beer-thumb{width:92px;height:94px;flex:none}.expert-label .beer-thumb img,.expert-label .beer-thumb canvas{transform:scale(1.6)}
+.expert-label strong{font-size:12px;font-weight:500;color:#cdbba1}
+.expert-options{display:grid;grid-template-columns:1fr;gap:7px}
+.expert-options button{min-width:0;text-align:left;display:flex;align-items:center;gap:9px;min-height:46px;padding:8px;border:1px solid #e7c99b32;border-radius:12px;color:#f4e8d5;background:#171611b0;line-height:1.25;font-size:13px}
+.expert-options button>span{width:25px;height:25px;display:grid;place-items:center;border-radius:8px;background:#ffffff10;color:#efc786;flex:none;font-size:12px}.expert-options button>b{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:650}.expert-options button svg{flex:none}
+.expert-options button.correct{border-color:#8acc9d;background:#80cba720;color:#b2edc2;opacity:1}.expert-options button.wrong{border-color:#e19083;background:#d5716022;color:#ffc0b4;opacity:1}
+.expert-answer{margin-top:10px;padding:9px 0 0;border-top:1px solid #ffffff18}.expert-answer>strong{color:#a8e4ba;font-size:15px}.expert-answer.wrong>strong{color:#ffc0b4}
+.expert-open{color:#ffd28a;font-size:12px;font-weight:650;display:flex;align-items:center;justify-content:center;gap:5px;margin:5px auto;min-height:32px}
+.expert-ranking-title{margin:17px 0 8px}.expert-ranking-title h3{margin:0;display:flex;align-items:center;gap:6px;font-size:15px;color:#f4e8d4}.expert-ranking-title svg{color:#ffcf82}.expert-ranking-title small{color:#bdae98;font-size:11px}
+.expert-ranking{border:1px solid #ffffff14;border-radius:14px;padding:7px 9px;background:#17161180}
+.expert-ranking table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px;color:#f4e8d5}.expert-ranking td,.expert-ranking th{text-align:left;padding:8px 3px;border-bottom:1px solid #ffffff10;overflow-wrap:anywhere}.expert-ranking th{font-size:10px;color:#bdae98;font-weight:500}.expert-ranking td:first-child,.expert-ranking th:first-child{width:42px}.expert-ranking td:last-child,.expert-ranking th:last-child{text-align:right;width:45px}.expert-ranking td:last-child{font-weight:700;color:#ffd28a}.expert-ranking tr:last-child td{border-bottom:0}.expert-ranking .me td{color:#ffd28a}
+.expert-rank-empty{font-size:12px;color:#bdae98;margin:7px 0 0}
