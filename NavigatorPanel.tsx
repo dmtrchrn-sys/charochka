@@ -36,7 +36,7 @@ async function getPrices(cat:CatalogBeer[],signal:AbortSignal){
  }
  return prices
 }
-type State={text:string,type:ProfileKind,rows?:ReturnType<typeof navigate>,tags?:string[],offset:number,notice?:string}
+type State={text:string,type:ProfileKind,rows?:ReturnType<typeof navigate>,tags?:string[],extra?:ReturnType<typeof navigate>,offset:number,notice?:string}
 export function NavigatorPanel({catalog,items,user,ready,openBeer,memory}:{catalog:CatalogBeer[],items:Item[],user:string,ready:boolean,openBeer:(name:string,type?:string|null)=>void,memory:React.MutableRefObject<State|null>}){
  const input=React.useRef<HTMLTextAreaElement>(null)
  const [s,set]=React.useState<State>(memory.current||{text:'',type:'alcoholic',offset:0})
@@ -53,7 +53,8 @@ export function NavigatorPanel({catalog,items,user,ready,openBeer,memory}:{catal
    if(c.signal.aborted||!prices)throw Error('Не удалось загрузить данные. Повтори подбор.')
    const likes=new Map([...canonicalVotes(votes||[],primaryId)].map(([id,v])=>[id,v.liked]))
    const rows=navigate(q,catalog,items,user,facts||{},likes,prices)
-   save({...s,type:q.type,tags:q.tags,rows,offset:0,notice:[!facts?'Характеристики недоступны, использованы данные каталога.':'',!votes?'Лайки не загрузились.':''].join(' ').trim()})
+   const extra=rows.length<3?navigate(q,catalog,items,user,facts||{},likes,prices,true).filter(x=>x.approx):[]
+   save({...s,type:q.type,tags:q.tags,rows,extra,offset:0,notice:[!facts?'Характеристики недоступны, использованы данные каталога.':'',!votes?'Лайки не загрузились.':''].join(' ').trim()})
   }catch(e){save({...s,rows:undefined,tags:undefined,notice:(e as Error).message})}
   finally{clearTimeout(timer);wait(false)}
  }
@@ -66,7 +67,8 @@ export function NavigatorPanel({catalog,items,user,ready,openBeer,memory}:{catal
  <div aria-live="polite">{s.tags&&<p>Учтено · {s.tags.join(' · ')}</p>}{s.notice&&<p>{s.notice}</p>}
  {s.rows?.length===0&&<p>Точных совпадений нет. Измени условие или убери ограничение.</p>}
  {s.rows&&s.rows.length>0&&s.rows.length<3&&<p>Подходит только {s.rows.length} из 3.</p>}
- {s.rows?.slice(s.offset,s.offset+3).map(({b,price,why,missing})=><button className="navigator-result" key={b.id} onClick={()=>openBeer(b.name,b.beer_type)}><BeerThumb product={b}/><span><strong>{b.name}</strong><small>{[b.style,b.abv!=null&&formatAbv(b),b.brewery,b.country].filter(Boolean).join(' · ')}</small>{price&&<small>≈ {price.rub} ₽ · {price.ml} мл</small>}<em>{why.join(' · ')}</em>{missing.length>0&&<small>Не подтверждено · {missing.join(", ")}</small>}</span><ChevronRight size={16}/></button>)}
+ {s.rows?.slice(s.offset,s.offset+3).map(({b,price,why,missing,approx})=><button className="navigator-result" key={b.id} onClick={()=>openBeer(b.name,b.beer_type)}><BeerThumb product={b}/><span><strong>{b.name}</strong>{approx&&<small>Ориентир по стилю или названию · вкус не подтверждён</small>}<small>{[b.style,b.abv!=null&&formatAbv(b),b.brewery,b.country].filter(Boolean).join(' · ')}</small>{price&&<small>≈ {price.rub} ₽ · {price.ml} мл</small>}<em>{why.join(' · ')}</em>{missing.length>0&&<small>Не подтверждено · {missing.join(", ")}</small>}</span><ChevronRight size={16}/></button>)}
+ {s.rows&&!!s.extra?.length&&<button type="button" className="expert-open" onClick={()=>save({...s,rows:[...s.rows!,...s.extra!],extra:[]})}>Показать похожие по названию и стилю</button>}
  {s.rows&&s.rows.length>3&&<button className="expert-open" onClick={()=>save({...s,offset:s.offset+3>=s.rows!.length?0:s.offset+3})}>{s.offset+3>=s.rows.length?'К первым вариантам':'Обновить подборку'}</button>}
  {s.rows&&<button type="button" className="expert-open" onClick={()=>{const el=input.current;if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length);el.scrollIntoView({block:'center'})}}}>Дополнить запрос</button>}</div>
  </details>

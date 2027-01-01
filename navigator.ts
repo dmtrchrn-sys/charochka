@@ -42,7 +42,7 @@ export function parse(text:string,cat:CatalogBeer[],type:ProfileKind){
  return {yes,no,soft,range,type,price:price?Number(price[1]):null,abv,less,reference,tags:[type==='alcoholic'?'Пиво':'Б/А',...tags]}
 }
 function countriesAsPatterns(){return Object.fromEntries(Object.keys(countries).map(k=>[k,k]))}
-export function navigate(q:ReturnType<typeof parse>,cat:CatalogBeer[],items:Item[],user:string,facts:Record<string,Facts>,votes:Map<string,boolean>,prices:Prices){
+export function navigate(q:ReturnType<typeof parse>,cat:CatalogBeer[],items:Item[],user:string,facts:Record<string,Facts>,votes:Map<string,boolean>,prices:Prices,estimate=false){
  const {scores}=selectScores(items,cat,user,q.type)
  const products=cat.filter(b=>b.beer_type===q.type&&!b.dot_parent).map(b=>{
   const d=derive(b.style||'',b.name),f=facts[b.id]||{},family=f.style_family||d.style_family
@@ -77,7 +77,12 @@ export function navigate(q:ReturnType<typeof parse>,cat:CatalogBeer[],items:Item
    if(a==null||!(['до','не более','не крепче','не выше'].includes(op)?a<=n:['ниже','менее'].includes(op)?a<n:!b.abv_ceiling&&(['от','не менее'].includes(op)?a>=n:['выше','крепче'].includes(op)?a>n:a===n)))continue
   }
   const has=(k:string)=>countries[k]?b.country===countries[k]:k==='fresh'?!scores.has(b.id):k==='cheap'?!!price:attrs.includes(k)
-  if(!q.yes.every(has)||q.no.some(k=>has(k)||(['bitter','sweet','acid'].includes(k)&&axes[({bitter:'bitterness',sweet:'sweetness',acid:'acidity'} as Record<string,string>)[k]]!==1)))continue
+  const hint=norm(b.name+' '+(b.style||''))
+  const hints:Record<string,RegExp>={berry:/ягод|малин|вишн|cherry|berry|raspberry|клубник/,fruity:/фрукт|fruit|персик|абрикос|манго/,citrus:/цитрус|грейпфрут|апельсин|лимон|citrus|orange|grapefruit|lemon/,tropical:/манго|mango|тропич|tropical|ананас/,coffee_chocolate:/кофе|шоколад|coffee|chocolate|какао|cacao/,acid:/кисл|саур|sour|гозе|gose/,caramel:/карамел|caramel/,dry:/сухое|dry cider/,sweet:/сладкое|sweet stout/,bitter:/горькое|bitter/,hoppy:/хмелев|hoppy/}
+  const likely=(k:string)=>!!hints[k]?.test(hint)
+  const inferred=q.yes.filter(k=>!has(k))
+  const mild=estimate&&q.no.includes('bitter')&&axes.bitterness==null&&!has('bitter')&&!has('ipa')&&/хеллес|helles|вайсбир|weissbier|hefeweizen|витбир|witbier/.test(hint)
+  if(inferred.some(k=>!estimate||!likely(k))||q.no.some(k=>has(k)||likely(k)||(k==='bitter'&&mild?false:['bitter','sweet','acid'].includes(k)&&axes[({bitter:'bitterness',sweet:'sweetness',acid:'acidity'} as Record<string,string>)[k]]!==1)))continue
   const common=ref?attrs.filter(k=>ref.attrs.includes(k)&&!['light','strong','filtered','pasteurized'].includes(k)):[]
   if(ref&&!common.length)continue
   const personal=attrs.flatMap(k=>prefs.get(k)||[]),others=[...(club.get(b.id)?.values()||[])].map(x=>x.rating!)
@@ -86,13 +91,13 @@ export function navigate(q:ReturnType<typeof parse>,cat:CatalogBeer[],items:Item
   const own=scores.get(b.id)?.rating
   const similarity=common.reduce((n,k)=>n+(k in flavors?5:['pale','amber','dark','unfiltered','unpasteurized'].includes(k)?1:4),0)
   const proximity=ref&&a!=null&&ref.b.abv!=null&&!b.abv_ceiling&&!ref.b.abv_ceiling?Math.max(0,2-Math.abs(ref.b.abv-a)):0
-  const score=matched.length*100+similarity*4+proximity+avg(personal)*2+avg(others)+(votes.get(b.id)?3:0)+(own==null?1:own-6)
+  const score=-(inferred.length+Number(mild))*500+matched.length*100+similarity*4+proximity+avg(personal)*2+avg(others)+(votes.get(b.id)?3:0)+(own==null?1:own-6)
   const why=[...matched,...common,...q.yes].map(k=>desc[k]||countries[k]).filter(Boolean)
-  if(q.no.includes('bitter'))why.push('Низкая горечь')
+  if(q.no.includes('bitter')&&!mild)why.push('Низкая горечь')
   if(votes.get(b.id))why.push('Твой лайк')
   if(avg(personal)>6)why.push('Похоже на твои фавориты')
   if(others.length)why.push('Клуб '+(others.reduce((a,b)=>a+b,0)/others.length).toFixed(1)+'/10')
-  rows.push({b,price,score,missing:q.soft.filter(k=>!has(k)).map(k=>desc[k]||countries[k]),why:[...new Set(why)].slice(0,4)})
+  rows.push({b,price,score,approx:mild||!!inferred.length,missing:q.soft.filter(k=>!has(k)).map(k=>desc[k]||countries[k]),why:[...new Set(why)].slice(0,4)})
  }
- return rows.sort((a,b)=>a.missing.length-b.missing.length||(q.yes.includes('cheap')?a.price.rub-b.price.rub:0)||b.score-a.score||a.b.name.localeCompare(b.b.name,'ru'))
+ return rows.sort((a,b)=>Number(a.approx)-Number(b.approx)||a.missing.length-b.missing.length||(q.yes.includes('cheap')?a.price.rub-b.price.rub:0)||b.score-a.score||a.b.name.localeCompare(b.b.name,'ru'))
 }

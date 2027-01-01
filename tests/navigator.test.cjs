@@ -25,3 +25,9 @@ const prefer=navigate(parse('лагер желательно горький',cat
 assert.equal(prefer[0].b.id,'2')
 assert.equal(prefer[1].missing.length,1)
 assert.deepEqual(go('Б/А до 200 ₽, желательно с цитрусом'),[])
+const near=[{...cat[0],style:'Helles'},{...cat[1],name:'Апельсин'},{...cat[2],style:'Helles'}]
+const approx=s=>navigate(parse(s,near,'alcoholic'),near,[],'u',facts,new Map(),{},true)
+assert.deepEqual(approx('без горечи').map(x=>x.b.id),['1','0'])
+assert.equal(approx('с цитрусом')[0].approx,true)
+assert.equal(approx('с цитрусом до 200 рублей').length,0)
+assert.equal(approx('без горечи до 4%').length,1)
