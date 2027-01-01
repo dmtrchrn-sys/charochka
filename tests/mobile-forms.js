@@ -234,10 +234,13 @@ async function main(){
   }
   await page.close()
   // The screen is 932px tall but iOS can clip the WebView at 873px.
-  for(const [height,inset] of [[873,34],[882,34],[932,84],[932,34],[932,0]]){
-   const {page:p}=await setup(browser,430,height,59,inset,true,true)
+  for(const [height,inset,top=59] of [[873,34],[873,34,0],[882,34],[932,84],[932,34],[932,0]]){
+   const {page:p}=await setup(browser,430,height,top,inset,true,true)
    const nav=await p.locator('nav').boundingBox()
-   assert.equal(Math.round(nav.y+nav.height),height-inset-9)
+   const gap=height-Math.round(nav.y+nav.height)
+   assert.equal(gap,height===873 && top===59?0:inset+9)
+   if(height===873)assert.equal(932-(top===0?59:0)-height+gap,top===0?43:59)
+   assert.equal(await p.locator('nav').evaluate(n=>getComputedStyle(n).position),'fixed')
    const visible=await p.locator('nav button').evaluateAll(buttons=>buttons.map(button=>{
     const rect=button.getBoundingClientRect()
     return rect.bottom<=visualViewport.height && button.contains(document.elementFromPoint(rect.x+rect.width/2,rect.bottom-8))

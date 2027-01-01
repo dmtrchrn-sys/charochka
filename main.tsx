@@ -1213,6 +1213,22 @@ class StartupBoundary extends React.Component<{children:React.ReactNode}>{
   </main>:this.props.children
  }
 }
+// Some installed iPhone windows lose exactly the top inset at the bottom
+// while still reporting a top safe area. Never extend past the drawable edge.
+if (/iPhone/.test(navigator.userAgent) && ((navigator as Navigator & {standalone?:boolean}).standalone || matchMedia('(display-mode: standalone)').matches)) {
+ const root=document.documentElement
+ function syncDock(){
+  const top=parseFloat(getComputedStyle(root).getPropertyValue('--club-safe-top'))
+  const lost=screen.height-root.clientHeight
+  const clipped=top>0 && Math.abs(lost-top)<=1 && screen.height>screen.width &&
+   Math.abs(screen.width-root.clientWidth)<=1 && Math.abs((window.visualViewport?.scale??1)-1)<.01
+  root.style.setProperty('--lost-bottom',clipped?lost+'px':'0px')
+ }
+ syncDock()
+ new ResizeObserver(syncDock).observe(root)
+ for(const event of ['pageshow','resize','orientationchange','focus'])window.addEventListener(event,syncDock)
+ document.addEventListener('visibilitychange',syncDock)
+}
 createRoot(document.getElementById('root')!).render(<StartupBoundary><App/></StartupBoundary>)
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>console.warn('Автономный режим недоступен'))
 

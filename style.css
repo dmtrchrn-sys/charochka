@@ -19,10 +19,21 @@ main.club{
  height:100vh;height:100dvh;max-width:none;min-width:0;
  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) max(10px,env(safe-area-inset-bottom,0px)) env(safe-area-inset-left,0px)
 }
-/* iOS can report a shorter dynamic viewport at standalone launch.
-   Pin the whole grid so the feed, fade and navigation stay together. */
+/* Keep the dock anchored to the viewport even if the app grid is shorter.
+   Only subtract space already lost below the standalone viewport. */
 @media (display-mode: standalone){
- main.club{position:fixed;inset:0;height:auto;margin:0;padding-bottom:calc(9px + env(safe-area-inset-bottom,0px))}
+ :root{--club-safe-top:env(safe-area-inset-top,0px)}
+ html:has(main.club),body:has(main.club),#root:has(main.club){height:100%}
+ main.club{
+  --dock-bottom:max(0px,calc(9px + env(safe-area-inset-bottom,0px) - var(--lost-bottom,0px)));
+  margin:0;height:100%;grid-template-rows:minmax(0,1fr);
+  padding-bottom:calc(var(--dock-bottom) + 75px)
+ }
+ main.club:has(.edit-entry){padding-bottom:var(--dock-bottom)}
+ main.club>nav{
+  position:fixed;left:env(safe-area-inset-left,0px);right:env(safe-area-inset-right,0px);
+  bottom:var(--dock-bottom);padding-block:4px
+ }
 }
 .club-scroll{
  /* Fade moving content only. At the end of the scroll, the fade covers empty padding. */
@@ -90,7 +101,8 @@ nav button span{height:34px;width:46px;display:grid;place-items:center;border-ra
 nav [aria-current]{color:#ffbf58}
 nav [aria-current] span{background:#ffb74418}
 nav button:nth-child(3) span{background:#ffb744;color:#241709}
-@media(min-width:720px){main.club{padding-bottom:max(18px,env(safe-area-inset-bottom,0px))}.review{padding:24px 28px}.review p{font-size:16px}}
+@media(min-width:720px) and (display-mode:browser){main.club{padding-bottom:max(18px,env(safe-area-inset-bottom,0px))}}
+@media(min-width:720px){.review{padding:24px 28px}.review p{font-size:16px}}
 @media(max-width:370px){.club-scroll{padding-inline:12px}.review{padding:14px}.filters button{padding:0 13px}.beer-title h2{font-size:23px}}
 @media(hover:hover){.cta:hover{background:#ffca70}.member:hover,.refresh:hover,.filters button:hover{background:#ffffff12}.byline button:hover,nav button:hover{color:#ffd68f}}
 .action,.discuss{display:flex;align-items:center;gap:8px;margin-top:16px;font-size:14px;color:#e6bc7d}
