@@ -1116,7 +1116,7 @@ function Club({id}:{id:string}){
  {page===5&&<Statistics list={list} members={members} id={id}/>}
 
  {page===1&&<><div className="filters club-filters" role="group" aria-label="Разделы подборки">{collectionTabs.map(tab=><button key={tab} aria-pressed={clubTab===tab} onClick={()=>setClubTab(tab)}>{tab}</button>)}</div>
- {clubTab==='Для тебя'?<><BeerDnaPanel read={readBeerFacts} items={rawList} catalog={dnaCatalog} user={id} ready={catalogLoaded&&!loading} error={failed||catalogError}/><BeerExpertPanel catalog={catalog} user={id} openBeer={openBeer}/><NavigatorPanel key={id} memory={navMemory} catalog={catalog} items={normalizedList} user={id} ready={catalogLoaded&&!catalogError} openBeer={openBeer}/><BeerTinderPanel catalog={catalog} user={id} ready={catalogLoaded} error={catalogError} openBeer={openBeer} type={tinderType} onType={setTinderType}/><TasteMatchPanel members={members} items={normalizedList} catalog={catalog} user={id} ready={catalogLoaded&&!loading} error={failed||catalogError} read={readBeerFacts} state={tasteMatch} onChange={setTasteMatch} openBeer={openBeer}/></>:clubTab==='Каталог'?<><Catalog cache={catalogMemory} id={id} wishes={wishes} category={category} Category={Category} query={query} Q={Q} list={list} members={members} select={openBeer} catalog={catalog} onCreated={productSaved}/>{catalogError&&<p role="status">Не удалось загрузить карточки каталога.</p>}</>:loading&&list.length===0?<p>Загружаем рейтинг…</p>:!failed&&<Rankings list={list} catalog={catalog} kind={kind} setKind={setKind} openBeer={openBeer}/>}</>}
+ {clubTab==='Для тебя'?<div className="personal-sections"><BeerDnaPanel read={readBeerFacts} items={rawList} catalog={dnaCatalog} user={id} ready={catalogLoaded&&!loading} error={failed||catalogError}/><BeerExpertPanel catalog={catalog} user={id} openBeer={openBeer}/><NavigatorPanel key={id} memory={navMemory} catalog={catalog} items={normalizedList} user={id} ready={catalogLoaded&&!catalogError} openBeer={openBeer}/><BeerTinderPanel catalog={catalog} user={id} ready={catalogLoaded} error={catalogError} openBeer={openBeer} type={tinderType} onType={setTinderType}/><TasteMatchPanel members={members} items={normalizedList} catalog={catalog} user={id} ready={catalogLoaded&&!loading} error={failed||catalogError} read={readBeerFacts} state={tasteMatch} onChange={setTasteMatch} openBeer={openBeer}/></div>:clubTab==='Каталог'?<><Catalog cache={catalogMemory} id={id} wishes={wishes} category={category} Category={Category} query={query} Q={Q} list={list} members={members} select={openBeer} catalog={catalog} onCreated={productSaved}/>{catalogError&&<p role="status">Не удалось загрузить карточки каталога.</p>}</>:loading&&list.length===0?<p>Загружаем рейтинг…</p>:!failed&&<Rankings list={list} catalog={catalog} kind={kind} setKind={setKind} openBeer={openBeer}/>}</>}
  {page===2?<><div hidden={addingCard}><div hidden={!!pendingDraft}><div className="filters modes" role="group" aria-label="Тип события">{(['checkin','rating','review'] as const).map((k,i)=><button key={k} disabled={busy} aria-pressed={mode===k} onClick={()=>{M('');modeTo(k);if(k!=='checkin'&&prior){R(wholeRating(prior.rating));setBeerType(prior.beer_type||'');}}}>{React.createElement([Beer,Star,NotebookPen][i],{size:18,'aria-hidden':true})}{['Отметка','Оценка','Обзор'][i]}</button>)}</div>
  </div>{pendingDraft&&<section className="card draft"><b>Черновик · {pendingDraft.fields.beer||"Без названия"}</b><button className="cta" onClick={()=>resume(pendingDraft)}>Продолжить</button><button onClick={()=>{clearDraft();resetPortions();setBeerInput('');pickBeer('');Drink('');R(7);modeTo('checkin');setBeerType('alcoholic')}}>Удалить черновик и начать новую запись</button></section>}{draftWarning&&<p role="alert">{draftWarning}</p>}<form style={pendingDraft?{display:"none"}:undefined} key={seed?.token||"new"} ref={formRef} className="composer" onInput={()=>queueMicrotask(remember)} onSubmit={post}><fieldset className="draft-fields" disabled={busy||!!pendingDraft}><DrinkType locked={!!matchedBeer} searchOnly value={beerType} initial={drink} change={type=>{if(type===beerType)return;resetPortions();pickBeer('');Drink('');setBeerType(type)}}/>
  <label className={matchedBeer?'picked-label':''}>{beerType==='other'?'Название напитка':mode==='review'?'Название пива':'Какое пиво?'}<input required name="beer" maxLength={90} value={beerInput} onChange={e=>{pickBeer('');setBeerInput(e.target.value);}} placeholder={beerType==='other'?'Название напитка':mode==='review'?'Название пива':'Название пива и страна'}/></label>
@@ -1162,7 +1162,7 @@ function Club({id}:{id:string}){
   else if(page!==2)add('checkin')
   else if(selectedBeer)backFromBeer()
   else if(thread)previous(()=>T(''))
- }}><span>{index===3?<Avatar name={me} photo={person(id)?.avatar_photo}/>:<Icon size={22}/>}</span>{label}</button>)}</nav>
+ }}><span>{index===3?<Avatar name={me} photo={person(id)?.avatar_photo}/>:<Icon size={22}/>}</span>{[0,1,5].includes(index)?<b className="nav-caption">{label}</b>:label}</button>)}</nav>
  </main></ReactionsContext.Provider>
 }
 function ChangePassword({required=false}:{required?:boolean}){
@@ -1212,28 +1212,6 @@ class StartupBoundary extends React.Component<{children:React.ReactNode}>{
    <button className="cta" onClick={()=>location.reload()}>Повторить</button>
   </main>:this.props.children
  }
-}
-// The installed iPhone app may only be able to draw inside part of the screen.
-// Use the visible height as a ceiling. Never stretch the layout past the WebView.
-if(/iPhone/.test(navigator.userAgent) && ((navigator as Navigator & {standalone?:boolean}).standalone || matchMedia('(display-mode: standalone)').matches)){
- const root=document.documentElement
- const syncScreen=()=>{
-  const view=window.visualViewport
-  const height=Math.floor(Math.min(window.innerHeight,view?.height ?? window.innerHeight))
-  const gap=screen.height-height
-  const portrait=screen.height>screen.width && Math.abs(screen.width-window.innerWidth)<=1
-  const full=portrait && gap>=0 && gap<=110 && (!view || Math.abs(view.scale-1)<0.01)
-  root.classList.toggle('iphone-full',full)
-  if(full){
-   root.style.setProperty('--visible-limit',height+'px')
-  }else{
-   root.style.removeProperty('--visible-limit')
-  }
- }
- syncScreen()
- for(const event of ['pageshow','resize','orientationchange','focus'])window.addEventListener(event,syncScreen)
- window.visualViewport?.addEventListener('resize',syncScreen)
- document.addEventListener('visibilitychange',syncScreen)
 }
 createRoot(document.getElementById('root')!).render(<StartupBoundary><App/></StartupBoundary>)
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>console.warn('Автономный режим недоступен'))

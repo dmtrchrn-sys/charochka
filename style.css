@@ -22,13 +22,8 @@ main.club{
 /* iOS can report a shorter dynamic viewport at standalone launch.
    Pin the whole grid so the feed, fade and navigation stay together. */
 @media (display-mode: standalone){
- main.club{position:fixed;inset:0;height:auto;margin:0}
+ main.club{position:fixed;inset:0;height:auto;margin:0;padding-bottom:calc(9px + env(safe-area-inset-bottom,0px))}
 }
-html.iphone-full main.club{
- position:fixed;inset:0;margin:0;height:auto;max-height:var(--visible-limit);
- padding-bottom:8px
-}
-html.iphone-full body:before{max-height:var(--visible-limit)}
 .club-scroll{
  /* Fade moving content only. At the end of the scroll, the fade covers empty padding. */
  --fade:clamp(32px,6vh,56px);
@@ -1196,3 +1191,23 @@ html.feed-active,html.feed-active body{overscroll-behavior-y:contain}
 .navigator-result{display:flex;width:100%;align-items:center;gap:10px;text-align:left;padding:12px 9px;background:linear-gradient(130deg,#372c20,#191815);margin:10px 0;border-radius:16px;border:1px solid #efbc6838;color:#fff4df}
 .navigator-result>span:nth-child(2){min-width:0;flex:1;overflow-wrap:anywhere;font-size:15px;white-space:normal}
 .navigator-result em{color:#ffd28a;font-style:normal}.navigator-result .beer-thumb{width:52px;height:76px;flex:none}
+
+.club nav .nav-caption{font:inherit;transform:translateY(-2px)}
+.personal-sections{display:grid;gap:clamp(8px,1.5vh,14px);grid-template-columns:minmax(0,1fr)}
+.club .personal-sections>details{margin:0}
+.club-scroll:has(.personal-sections):not(:has(.personal-fold[open])){
+ display:flex;flex-direction:column;--fade:14px
+}
+.club-scroll:has(.personal-sections)>*{flex-shrink:0}
+.personal-sections:not(:has(>details[open])){
+ flex:1 0 auto;grid-template-rows:repeat(5,1fr)
+}
+.club .personal-sections>details:not([open]){padding:0}
+.club .personal-sections>details:not([open])>summary{
+ height:100%;padding:clamp(8px,1.45vh,16px) clamp(10px,4vw,18px)
+}
+@media(max-height:800px){
+ .personal-sections{gap:8px}
+ .club .personal-sections>details:not([open])>summary{padding-block:7px;gap:7px}
+ .personal-sections .fold-copy small{letter-spacing:.035em}
+}

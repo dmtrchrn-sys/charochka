@@ -55,7 +55,7 @@ async function tabLayout(page,bottom){
  const layout=await page.evaluate(()=>{
   const nav=document.querySelector('nav'), viewport=document.querySelector('.club-scroll')
   const buttons=Array.from(nav.children)
-  const labels=buttons.map(btn=>{const r=document.createRange();r.selectNodeContents(btn.lastChild);return r.getBoundingClientRect().top-(btn.classList.contains("add-tab")?2:0)})
+  const labels=buttons.map(btn=>{const r=document.createRange();r.selectNodeContents(btn.lastChild);return r.getBoundingClientRect().top+(btn.querySelector(".nav-caption")?2:0)-(btn.classList.contains("add-tab")?2:0)})
   const mask=getComputedStyle(viewport).maskImage
   return {mask,navMask:getComputedStyle(nav).maskImage,gap:innerHeight-nav.getBoundingClientRect().bottom,space:nav.getBoundingClientRect().top-viewport.getBoundingClientRect().bottom,
    overflow:viewport.scrollWidth-viewport.clientWidth,scroll:document.documentElement.scrollHeight-innerHeight,
@@ -230,30 +230,28 @@ async function main(){
   for(const height of [932,844,932]){
    await page.setViewportSize({width:430,height})
    const nav=await page.locator('nav').boundingBox()
-   assert(Math.abs(height-nav.y-nav.height-34)<1,'Unexpected gap below standalone navigation')
+   assert(Math.abs(height-nav.y-nav.height-43)<1,'Unexpected gap below standalone navigation')
   }
   await page.close()
   // The screen is 932px tall but iOS can clip the WebView at 873px.
   for(const [height,inset] of [[873,34],[882,34],[932,84],[932,34],[932,0]]){
    const {page:p}=await setup(browser,430,height,59,inset,true,true)
    const nav=await p.locator('nav').boundingBox()
-   assert.equal(Math.round(nav.y+nav.height),height-8)
+   assert.equal(Math.round(nav.y+nav.height),height-inset-9)
    const visible=await p.locator('nav button').evaluateAll(buttons=>buttons.map(button=>{
     const rect=button.getBoundingClientRect()
     return rect.bottom<=visualViewport.height && button.contains(document.elementFromPoint(rect.x+rect.width/2,rect.bottom-8))
    }))
    assert.deepEqual(visible,[true,true,true,true,true])
    await p.setViewportSize({width:430,height:550})
-   await p.waitForFunction(()=>!document.documentElement.classList.contains('iphone-full'))
    assert((await p.locator('nav').boundingBox()).y<550)
    await p.setViewportSize({width:430,height:932})
-   await p.waitForFunction(()=>document.documentElement.classList.contains('iphone-full'))
-   await p.waitForFunction(()=>document.querySelector('nav').getBoundingClientRect().bottom===932-8)
+   // A stale visualViewport must not lift a fixed dock above the safe area.
    await p.evaluate(()=>{
     Object.defineProperty(visualViewport,'height',{value:873})
     visualViewport.dispatchEvent(new Event('resize'))
    })
-   await p.waitForFunction(()=>document.querySelector('nav').getBoundingClientRect().bottom===873-8)
+   assert.equal(Math.round((await p.locator('nav').boundingBox()).y+nav.height),932-inset-9)
    await p.close()
   }
   console.log('iPhone startup and keyboard OK')
