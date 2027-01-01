@@ -1,0 +1,38 @@
+// Browser-only integration: requests intercepted, no real accounts or writes.
+const {chromium}=require('playwright'),{setup}=require('./mobile-forms'),assert=require('node:assert/strict')
+;(async()=>{
+ for(const w of [320,390,430]){
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--no-sandbox','--disable-dev-shm-usage','--single-process']})
+ try{
+  const {page:p,errors,writes}=await setup(browser,w,844,47,34)
+  await p.locator('nav button').nth(1).click()
+  const panel=p.locator('.club-assistant')
+  await panel.locator('summary').click()
+  await panel.getByRole('button',{name:'Что такое IPA?',exact:true}).click()
+  await panel.getByText(/India Pale Ale/).waitFor()
+  const inp=panel.getByRole('textbox',{name:'Вопрос Горбатому'})
+  await inp.fill('Расскажи про OVI Original')
+  await panel.getByRole('button',{name:'Спросить',exact:true}).click()
+  await panel.getByText(/Крепость: 4,7%/).waitFor()
+  await panel.getByRole('button',{name:'OVI Original',exact:true}).waitFor()
+  await inp.fill('Какая крепость?')
+  await panel.getByRole('button',{name:'Спросить',exact:true}).click()
+  await panel.getByText(/Крепость: 4,7%/).last().waitFor()
+  await p.route('**/rest/v1/beer_characteristics*',r=>r.fulfill({json:[{beer_id:'b1',schema_version:1,flavor_tags:['citrus'],sensory:{bitterness:1},source:'label'}]}))
+  await inp.fill('Какая горечь OVI Original?')
+  await panel.getByRole('button',{name:'Спросить',exact:true}).click()
+  await panel.getByText(/Горечь: Низкая/).waitFor()
+  const today=await p.evaluate(()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Moscow',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()))
+  await p.route('**/rest/v1/rpc/dot_offers',r=>r.fulfill({json:[{rub:100,ml:500,package:'банка',region:'Москва',store_name:'Тест 10',terms:'обычная',source:'https://example.com/test',observed:today}]}))
+  await inp.fill('Сколько стоит?')
+  await panel.getByRole('button',{name:'Спросить',exact:true}).click()
+  await panel.getByText(/Последнее наблюдение: 100 ₽/).waitFor()
+  assert.equal(await panel.locator('.assistant-turn').count(),5)
+  assert(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1))
+  await panel.getByRole('button',{name:'Очистить диалог'}).click()
+  assert.equal(await panel.locator('.assistant-turn').count(),0)
+  assert.deepEqual(writes,[])
+  assert.deepEqual(errors,[]);console.log(w,'OK');await p.close()
+ }finally{await browser.close()}
+ }
+})().catch(e=>{console.error(e);process.exitCode=1})
